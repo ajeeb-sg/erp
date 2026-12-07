@@ -46,7 +46,10 @@ const SQ = {
 const th = t => crypto.createHash('sha256').update(t).digest('hex');
 function cookies(req) { const o = {}; for (const p of String(req.headers.cookie || '').split(';')) { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()) } return o }
 const isHttps = req => req.socket.encrypted || (TRUST_PROXY && String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https');
-const ipOf = req => (TRUST_PROXY && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '';
+const ipOf = req => { // Azure adds the visitor's port ("1.2.3.4:5678"); drop it so sign-in throttling counts per address
+  let ip = (TRUST_PROXY && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '';
+  const m = /^\[([^\]]+)\](?::\d+)?$/.exec(ip) || /^(\d+\.\d+\.\d+\.\d+):\d+$/.exec(ip); return m ? m[1] : ip;
+};
 function sessionOf(req) {
   const t = cookies(req).sg_sid; if (!t) return null;
   const s = SQ.get.get(th(t)); if (!s) return null;
@@ -95,7 +98,7 @@ function exportAll() {
 }
 function backupNow() { // full copy of the database file (attachments stay in data/files)
   let f = `erp-${stamp()}.sqlite`; for (let i = 2; fs.existsSync(path.join(C.BACKUP_DIR, f)); i++) f = `erp-${stamp()}-${i}.sqlite`;
-  C.db.exec(`VACUUM INTO '${path.join(C.BACKUP_DIR, f).replace(/'/g, "''")}'`);
+  C.snapshotTo(path.join(C.BACKUP_DIR, f));
   const keep = +process.env.BACKUP_KEEP || 30;
   listBackups().slice(keep).forEach(x => fs.rmSync(path.join(C.BACKUP_DIR, x), { force: true }));
   return f;
@@ -307,5 +310,5 @@ function dailyBackup() { try { const last = listBackups()[0]; if (!last || Date.
 setTimeout(dailyBackup, 30000); setInterval(dailyBackup, 3600e3);
 mail.start();
 
-server.listen(PORT, HOST, () => console.log(`ServeGas ERP server ${VERSION} on http://localhost:${PORT}  (data: ${C.DATA_DIR}; Microsoft 365 mail: ${mail.enabled() ? 'on' : 'off'})`));
-for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { server.close(); try { C.db.close() } catch (e) { } process.exit(0) });
+server.listen(PORT, HOST, () => console.log(`ServeGas ERP server ${VERSION} on port ${PORT}  (data: ${C.DATA_DIR}${C.LIVE_FILE !== C.DB_FILE ? '; working copy: ' + C.LIVE_FILE : ''}; Microsoft 365 mail: ${mail.enabled() ? 'on' : 'off'})`));
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { server.close(); try { C.persist() } catch (e) { console.error('final save failed', e) } try { C.db.close() } catch (e) { } process.exit(0) });

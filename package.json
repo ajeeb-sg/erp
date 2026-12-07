@@ -6,7 +6,7 @@
   "main": "server/server.js",
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning server/server.js",
-    "test": "node --disable-warning=ExperimentalWarning server/test.js"
+    "test": "node --disable-warning=ExperimentalWarning server/test.js && node --disable-warning=ExperimentalWarning server/test.js --live"
   },
   "engines": { "node": ">=22.13" }
 }
