@@ -15,7 +15,31 @@ const { DatabaseSync } = require('node:sqlite');
 const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, '..', 'data'));
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const DB_FILE = path.join(DATA_DIR, 'erp.sqlite');
-const db = new DatabaseSync(DB_FILE);
+/* Azure App Service keeps files only under /home, but /home is a network share (SMB/CIFS) whose file locks
+   SQLite cannot rely on. So on Azure (or when LIVE_DB_DIR is set) the database runs on the fast local disk and
+   a consistent copy is written to DATA_DIR a few seconds after every change (and on shutdown). */
+const ON_AZURE = !!process.env.WEBSITE_SITE_NAME;
+const LIVE_DIR = process.env.LIVE_DB_DIR || (ON_AZURE ? path.join(require('node:os').tmpdir(), 'servegas-erp-live') : '');
+let LIVE_FILE = DB_FILE;
+if (LIVE_DIR) {
+  fs.mkdirSync(LIVE_DIR, { recursive: true }); LIVE_FILE = path.join(LIVE_DIR, 'erp.sqlite');
+  for (const x of ['', '-wal', '-shm', '-journal']) fs.rmSync(LIVE_FILE + x, { force: true });
+  if (fs.existsSync(DB_FILE)) fs.copyFileSync(DB_FILE, LIVE_FILE);
+}
+const db = new DatabaseSync(LIVE_FILE);
+/* copy the whole database to `dest` without opening `dest` with SQLite (safe on network shares) */
+function snapshotTo(dest) {
+  const tmp = path.join(LIVE_DIR || DATA_DIR, `snap-${process.pid}-${Date.now()}.sqlite`);
+  db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`);
+  try { fs.copyFileSync(tmp, dest + '.part'); fs.renameSync(dest + '.part', dest) } finally { fs.rmSync(tmp, { force: true }) }
+}
+let savedChanges = -1;
+function persist() { // live copy → DATA_DIR (only when running on a local live copy)
+  if (!LIVE_DIR) return false;
+  const n = db.prepare('SELECT total_changes() n').get().n; if (n === savedChanges) return false;
+  snapshotTo(DB_FILE); savedChanges = n; return true;
+}
+if (LIVE_DIR) setInterval(() => { try { persist() } catch (e) { console.error('Could not save the database to ' + DB_FILE, e) } }, +process.env.PERSIST_SECONDS * 1000 || 3000).unref();
 db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;
 CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS rec (seq INTEGER PRIMARY KEY AUTOINCREMENT, coll TEXT NOT NULL, id TEXT NOT NULL, rev INTEGER NOT NULL, data TEXT NOT NULL, del INTEGER NOT NULL DEFAULT 0, UNIQUE(coll, id));
@@ -461,6 +485,6 @@ module.exports = {
   db, Q, tx, uid, kv, setkv, nowISO, isoD, nextRev, getRec, putRec, delRec, audit, findRef, nextRef, serverNote,
   getUser, putUser, allUsers, pubUser, mkUser, checkPw, setPw, ctx, canSee, stateFor, applySync, importLegacy, deadlineJob,
   seedDemo, renameEmpCore, ensure, wipe, init, migrate,
-  COMPANY, MAILBOX, ROLES, BUS, INIT_PW, CAT_DEPT, DATA_DIR, FILES_DIR, BACKUP_DIR, DB_FILE,
+  COMPANY, MAILBOX, ROLES, BUS, INIT_PW, CAT_DEPT, DATA_DIR, FILES_DIR, BACKUP_DIR, DB_FILE, LIVE_FILE, ON_AZURE, snapshotTo, persist,
   setBroadcast: f => { broadcastHook = f }, broadcast,
 };

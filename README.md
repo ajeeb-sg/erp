@@ -11,8 +11,7 @@ Single-file browser ERP for Servegas Solutions: assignments ("Assigned to me" / 
 | `docs/Zoho-Mail-Setup-Guide.md` | Steps to connect Zoho Mail (Malayalam). |
 | `docs/test-steps/` | Test steps used for versions 7, 8, 10 and 11 (Malayalam). |
 | `server/` | The central server (Node.js 22.13+, no npm packages, SQLite database file). |
-| `docs/Server-Setup.md` | How to host the server, connect Microsoft 365 and move test data (Malayalam). |
-| `render.yaml` | One-click hosting on Render. |
+| `docs/Server-Setup.md` | How to host the server on Azure App Service B1, connect Microsoft 365 and move test data (Malayalam). |
 
 ## Run
 

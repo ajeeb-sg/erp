@@ -8,7 +8,11 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
 
 const PORT = 3000 + Math.floor(Math.random() * 2000), BASE = `http://127.0.0.1:${PORT}`;
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'sg-erp-test-'));
-const srv = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(__dirname, 'server.js')], { env: { ...process.env, PORT: String(PORT), DATA_DIR: DATA, HOST: '127.0.0.1', M365_TENANT_ID: '', M365_CLIENT_ID: '', M365_CLIENT_SECRET: '' }, stdio: ['ignore', 'pipe', 'inherit'] });
+const LIVE = process.argv.includes('--live'); // Azure mode: database works on local disk, copied to DATA_DIR
+const LIVE_DIR = LIVE ? fs.mkdtempSync(path.join(os.tmpdir(), 'sg-erp-live-')) : '';
+const startServer = () => spawn(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(__dirname, 'server.js')], { env: { ...process.env, PORT: String(PORT), DATA_DIR: DATA, HOST: '127.0.0.1', LIVE_DB_DIR: LIVE_DIR, PERSIST_SECONDS: '1', M365_TENANT_ID: '', M365_CLIENT_ID: '', M365_CLIENT_SECRET: '' }, stdio: ['ignore', 'ignore', 'inherit'] });
+let srv = startServer();
+const waitUp = async () => { for (let i = 0; i < 80; i++) { try { await fetch(BASE + '/api/health'); return } catch (e) { await new Promise(r => setTimeout(r, 100)) } } throw new Error('server did not start') };
 
 class Client {
   constructor() { this.cookie = '' }
@@ -29,7 +33,8 @@ class Client {
 const ok = m => console.log('  ✓ ' + m);
 
 async function main() {
-  for (let i = 0; i < 50; i++) { try { await fetch(BASE + '/api/health'); break } catch (e) { await new Promise(r => setTimeout(r, 100)) } }
+  console.log(LIVE ? 'Mode: Azure-style (live copy on local disk)' : 'Mode: normal');
+  await waitUp();
   let r = await fetch(BASE + '/api/health').then(x => x.json()); assert.equal(r.server, true); ok('server answers /api/health');
   r = await fetch(BASE + '/').then(x => x.text()); assert.match(r, /SG_SERVER/); ok('serves index.html');
 
@@ -78,6 +83,11 @@ async function main() {
 
   r = await gn.req('/api/users/asif', { method: 'PATCH', body: { active: false } }); assert.equal(r.s, 200);
   r = await asif.req('/api/state'); assert.equal(r.s, 401); ok('disabling a user signs them out at once');
+  if (LIVE) { await new Promise(r => setTimeout(r, 1500)); assert.ok(fs.existsSync(path.join(DATA, 'erp.sqlite'))); ok('database copied to the data folder') }
+  await new Promise(r => { srv.once('exit', r); srv.kill('SIGTERM') });
+  if (LIVE) fs.rmSync(LIVE_DIR, { recursive: true, force: true }), fs.mkdirSync(LIVE_DIR); // a new Azure container starts with an empty local disk
+  srv = startServer(); await waitUp();
+  r = await gn.req('/api/me'); assert.equal(r.s, 200); st = await gn.state(); assert.ok(st.recs.some(x => x.c === 'tasks' && x.id === tref)); ok('after a restart, data and sign-ins are still there');
   console.log('\nAll server checks passed.');
 }
-main().then(() => { srv.kill(); fs.rmSync(DATA, { recursive: true, force: true }) }, e => { console.error(e); srv.kill(); process.exit(1) });
+main().then(async () => { await new Promise(r => { srv.once('exit', r); srv.kill('SIGTERM') }); fs.rmSync(DATA, { recursive: true, force: true }); if (LIVE_DIR) fs.rmSync(LIVE_DIR, { recursive: true, force: true }) }, e => { console.error(e); srv.kill(); process.exit(1) });
