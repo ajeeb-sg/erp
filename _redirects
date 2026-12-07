@@ -1,0 +1,9 @@
+# Zoho Books proxy: lets the browser call Zoho Books without CORS errors.
+/zoho/com/*     https://www.zohoapis.com/:splat     200
+/zoho/eu/*      https://www.zohoapis.eu/:splat      200
+/zoho/in/*      https://www.zohoapis.in/:splat      200
+/zoho/com.au/*  https://www.zohoapis.com.au/:splat  200
+/zoho/jp/*      https://www.zohoapis.jp/:splat      200
+/zoho/ca/*      https://www.zohoapis.ca/:splat      200
+/zoho/sa/*      https://www.zohoapis.sa/:splat      200
+/zoho/ae/*      https://www.zohoapis.ae/:splat      200
