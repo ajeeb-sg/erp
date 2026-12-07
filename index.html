@@ -144,7 +144,12 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px}
 <div id="root"></div>
 <div id="printArea"></div>
 <script>
-(function(){'use strict';
+/* Real server or browser test version? If a ServeGas ERP server answers here, use it (shared data for every computer);
+   otherwise (file opened from disk, or a plain static host) fall back to the in-browser test backend below. */
+window.SG_SERVER=(function(){if(location.protocol==='file:')return null;try{const x=new XMLHttpRequest();x.open('GET','/api/health',false);x.send();if(x.status===200){const j=JSON.parse(x.responseText);if(j&&j.server===true)return j}}catch(e){}return null})();
+</script>
+<script>
+(function(){'use strict';if(window.SG_SERVER)return;
 /* ServeGas ERP – BROWSER TEST VERSION backend: the server logic (server.js) running inside the browser. */
 const COMPANY = 'ServeGas Solutions', MAILBOX = 'contact@servegas.qa';
 const EMPS = [ // name, department, designation, username, role
@@ -971,7 +976,7 @@ function xEml(fmt){const rows=emlRows();exportRep({title:(ef.st==UNP?'Unprocesse
 const MS_SCOPES='openid profile offline_access User.Read Mail.Read Mail.Read.Shared';
 const redirectUri=()=>location.origin+location.pathname;
 let syncing=false,zSyncing=false;
-const hasMailTok=()=>db.settings.mail.provider=='relay'?!!TK.get('sg_relay'):!!TK.get('sg_ms');
+let hasMailTok=()=>db.settings.mail.provider=='relay'?!!TK.get('sg_relay'):!!TK.get('sg_ms');
 function mailStatus(){if(syncing)return'Syncing…';if(hasMailTok())return db.mailState.status=='Error'?'Error':'Connected';if(db.mailState.status=='Error'&&db.mailState.lastError&&!db.mailState.connectedAt)return'Error';return db.mailState.connectedAt?'Sign-in required':'Not connected'}
 function mlog(text,count,err){db.mailLog.unshift({t:nowISO(),text,count:count??'',err:!!err,by:me?me.name:'system'});if(db.mailLog.length>300)db.mailLog.length=300}
 function mailErr(msg){db.mailState.status='Error';db.mailState.lastError=msg;mlog(msg,'',true);note('admin',msg);note('bse',msg);log(msg);save()}
@@ -1045,7 +1050,7 @@ function zErr(msg){db.zohoState.status='Error';db.zohoState.lastError=msg;zlog(m
 async function zoConnect(){const z=db.settings.zoho;if(!z.clientId)return toast('Admin must first enter the Zoho Client ID in Zoho Books settings');if(location.protocol=='file:')return uiSay('Zoho sign-in needs the dashboard to be opened from an https:// address.');
  const st='zo.'+uid();sessionStorage.setItem('sg_zst',st);const p=new URLSearchParams({scope:ZSC,client_id:z.clientId,response_type:'token',redirect_uri:redirectUri(),state:st,prompt:'consent'});log('Started Zoho Books sign-in');save();location.href=`https://accounts.zoho.${z.dc}/oauth/v2/auth?${p}`}
 async function zapi(path,params){const t=TK.get('sg_zo'),z=db.settings.zoho;if(!t||t.exp<Date.now())throw new Error('Zoho session expired – sign in again');
- const autoPx=(z.proxy=='auto'||(!z.proxy&&/\.netlify\.app$/.test(location.hostname)))?location.origin+'/zoho/'+z.dc:'';const base=((z.proxy!='auto'&&z.proxy)||autoPx||t.api||`https://www.zohoapis.${z.dc}`).replace(/\/$/,'');const u=new URL(base+'/books/v3/'+path);Object.entries(params||{}).forEach(([k,v])=>u.searchParams.set(k,v));
+ const autoPx=(z.proxy=='auto'||(!z.proxy&&(/\.netlify\.app$/.test(location.hostname)||window.SG_SERVER)))?location.origin+'/zoho/'+z.dc:'';const base=((z.proxy!='auto'&&z.proxy)||autoPx||t.api||`https://www.zohoapis.${z.dc}`).replace(/\/$/,'');const u=new URL(base+'/books/v3/'+path);Object.entries(params||{}).forEach(([k,v])=>u.searchParams.set(k,v));
  let res;try{res=await fetch(u,{headers:{Authorization:'Zoho-oauthtoken '+t.a}})}catch(e){throw new Error('Network/CORS error calling Zoho Books – configure the API proxy URL in settings ('+e.message+')')}
  const j=await res.json().catch(()=>({}));if(!res.ok||(j.code!==undefined&&j.code!==0))throw new Error(j.message||('Zoho Books responded '+res.status));return j}
 async function zOrgs(){try{const j=await zapi('organizations');db.zohoState.orgs=(j.organizations||[]).map(o=>({id:String(o.organization_id),name:o.name,cur:o.currency_code}));if(db.zohoState.orgs.length==1&&!db.settings.zoho.orgId){db.settings.zoho.orgId=db.zohoState.orgs[0].id;db.settings.zoho.orgName=db.zohoState.orgs[0].name}zlog(`Organisations loaded (${db.zohoState.orgs.length})`);db.zohoState.status='Connected';db.zohoState.lastError='';save()}catch(e){zErr('Zoho Books: could not load organisations – '+e.message)}}
@@ -1775,7 +1780,7 @@ function newTaskFromEmlDo(ref){const r=db.eml.find(x=>x.ref==ref),a=$('#te_a').v
 let mbSyncing=false;
 const MP_SCOPES='openid profile offline_access User.Read Mail.Read';
 function myMbx(){let m=db.mbx.find(x=>x.u==me.u);if(!m){m={u:me.u,mailbox:(empOf(me.emp)||{}).email||'',status:'Not connected',account:'',lastSync:'',lastError:'',connectedAt:'',auto:true,log:[]};db.mbx.push(m)}return m}
-const hasMbxTok=()=>db.settings.mail.provider=='relay'?!!TK.get('sg_relayp'):!!TK.get('sg_mp');
+let hasMbxTok=()=>db.settings.mail.provider=='relay'?!!TK.get('sg_relayp'):!!TK.get('sg_mp');
 function mbxStatus(m){if(m.u==me.u&&mbSyncing)return'Syncing…';if(m.u==me.u&&hasMbxTok())return m.status=='Error'?'Error':'Connected';return m.connectedAt?(m.u==me.u?'Sign-in required':'Connected (on owner\'s device)'):'Not connected'}
 function mblog(m,text,count,err){m.log=m.log||[];m.log.unshift({t:nowISO(),text,count:count??'',err:!!err});if(m.log.length>60)m.log.length=60}
 function msyncV(){const m=myMbx(),s=db.settings.mail,relay=s.provider=='relay',cfg=relay?!!s.relayUrl:!!(s.clientId&&s.tenant),st=mbxStatus(m),tok=hasMbxTok();
@@ -1895,11 +1900,25 @@ db=blank();
  try{const r=await api('/api/me');await start(r.me,false)}catch(e){if(e.status==403)loginV('Please sign in again to set your password.');else if(e.status==401||e.status==undefined)loginV();else loginV('Cannot reach the ERP server: '+e.message)}})();
 </script>
 <script>
+if(!window.SG_SERVER){
 /* test-version adaptations */
 seqRef=function(k){try{return TB.seq(k)}catch(e){toast('Could not create the record: '+e.message);throw e}};
 backup=function(){const b=TB.backup();const u=URL.createObjectURL(new Blob([JSON.stringify(b)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='ServeGas_ERP_TEST_backup_'+td()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},1500);log('Test database backup downloaded')};
 (function(){const o=loginV;loginV=function(m){o(m);const l=document.getElementById('login');if(!l)return;l.style.maxWidth='520px';l.style.width='100%';l.insertAdjacentHTML('beforeend',`<div class="note w mt sm"><b>TEST VERSION</b> – all data is stored only in this browser. Open each user in a <b>separate tab</b> (e.g. Fathima in one tab, Amal in another) – tabs update each other live.<table style="margin-top:8px"><tr><th>Username</th><th>Role</th></tr>${[['gn','GN Master Management'],['salah','General Manager'],['saffdar','Technical Manager'],['ajeeb','Manager – Accounts & Operations'],['fathima','Sales / Business Support Executive'],['asif / absar / leogin','Projects'],['jithu / amal / sidharth','Proposal']].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')}</table><p style="margin:6px 0 0">Password: <b>Admin@123</b> for gn, <b>ServeGas@123</b> for everyone else.</p></div>`)}})();
 document.title='ServeGas ERP – TEST VERSION';
+}else if(window.SG_SERVER.mail==='server'){
+/* Real server with Microsoft 365 app registration: the SERVER reads the mailboxes; nobody signs in to Microsoft in the browser. */
+hasMailTok=()=>true;
+hasMbxTok=()=>!!(me&&(db.mbx.find(x=>x.u==me.u)||{}).connectedAt);
+mailStatus=function(){if(syncing)return'Syncing…';return db.mailState.status=='Error'?'Error':db.mailState.lastSync?'Connected':'Waiting for first sync'};
+mailSync=async function(manual){if(!manual||syncing)return;syncing=true;if(view=='sync')draw();try{const r=await api('/api/mail/sync',{body:{}});toast(r.busy?'A sync is already running – try again in a minute':r.added?r.added+' new email(s) captured':'Up to date – no new emails')}catch(e){toast('Sync failed: '+e.message)}finally{syncing=false;SY.want=true;kick();if(view=='sync')draw()}};
+mailDisconnect=async function(){uiSay('The ERP server reads this mailbox using the company Microsoft 365 app. To pause it, the GN Master unticks “Automatic synchronisation” below and saves.')};
+mbConnect=async function(){const m=myMbx(),e=(empOf(me.emp)||{}).email||'';if(!e)return uiSay('Your email address is not in the Employee master yet. Ask the GN Master to add it, then connect.');Object.assign(m,{mailbox:e,connectedAt:nowISO(),status:'Connecting…',lastError:''});log('Personal mailbox connected ('+e+')');save();try{await flushNow()}catch(x){}mboxSync(true)};
+mboxSync=async function(manual){if(!manual||mbSyncing||!me)return;mbSyncing=true;if(['msync','mbox'].includes(view))draw();try{try{await flushNow()}catch(x){}const r=await api('/api/mail/sync',{body:{box:'me'}});toast(r.busy?'A sync is already running':r.added?r.added+' new email(s) captured':'Up to date – no new emails')}catch(e){toast('Sync failed: '+e.message)}finally{mbSyncing=false;SY.want=true;kick();if(['msync','mbox'].includes(view))draw()}};
+(function(){const SRV_NOTE='<p class="note sm mt">🔒 Read-only. The ERP server reads the mailbox with the company’s Microsoft 365 app registration (Mail.Read). Staff do not sign in to Microsoft here, and no Microsoft password or token is kept in any browser. The ERP never sends, deletes or moves emails.</p>';
+ const sv=syncV;syncV=function(){return sv().replace(/<p class="note sm mt">🔒[\s\S]*?<\/p>/,SRV_NOTE).replace(/<div class="pv-m"[^>]*>/,'<div class="pv-m" hidden>').replace('while the dashboard is open','on the ERP server, even when nobody is signed in').replace(/<div class="card mt"><h3>Remaining setup[\s\S]*?<\/ol><\/div>/,'<div class="card mt"><h3>How it works</h3><p class="sm" style="margin:0">The ERP server reads <b>'+esc(db.settings.mail.mailbox)+'</b> automatically. The Microsoft 365 app details (tenant, app ID, secret) are kept in the server settings, not on this page. See <b>docs/Server-Setup.md</b>.</p></div>')};
+ const mv=msyncV;msyncV=function(){return mv().replace(/<div class="note w mb"><b>Configuration required:<\/b>[\s\S]*?<\/div>/,'').replace('onclick="mbConnect()" disabled','onclick="mbConnect()"').replace(/<p class="note sm mt">🔒[\s\S]*?<\/p>/,SRV_NOTE.replace('the mailbox','your mailbox ('+esc((empOf(me.emp)||{}).email||'address set by the GN Master in the Employee master')+')'))}})();
+}
 </script>
 
 </body>
