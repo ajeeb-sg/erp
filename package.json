@@ -1,0 +1,12 @@
+{
+  "name": "servegas-erp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ServeGas ERP: one shared server and database for all staff",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/server.js",
+    "test": "node --disable-warning=ExperimentalWarning server/test.js"
+  },
+  "engines": { "node": ">=22.13" }
+}
