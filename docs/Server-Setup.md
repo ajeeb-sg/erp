@@ -33,6 +33,8 @@ Node.js 22.13 അല്ലെങ്കിൽ പുതിയത് (Azure-ൽ No
    - Basic authentication: **Disable**
 4. **Review + create** → **Create**. തീർന്നാൽ **Go to resource**.
 
+ഇത് ചെയ്യുന്ന ആൾ GitHub-ൽ `ajeeb-sg/erp`-ന്റെ **admin** ആയിരിക്കണം (Azure repository-യിൽ ഒരു deploy ഫയലും secret-ഉം ചേർക്കും). Azure subscription വേറെ കമ്പനിയുടെ tenant-ൽ ആയാലും കുഴപ്പമില്ല.
+
 Azure സ്വയം GitHub-ൽ ഒരു deploy ഫയൽ (`.github/workflows/...yml`) ചേർക്കും. ഇനി `main`-ൽ ഓരോ മാറ്റം വരുമ്പോഴും അത് സ്വയം ടെസ്റ്റ് ചെയ്ത് Azure-ലേക്ക് deploy ചെയ്യും (GitHub → Actions ൽ കാണാം).
 
 ### 2. Settings ചേർക്കുക
@@ -48,6 +50,8 @@ Web App → **Settings → Environment variables → App settings** → ഓര�
 | `M365_TENANT_ID`, `M365_CLIENT_ID`, `M365_CLIENT_SECRET` | Microsoft 365 ഭാഗം കഴിഞ്ഞ് (താഴെ) |
 
 **ഇത് പ്രധാനം:** `DATA_DIR` `/home/data` ആയിരിക്കണം. `/home` ൽ ഉള്ളത് മാത്രമേ Azure restart ചെയ്യുമ്പോൾ നഷ്ടപ്പെടാതിരിക്കൂ.
+
+**നിർബന്ധം:** `INIT_ADMIN_PASSWORD`, `INIT_STAFF_PASSWORD` എന്നിവ ഇല്ലെങ്കിൽ, 8 അക്ഷരത്തിൽ കുറവാണെങ്കിൽ, അക്കം ഇല്ലെങ്കിൽ, അല്ലെങ്കിൽ GitHub-ലെ പഴയ password (Admin@123 / ServeGas@123) ആണെങ്കിൽ Azure-ൽ സെർവർ തുടങ്ങില്ല. `DATA_DIR` `/home`-ന് പുറത്താണെങ്കിലും തുടങ്ങില്ല. കാരണം **Monitoring → Log stream** ൽ കാണാം.
 
 ### 3. General settings
 Web App → **Settings → Configuration → General settings**:
@@ -70,6 +74,8 @@ Web App → **Settings → Custom domains → + Add custom domain** → domain p
 
 ### അറിയേണ്ടത്
 - **Data എങ്ങനെ സൂക്ഷിക്കുന്നു:** Azure-ലെ `/home` ഒരു network drive ആണ്; അതിൽ ഡാറ്റാബേസ് നേരിട്ട് ഓടിച്ചാൽ "database is locked" പ്രശ്നം വരും. അതുകൊണ്ട് സെർവർ ഡാറ്റാബേസ് വേഗമുള്ള local disk-ൽ ഓടിക്കുന്നു, ഓരോ മാറ്റത്തിനും 3 സെക്കൻഡിനുള്ളിൽ ഒരു പൂർണ്ണ copy `/home/data/erp.sqlite` ലേക്ക് എഴുതുന്നു. Restart/deploy സമയത്ത് അവസാന copy എടുത്തിട്ടേ നിൽക്കൂ. (Azure-ൽ ഇത് സ്വയം ഓണാണ്; ഒരു setting-ഉം വേണ്ട.)
+- **Deploy / restart സമയത്ത്:** Azure പുതിയ സെർവർ പഴയത് നിർത്തുന്നതിന് മുമ്പേ തുടങ്ങും. പുതിയ സെർവർ, പഴയത് അവസാന മാറ്റങ്ങൾ സേവ് ചെയ്ത് നിൽക്കുന്നത് വരെ കാത്തിരിക്കും (`/home/data/erp.lock`), അതിനാൽ ഒരു മാറ്റവും നഷ്ടപ്പെടില്ല. ആ കുറച്ച് സെക്കൻഡ് "The ERP server is starting" എന്ന് കാണിച്ചേക്കാം; പേജ് സ്വയം വീണ്ടും ശ്രമിക്കും. പഴയ സെർവർ crash ആയാൽ പുതിയത് ഏകദേശം 20 സെക്കൻഡ് കാത്തിട്ട് തുടങ്ങും.
+- **സേവ് ചെയ്ത copy കേടായാൽ:** സെർവർ ഏറ്റവും പുതിയ നല്ല backup-ൽ നിന്ന് തുടങ്ങും, GN Master-ന് notification വരും (ആ backup-ന് ശേഷമുള്ള മാറ്റങ്ങൾ ഉണ്ടാകില്ല). ഒരു നല്ല copy-ഉം ഇല്ലെങ്കിൽ, ഒന്നും മായ്ക്കാതിരിക്കാൻ സെർവർ തുടങ്ങില്ല – Log stream നോക്കുക.
 - **Update:** GitHub-ൽ `main` മാറുമ്പോൾ സ്വയം deploy. ഏകദേശം 1 മിനിറ്റ് സെർവർ restart ആകും – ജോലി സമയത്തിന് പുറത്ത് merge ചെയ്യുന്നതാണ് നല്ലത്.
 - **Logs:** Web App → **Monitoring → Log stream**.
 - **Backup ഫയലുകൾ കാണാൻ/download ചെയ്യാൻ:** Web App → **Development Tools → Advanced Tools → Go** → File Manager → `data/backups`. ആഴ്ചയിൽ ഒരിക്കൽ ERP-യിൽ "Download full backup" എടുത്ത് OneDrive-ൽ സൂക്ഷിക്കുന്നതും നല്ലതാണ്.
@@ -83,20 +89,25 @@ nodejs.org ൽ നിന്ന് Node.js 24 LTS install → repository download
 |---|---|---|
 | `PORT` | സെർവർ port | 3000 |
 | `DATA_DIR` | ഡാറ്റാബേസ്, ഫയലുകൾ, backup എവിടെ | `./data` |
-| `INIT_ADMIN_PASSWORD` | `gn` ന്റെ ആദ്യ password | Admin@123 |
-| `INIT_STAFF_PASSWORD` | staff ന്റെ ആദ്യ / reset password | ServeGas@123 |
+| `INIT_ADMIN_PASSWORD` | `gn` ന്റെ ആദ്യ password | Admin@123 (Azure-ൽ നിർബന്ധമായും സ്വന്തം password) |
+| `INIT_STAFF_PASSWORD` | staff ന്റെ ആദ്യ / reset password | ServeGas@123 (Azure-ൽ നിർബന്ധമായും സ്വന്തം password) |
 | `COMPANY_MAILBOX` | കമ്പനി mailbox | contact@servegas.qa |
 | `M365_TENANT_ID`, `M365_CLIENT_ID`, `M365_CLIENT_SECRET` | Microsoft 365 app registration (താഴെ) | – |
 | `SEED_DEMO=1` | ആദ്യ തുടക്കത്തിൽ DEMO emails ചേർക്കണോ | ഇല്ല |
 | `FILE_MAX_MB` | ഒരു attachment-ന്റെ പരമാവധി വലിപ്പം | 25 |
+| `MIN_FREE_MB` | disk-ൽ ഇത്രയും സ്ഥലം ബാക്കി ഇല്ലെങ്കിൽ പുതിയ attachment സ്വീകരിക്കില്ല | 300 |
+| `BACKUP_KEEP` | എത്ര server backup സൂക്ഷിക്കണം | 30 |
+| `SESSION_IDLE_HOURS`, `SESSION_MAX_DAYS` | ഉപയോഗിക്കാതെ ഇത്ര മണിക്കൂർ / ആകെ ഇത്ര ദിവസം കഴിഞ്ഞാൽ വീണ്ടും sign in | 12 / 30 |
+| `PERSIST_SECONDS` | Azure-ൽ മാറ്റങ്ങൾ `/home`-ലേക്ക് എത്ര സെക്കൻഡ് കൂടുമ്പോൾ സേവ് ചെയ്യണം | 3 |
+| `TRUST_PROXY` | `1` = സെർവർ nginx / Cloudflare പോലെ ഒരു proxy-ക്ക് പിന്നിൽ (visitor-ന്റെ IP അതിൽ നിന്ന് എടുക്കും) | Azure-ൽ ഓൺ, മറ്റിടത്ത് ഓഫ് |
 | `TZ` | സമയ മേഖല | Asia/Qatar |
 
 ## Password സുരക്ഷ
 
 - എല്ലാ account-ഉം ആദ്യ sign-in-ൽ **പുതിയ password സെറ്റ് ചെയ്യണം**; അതുവരെ ഒരു ഡാറ്റയും കാണില്ല. പഴയ Admin@123 / ServeGas@123 വീണ്ടും ഉപയോഗിക്കാൻ പറ്റില്ല.
 - Passwords സെർവറിൽ scrypt hash ആയി മാത്രം സൂക്ഷിക്കുന്നു; ഒരു ബ്രൗസറിലേക്കും അയക്കില്ല.
-- 8 തവണ തെറ്റായ password → 15 മിനിറ്റ് block.
-- ആദ്യ password-കൾ GitHub-ലും docs-ലും ഉള്ളതുകൊണ്ട്: സെർവർ തുടങ്ങിയ ഉടനെ `gn` ആയി sign in ചെയ്ത് password മാറ്റുക, staff-നോടും അന്നുതന്നെ sign in ചെയ്യാൻ പറയുക. ഉപയോഗിക്കാത്ത account-കൾ Settings & Masters → Users ൽ disable ചെയ്യുക. Azure-ൽ `INIT_ADMIN_PASSWORD`, `INIT_STAFF_PASSWORD` എന്നിവ സ്വന്തം password ആക്കിയാൽ GitHub-ലെ പഴയ password-കൾ ഉപയോഗശൂന്യമാകും.
+- ഒരു username-ന് 8 തവണ തെറ്റായ password → 15 മിനിറ്റ് block. ഒരേ IP-യിൽ നിന്ന് പല username-കളിലായി 30 തവണ തെറ്റിയാൽ ആ IP 15 മിനിറ്റ് block.
+- ആദ്യ password-കൾ GitHub-ലും docs-ലും ഉള്ളതുകൊണ്ട്: സെർവർ തുടങ്ങിയ ഉടനെ `gn` ആയി sign in ചെയ്ത് password മാറ്റുക, staff-നോടും അന്നുതന്നെ sign in ചെയ്യാൻ പറയുക. ഉപയോഗിക്കാത്ത account-കൾ Settings & Masters → Users ൽ disable ചെയ്യുക. Azure-ൽ `INIT_ADMIN_PASSWORD`, `INIT_STAFF_PASSWORD` എന്നിവ നിർബന്ധമാണ് (ഇല്ലെങ്കിൽ സെർവർ തുടങ്ങില്ല), അതിനാൽ GitHub-ലെ പഴയ password-കൾ അവിടെ പ്രവർത്തിക്കില്ല.
 - "Download full backup" ഫയലിൽ password hash-കൾ ഉണ്ട് – സുരക്ഷിതമായി സൂക്ഷിക്കുക.
 
 ## Microsoft 365 mailbox (app registration)
@@ -104,6 +115,8 @@ nodejs.org ൽ നിന്ന് Node.js 24 LTS install → repository download
 **എന്തുകൊണ്ട് സെർവർ വായിക്കുന്നു:** മുമ്പ് Fathima ബ്രൗസറിൽ Microsoft-ൽ sign in ചെയ്യണമായിരുന്നു, ആ tab തുറന്നിരിക്കുമ്പോൾ മാത്രം email വരുമായിരുന്നു. ഇപ്പോൾ ERP സെർവർ തന്നെ app registration ഉപയോഗിച്ച് 10 മിനിറ്റിൽ ഒരിക്കൽ വായിക്കും – ആരും sign in ചെയ്തില്ലെങ്കിലും. Secret സെർവറിൽ മാത്രം; ഒരു ബ്രൗസറിലും എത്തില്ല. വായിക്കാൻ മാത്രം (Mail.Read) – email അയക്കുകയോ മായ്ക്കുകയോ ഇല്ല.
 
 ### 1. App ഉണ്ടാക്കുക (Microsoft Entra admin center)
+App registration **servegas.qa Microsoft 365 tenant-ൽ** (contact@servegas.qa ഉള്ളിടത്ത്) ഉണ്ടാക്കണം – Azure hosting വേറെ tenant-ൽ ആയാലും.
+
 1. entra.microsoft.com → **App registrations → New registration**. പേര്: `ServeGas ERP Server`. "Single tenant". Redirect URI വേണ്ട → Register.
 2. **Overview** ൽ നിന്ന് *Directory (tenant) ID*, *Application (client) ID* copy ചെയ്യുക.
 3. **Certificates & secrets → New client secret** (24 months) → **Value** copy ചെയ്യുക (ഒരിക്കൽ മാത്രം കാണിക്കും). കാലാവധി തീരുംമുമ്പ് പുതിയത് ഉണ്ടാക്കി മാറ്റണം – calendar-ൽ കുറിക്കുക.
@@ -132,12 +145,13 @@ Azure Web App → **Settings → Environment variables** ൽ `M365_TENANT_ID`, `
 GN Master, Employee master-ൽ ആ ജീവനക്കാരന്റെ email വിലാസം ചേർക്കണം. ശേഷം ജീവനക്കാരൻ **Connect my mailbox** അമർത്തിയാൽ സെർവർ ആ mailbox മാത്രം വായിക്കും. ഒരാൾക്ക് മറ്റൊരാളുടെ വിലാസം ടൈപ്പ് ചെയ്ത് വായിക്കാൻ പറ്റില്ല.
 
 ## TEST VERSION ഡാറ്റ സെർവറിലേക്ക് മാറ്റാൻ
-പഴയ ബ്രൗസർ TEST VERSION-ൽ `gn` → Settings & Masters → System & data → **Download full backup**. പുതിയ സെർവറിൽ `gn` → അതേ സ്ഥലത്ത് **Restore** → ആ ഫയൽ. (Restore-ന് മുമ്പ് സെർവർ സ്വയം ഒരു backup എടുക്കും.) Restore കഴിഞ്ഞാൽ മറ്റുള്ളവർ വീണ്ടും sign in ചെയ്ത് പുതിയ password സെറ്റ് ചെയ്യണം.
+പഴയ ബ്രൗസർ TEST VERSION-ൽ `gn` → Settings & Masters → System & data → **Download full backup**. പുതിയ സെർവറിൽ `gn` → അതേ സ്ഥലത്ത് **Restore** → ആ ഫയൽ. (Restore-ന് മുമ്പ് സെർവർ സ്വയം ഒരു backup എടുക്കും.) Restore കഴിഞ്ഞാൽ TEST VERSION-ലെ password-കൾ പ്രവർത്തിക്കില്ല: GN Master ഒഴികെ എല്ലാവരുടെയും password `INIT_STAFF_PASSWORD` ആകും. അത് staff-ന് നേരിട്ട് പറയുക; ആദ്യ sign-in-ൽ ഓരോരുത്തരും പുതിയത് സെറ്റ് ചെയ്യണം.
 
 ## Backup
 - ദിവസവും സ്വയം: `data/backups/erp-*.sqlite` (അവസാന 30). "Create server backup" ബട്ടൺ ഉടനെ ഒന്ന് എടുക്കും. "Reset all data", "Restore" എന്നിവയ്ക്ക് മുമ്പും സ്വയം backup.
 - "Download full backup" – JSON ഫയൽ, ഇതേ പേജിൽ Restore ചെയ്യാം.
-- Attachments `/home/data/files/` ൽ. (Advanced Tools → File Manager വഴി download ചെയ്യാം.)
+- Attachments `/home/data/files/` ൽ. (Advanced Tools → File Manager വഴി download ചെയ്യാം.) "Download full backup" JSON-ൽ attachments ഇല്ല.
+- Azure-ന്റെ സ്വന്തം backup-ഉം നോക്കുക: Web App → **Backups**. Automatic backup ഓണാണെങ്കിൽ `/home` മുഴുവനായും (ഡാറ്റാബേസും attachments-ഉം) Azure സൂക്ഷിക്കും.
 
 ## പരിശോധന
 `npm test` – (Azure deploy-ൽ ഇത് സ്വയം ഓടും) ഒരു താൽക്കാലിക സെർവർ തുടങ്ങി sign-in, password മാറ്റം, Fathima → Asif assignment, അനുമതികൾ, attachments, rename, backup/restore എന്നിവ പരിശോധിക്കും.

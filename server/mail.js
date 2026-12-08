@@ -40,7 +40,8 @@ async function token() {
   if (tok.a && tok.exp > Date.now() + 120000) return tok.a;
   const res = await fetch(`https://login.microsoftonline.com/${encodeURIComponent(CFG.tenant)}/oauth2/v2.0/token`, {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ client_id: CFG.clientId, client_secret: CFG.secret, scope: 'https://graph.microsoft.com/.default', grant_type: 'client_credentials' })
+    body: new URLSearchParams({ client_id: CFG.clientId, client_secret: CFG.secret, scope: 'https://graph.microsoft.com/.default', grant_type: 'client_credentials' }),
+    signal: AbortSignal.timeout(30000), // a request that hangs would otherwise block every later sync
   });
   const j = await res.json().catch(() => ({}));
   if (!res.ok || !j.access_token) throw new Error('Microsoft sign-in for the ERP app failed: ' + (j.error_description ? String(j.error_description).split('\n')[0] : res.status));
@@ -49,7 +50,7 @@ async function token() {
 }
 async function gget(url) {
   for (let i = 0; i < 3; i++) {
-    const res = await fetch(url, { headers: { Authorization: 'Bearer ' + await token(), Prefer: 'outlook.body-content-type="text"' } });
+    const res = await fetch(url, { headers: { Authorization: 'Bearer ' + await token(), Prefer: 'outlook.body-content-type="text"' }, signal: AbortSignal.timeout(60000) });
     if (res.status === 401 && i === 0) { tok = { a: '', exp: 0 }; continue }
     if (res.status === 429 || res.status === 503) { await new Promise(r => setTimeout(r, (+res.headers.get('retry-after') || 5) * 1000)); continue }
     const j = await res.json().catch(() => ({}));
@@ -64,7 +65,8 @@ async function fetchBox(box, addr, initDays) {
   const last = (C.Q.emlLast.get(box) || {}).m;
   const since = last || new Date(Date.now() - (+initDays || 7) * 864e5).toISOString();
   const base = 'https://graph.microsoft.com/v1.0/users/' + encodeURIComponent(addr);
-  let url = `${base}/mailFolders/inbox/messages?$select=id,conversationId,internetMessageId,subject,from,receivedDateTime,bodyPreview,body,hasAttachments,webLink&$filter=${encodeURIComponent('receivedDateTime ge ' + since)}&$orderby=${encodeURIComponent('receivedDateTime desc')}&$top=50`;
+  // oldest first: when more than 20 pages are waiting, the next sync carries on from the newest one read instead of skipping the rest
+  let url = `${base}/mailFolders/inbox/messages?$select=id,conversationId,internetMessageId,subject,from,receivedDateTime,bodyPreview,body,hasAttachments,webLink&$filter=${encodeURIComponent('receivedDateTime ge ' + since)}&$orderby=${encodeURIComponent('receivedDateTime asc')}&$top=50`;
   const found = []; let pages = 0;
   while (url && pages < 20) {
     const j = await gget(url);

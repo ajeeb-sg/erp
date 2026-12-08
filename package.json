@@ -1,6 +1,6 @@
 {
   "name": "servegas-erp",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "ServeGas ERP: one shared server and database for all staff",
   "main": "server/server.js",
