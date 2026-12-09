@@ -2,24 +2,37 @@
 /* End-to-end check of the ERP server: npm test
    Starts a throw-away server with an empty database and walks through
    sign-in, forced password change, assignment flow between two people,
-   permissions, attachments, admin actions, backup and restore. */
+   permissions, attachments, admin actions, backup and restore.
+   With --live it runs the way it runs on Azure (database on local disk, copied to DATA_DIR) and
+   also checks the hand-over from an old to a new server and recovery from a damaged saved copy. */
 const { spawn } = require('node:child_process');
-const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), assert = require('node:assert/strict');
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), crypto = require('node:crypto'), assert = require('node:assert/strict');
 
-const PORT = 3000 + Math.floor(Math.random() * 2000), BASE = `http://127.0.0.1:${PORT}`;
+const PORT = 3000 + Math.floor(Math.random() * 2000);
+let BASE = `http://127.0.0.1:${PORT}`;
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'sg-erp-test-'));
 const LIVE = process.argv.includes('--live'); // Azure mode: database works on local disk, copied to DATA_DIR
-const LIVE_DIR = LIVE ? fs.mkdtempSync(path.join(os.tmpdir(), 'sg-erp-live-')) : '';
-const startServer = () => spawn(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(__dirname, 'server.js')], { env: { ...process.env, PORT: String(PORT), DATA_DIR: DATA, HOST: '127.0.0.1', LIVE_DB_DIR: LIVE_DIR, PERSIST_SECONDS: '1', M365_TENANT_ID: '', M365_CLIENT_ID: '', M365_CLIENT_SECRET: '' }, stdio: ['ignore', 'ignore', 'inherit'] });
+const STAFF_PW = 'Staff#Temp2026'; // INIT_STAFF_PASSWORD for this run
+const SERVER = ['--disable-warning=ExperimentalWarning', path.join(__dirname, 'server.js')];
+const TEMP = [DATA], PROCS = [];
+const tmpDir = p => { const d = fs.mkdtempSync(path.join(os.tmpdir(), p)); TEMP.push(d); return d };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function startServer(port = PORT) { // in Azure mode every start gets an empty local disk, like a new Azure container
+  const s = spawn(process.execPath, SERVER, { env: { ...process.env, PORT: String(port), DATA_DIR: DATA, HOST: '127.0.0.1', LIVE_DB_DIR: LIVE ? tmpDir('sg-erp-live-') : '', PERSIST_SECONDS: '1', LEASE_SECONDS: '3', INIT_ADMIN_PASSWORD: '', INIT_STAFF_PASSWORD: STAFF_PW, WEBSITE_SITE_NAME: '', NODE_ENV: '', TRUST_PROXY: '', M365_TENANT_ID: '', M365_CLIENT_ID: '', M365_CLIENT_SECRET: '' }, stdio: ['ignore', 'ignore', 'inherit'] });
+  PROCS.push(s); return s;
+}
+const stop = s => new Promise(r => { if (s.exitCode !== null || s.signalCode !== null) return r(); s.once('exit', r); s.kill('SIGTERM') });
+const health = base => fetch(base + '/api/health').then(x => x.json());
+async function waitUp(base = BASE) { for (let i = 0; i < 100; i++) { try { return await health(base) } catch (e) { await sleep(100) } } throw new Error('server did not start at ' + base) }
+async function waitReady(base = BASE) { for (let i = 0; i < 300; i++) { try { if ((await health(base)).ready) return } catch (e) { } await sleep(100) } throw new Error('server at ' + base + ' did not open the database') }
 let srv = startServer();
-const waitUp = async () => { for (let i = 0; i < 80; i++) { try { await fetch(BASE + '/api/health'); return } catch (e) { await new Promise(r => setTimeout(r, 100)) } } throw new Error('server did not start') };
 
 class Client {
   constructor() { this.cookie = '' }
-  async req(p, { method, body, raw, headers, noHdr } = {}) {
+  async req(p, { method, body, raw, headers, noHdr, base } = {}) {
     const h = { ...(noHdr ? {} : { 'X-SG-Req': '1' }), ...(this.cookie ? { Cookie: this.cookie } : {}), ...(headers || {}) };
     if (body !== undefined && !raw) h['Content-Type'] = 'application/json';
-    const r = await fetch(BASE + p, { method: method || (body !== undefined ? 'POST' : 'GET'), headers: h, body: raw ? body : body !== undefined ? JSON.stringify(body) : undefined });
+    const r = await fetch((base || BASE) + p, { method: method || (body !== undefined ? 'POST' : 'GET'), headers: h, body: raw ? body : body !== undefined ? JSON.stringify(body) : undefined });
     const sc = r.headers.get('set-cookie'); if (sc) this.cookie = sc.split(';')[0];
     const ct = r.headers.get('content-type') || ''; const j = ct.includes('json') ? await r.json() : await r.arrayBuffer();
     return { s: r.status, j };
@@ -32,11 +45,43 @@ class Client {
 }
 const ok = m => console.log('  ✓ ' + m);
 
+/* Mail sign-in without a secret, with Microsoft's endpoints faked: the managed identity's token becomes the client assertion */
+async function managedIdentitySignIn() {
+  const env = { DATA_DIR: tmpDir('sg-erp-mail-'), M365_TENANT_ID: 'servegas-tenant', M365_CLIENT_ID: 'mail-app', M365_CLIENT_SECRET: '', M365_MI_CLIENT_ID: '', IDENTITY_ENDPOINT: 'http://identity.test/msi/token', IDENTITY_HEADER: 'header-value' };
+  const saved = Object.fromEntries(Object.keys(env).map(k => [k, process.env[k]])), realFetch = global.fetch, calls = [];
+  Object.assign(process.env, env);
+  global.fetch = async (url, opt = {}) => { calls.push({ url: String(url), opt }); return new Response(JSON.stringify(String(url).startsWith('http://identity.test/') ? { access_token: 'identity-token' } : { access_token: 'graph-token', expires_in: 3600 }), { status: 200 }) };
+  try {
+    const mail = require('./mail');
+    assert.equal(mail.enabled(), true); assert.equal(mail.mode(), 'managed identity');
+    assert.equal(await mail.token(), 'graph-token');
+    const [id, tk] = calls; assert.equal(calls.length, 2);
+    assert.equal(new URL(id.url).searchParams.get('resource'), 'api://AzureADTokenExchange'); assert.equal(id.opt.headers['X-IDENTITY-HEADER'], 'header-value');
+    assert.equal(tk.url, 'https://login.microsoftonline.com/servegas-tenant/oauth2/v2.0/token');
+    const b = new URLSearchParams(tk.opt.body);
+    assert.equal(b.get('client_id'), 'mail-app'); assert.equal(b.get('client_assertion'), 'identity-token'); assert.equal(b.get('client_assertion_type'), 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer'); assert.equal(b.has('client_secret'), false);
+  } finally {
+    global.fetch = realFetch;
+    for (const [k, v] of Object.entries(saved)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+  }
+  ok('mail sign-in without a secret: managed identity token → federated client assertion → Graph token');
+}
+
 async function main() {
   console.log(LIVE ? 'Mode: Azure-style (live copy on local disk)' : 'Mode: normal');
-  await waitUp();
-  let r = await fetch(BASE + '/api/health').then(x => x.json()); assert.equal(r.server, true); ok('server answers /api/health');
-  r = await fetch(BASE + '/').then(x => x.text()); assert.match(r, /SG_SERVER/); ok('serves index.html');
+  const bad = spawn(process.execPath, SERVER, { env: { ...process.env, PORT: String(PORT + 2), DATA_DIR: tmpDir('sg-erp-bad-'), WEBSITE_SITE_NAME: 'erp-test', INIT_ADMIN_PASSWORD: '', INIT_STAFF_PASSWORD: 'ServeGas@123' }, stdio: ['ignore', 'ignore', 'pipe'] });
+  let errText = ''; bad.stderr.on('data', d => { errText += d });
+  assert.equal(await new Promise(r => bad.once('close', r)), 1); assert.match(errText, /INIT_ADMIN_PASSWORD/); assert.match(errText, /INIT_STAFF_PASSWORD/);
+  ok('a production server will not start with missing or published first-time passwords');
+  if (!LIVE) await managedIdentitySignIn();
+
+  await waitReady();
+  let r = await health(BASE); assert.equal(r.server, true); ok('server answers /api/health');
+  let page = await fetch(BASE + '/', { headers: { 'Accept-Encoding': 'gzip' } });
+  assert.match(await page.text(), /SG_SERVER/); assert.equal(page.headers.get('content-encoding'), 'gzip');
+  assert.match(page.headers.get('content-security-policy') || '', /frame-ancestors 'self'/); assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
+  page = await fetch(BASE + '/', { headers: { 'If-None-Match': page.headers.get('etag') } }); assert.equal(page.status, 304); ok('serves index.html compressed, cacheable, with security headers');
+  r = await fetch(BASE + '/api/info').then(x => x.json()); assert.equal(r.fresh, false); ok('the sign-in page does not show the published passwords once real ones are set');
 
   const gn = new Client();
   r = await gn.login('gn', 'wrong'); assert.equal(r.s, 401); ok('wrong password refused');
@@ -47,9 +92,9 @@ async function main() {
   let st = await gn.state(); assert.ok(st.recs.some(x => x.c === 'emps')); assert.ok(!JSON.stringify(st.users).includes('hash')); ok('state loads; password hashes never sent');
   r = await gn.req('/api/sync', { body: { ops: [] }, noHdr: true }); assert.equal(r.s, 403); ok('requests without the ERP header are refused');
 
-  const fathima = await new Client().ready('fathima', 'ServeGas@123', 'Fathima#2026');
-  const asif = await new Client().ready('asif', 'ServeGas@123', 'Asif#20261');
-  const absar = await new Client().ready('absar', 'ServeGas@123', 'Absar#2026');
+  const fathima = await new Client().ready('fathima', STAFF_PW, 'Fathima#2026');
+  const asif = await new Client().ready('asif', STAFF_PW, 'Asif#20261');
+  const absar = await new Client().ready('absar', STAFF_PW, 'Absar#2026');
 
   const tref = await fathima.ref('tasks'); assert.match(tref, /^TSK-0001$/);
   r = await fathima.sync([{ c: 'tasks', id: tref, set: { ref: tref, kind: 'wf', title: 'Collect supplier quotes', assignee: 'Asif Ahamed', status: 'Assigned – Awaiting Acknowledgement', priority: 'High', deadline: '2030-01-01', hist: [] } }]);
@@ -59,10 +104,15 @@ async function main() {
   r = await asif.sync([{ c: 'tasks', id: tref, set: { status: 'In Progress', priority: 'Low' }, app: { hist: ['started'] } }]);
   st = await fathima.state(); t = st.recs.find(x => x.id === tref).d; assert.equal(t.status, 'In Progress'); assert.equal(t.priority, 'High'); assert.deepEqual(t.hist, ['started']); ok('Asif’s status flows back to Fathima; locked fields (priority) stay');
   r = await asif.sync([{ c: 'tasks', id: tref, del: true }]); assert.equal(r.rejected.length, 1); ok('only GN Master can delete');
+  r = await fathima.sync([{ c: 'tasks', id: tref, set: { bigNote: 'x'.repeat(2100 * 1024) } }]); assert.equal(r.applied, 0); assert.match(r.rejected[0].reason, /too large/); ok('oversized records are refused');
 
   r = await asif.req(`/api/files?ref=${tref}&name=quote.pdf`, { body: Buffer.from('%PDF-1.4 test'), raw: true, headers: { 'Content-Type': 'application/pdf' } }); assert.equal(r.s, 200); const fid = r.j.id;
   r = await fathima.req('/api/files/' + fid); assert.equal(r.s, 200); assert.equal(Buffer.from(r.j).toString(), '%PDF-1.4 test');
   r = await absar.req('/api/files/' + fid); assert.equal(r.s, 403); ok('attachments upload, download, and stay private');
+
+  r = await new Client().req('/zoho/com/books/v3/organizations'); assert.equal(r.s, 401);
+  r = await gn.req('/zoho/com/books/v3/organizations', { method: 'POST', body: {} }); assert.equal(r.s, 405);
+  r = await gn.req('/zoho/com/crm/v2/Leads'); assert.equal(r.s, 404); ok('Zoho proxy: signed-in staff only, read-only, Zoho Books only');
 
   r = await asif.req('/api/admin/backups'); assert.equal(r.s, 403); ok('admin pages need GN Master');
   r = await gn.req('/api/users', { body: { u: 'newbie', emp: 'Sidharth', role: 'emp' } }); assert.equal(r.s, 400); ok('one login per employee');
@@ -74,20 +124,51 @@ async function main() {
   r = await gn.req('/api/admin/backup'); assert.equal(r.s, 200); const backup = r.j; assert.equal(backup.format, 'servegas-erp-server-backup');
   r = await gn.req('/api/admin/reset', { body: { confirm: 'RESET' } }); assert.equal(r.s, 200);
   st = await gn.state(); assert.ok(!st.recs.some(x => x.c === 'tasks')); ok('reset clears business data, logins stay');
+
+  const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+  const testBackup = { format: 'servegas-erp-test-backup', db: { rec: { 'enq|ENQ-0042': { seq: 1, coll: 'enq', id: 'ENQ-0042', rev: 1, data: JSON.stringify({ ref: 'ENQ-0042', customer: 'Test Co', assignee: 'Jithu Bhaskar', hist: [] }), del: 0 } }, kv: { init: 'true', 'n:enq': '42' }, users: { jithu: { u: 'jithu', name: 'Jithu Bhaskar', role: 'emp', emp: 'Jithu Bhaskar', salt: 'ab', hash: sha('ab|Jithu#Old1'), active: true } }, audit: [], files: {} } };
+  r = await gn.req('/api/admin/restore', { body: testBackup }); assert.equal(r.s, 200, JSON.stringify(r.j));
+  st = await gn.state(); assert.ok(st.recs.some(x => x.c === 'enq' && x.id === 'ENQ-0042'));
+  r = await new Client().login('jithu', 'Jithu#Old1'); assert.equal(r.s, 401);
+  r = await new Client().login('jithu', STAFF_PW); assert.equal(r.s, 200); assert.equal(r.j.me.mustChange, true); ok('test-version data imports; its old passwords are replaced by the first-time staff password');
+
   r = await gn.req('/api/admin/restore', { body: backup }); assert.equal(r.s, 200);
   st = await gn.state(); assert.ok(st.recs.some(x => x.c === 'tasks' && x.id === tref)); ok('restore brings it back');
   r = await fathima.req('/api/me'); assert.equal(r.s, 401); r = await fathima.login('fathima', 'Fathima#2026'); assert.equal(r.s, 200); ok('others sign in again after restore');
 
   for (let i = 0; i < 8; i++) await new Client().login('salah', 'bad' + i);
-  r = await new Client().login('salah', 'ServeGas@123'); assert.equal(r.s, 429); ok('repeated wrong passwords are blocked for 15 minutes');
+  r = await new Client().login('salah', STAFF_PW); assert.equal(r.s, 429); ok('repeated wrong passwords are blocked for 15 minutes');
+  let blockedAt = 0;
+  for (let i = 1; i <= 40 && !blockedAt; i++) if ((await new Client().login('nobody' + i, 'bad')).s === 429) blockedAt = i;
+  assert.ok(blockedAt > 1, 'one address trying many usernames must be blocked');
+  r = await new Client().req('/api/login', { body: { u: 'gn', p: 'GnStrong#2026' }, headers: { 'X-Forwarded-For': '203.0.113.9' } }); assert.equal(r.s, 429);
+  ok('one address trying many usernames is blocked, and a made-up X-Forwarded-For does not get round it');
 
   r = await gn.req('/api/users/asif', { method: 'PATCH', body: { active: false } }); assert.equal(r.s, 200);
   r = await asif.req('/api/state'); assert.equal(r.s, 401); ok('disabling a user signs them out at once');
-  if (LIVE) { await new Promise(r => setTimeout(r, 1500)); assert.ok(fs.existsSync(path.join(DATA, 'erp.sqlite'))); ok('database copied to the data folder') }
-  await new Promise(r => { srv.once('exit', r); srv.kill('SIGTERM') });
-  if (LIVE) fs.rmSync(LIVE_DIR, { recursive: true, force: true }), fs.mkdirSync(LIVE_DIR); // a new Azure container starts with an empty local disk
-  srv = startServer(); await waitUp();
-  r = await gn.req('/api/me'); assert.equal(r.s, 200); st = await gn.state(); assert.ok(st.recs.some(x => x.c === 'tasks' && x.id === tref)); ok('after a restart, data and sign-ins are still there');
+
+  if (LIVE) {
+    await sleep(1500); assert.ok(fs.existsSync(path.join(DATA, 'erp.sqlite'))); ok('database copied to the data folder');
+    // Azure starts the new server before it stops the old one
+    const PORT2 = PORT + 1, BASE2 = `http://127.0.0.1:${PORT2}`, srv2 = startServer(PORT2);
+    r = await waitUp(BASE2); assert.equal(r.ready, false);
+    r = await gn.req('/api/me', { base: BASE2 }); assert.equal(r.s, 503); ok('a second server waits while the first one holds the database');
+    const t2 = await gn.ref('tasks');
+    r = await gn.sync([{ c: 'tasks', id: t2, set: { ref: t2, kind: 'mgmt', title: 'Hand-over check', assignee: 'Fathima Mir', status: 'Assigned – Awaiting Acknowledgement', hist: [] } }]); assert.equal(r.applied, 1);
+    if (process.platform === 'win32') await sleep(1500); // Windows cannot send SIGTERM, so the old server gets no final save – wait for the regular one
+    await stop(srv); srv = srv2; BASE = BASE2;
+    await waitReady();
+    r = await gn.req('/api/me'); assert.equal(r.s, 200); st = await gn.state();
+    assert.ok(st.recs.some(x => x.id === tref) && st.recs.some(x => x.id === t2)); ok('the new server takes over with every change, and sign-ins still work');
+    r = await gn.req('/api/admin/backup-now', { body: {} }); assert.equal(r.s, 200);
+    await stop(srv); fs.writeFileSync(path.join(DATA, 'erp.sqlite'), 'not a database');
+    srv = startServer(PORT2); await waitReady();
+    st = await gn.state(); assert.ok(st.recs.some(x => x.id === t2)); assert.ok(st.recs.some(x => x.c === 'notes' && /started from backup/.test(x.d.text)));
+    ok('a damaged saved copy is replaced by the newest good backup, and the GN Master is told');
+  } else {
+    await stop(srv); srv = startServer(); await waitReady();
+    r = await gn.req('/api/me'); assert.equal(r.s, 200); st = await gn.state(); assert.ok(st.recs.some(x => x.c === 'tasks' && x.id === tref)); ok('after a restart, data and sign-ins are still there');
+  }
   console.log('\nAll server checks passed.');
 }
-main().then(async () => { await new Promise(r => { srv.once('exit', r); srv.kill('SIGTERM') }); fs.rmSync(DATA, { recursive: true, force: true }); if (LIVE_DIR) fs.rmSync(LIVE_DIR, { recursive: true, force: true }) }, e => { console.error(e); srv.kill(); process.exit(1) });
+main().then(async () => { await stop(srv); for (const d of TEMP) fs.rmSync(d, { recursive: true, force: true }) }, e => { console.error(e); for (const s of PROCS) try { s.kill() } catch (x) { } process.exit(1) });

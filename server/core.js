@@ -8,39 +8,104 @@
    ===================================================================== */
 process.env.TZ = process.env.TZ || 'Asia/Qatar';
 const fs = require('node:fs');
+const fsp = require('node:fs/promises');
+const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 
 const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, '..', 'data'));
-fs.mkdirSync(DATA_DIR, { recursive: true });
 const DB_FILE = path.join(DATA_DIR, 'erp.sqlite');
+const FILES_DIR = path.join(DATA_DIR, 'files'), BACKUP_DIR = path.join(DATA_DIR, 'backups');
+for (const d of [DATA_DIR, FILES_DIR, BACKUP_DIR]) fs.mkdirSync(d, { recursive: true });
 /* Azure App Service keeps files only under /home, but /home is a network share (SMB/CIFS) whose file locks
    SQLite cannot rely on. So on Azure (or when LIVE_DB_DIR is set) the database runs on the fast local disk and
    a consistent copy is written to DATA_DIR a few seconds after every change (and on shutdown). */
 const ON_AZURE = !!process.env.WEBSITE_SITE_NAME;
-const LIVE_DIR = process.env.LIVE_DB_DIR || (ON_AZURE ? path.join(require('node:os').tmpdir(), 'servegas-erp-live') : '');
-let LIVE_FILE = DB_FILE;
-if (LIVE_DIR) {
-  fs.mkdirSync(LIVE_DIR, { recursive: true }); LIVE_FILE = path.join(LIVE_DIR, 'erp.sqlite');
-  for (const x of ['', '-wal', '-shm', '-journal']) fs.rmSync(LIVE_FILE + x, { force: true });
-  if (fs.existsSync(DB_FILE)) fs.copyFileSync(DB_FILE, LIVE_FILE);
+const PROD = ON_AZURE || process.env.NODE_ENV === 'production';
+const LIVE_DIR = process.env.LIVE_DB_DIR || (ON_AZURE ? path.join(os.tmpdir(), 'servegas-erp-live') : '');
+const LIVE_FILE = LIVE_DIR ? path.join(LIVE_DIR, 'erp.sqlite') : DB_FILE;
+const PUBLIC_PW = ['Admin@123', 'ServeGas@123']; // published in GitHub and the docs
+
+/* settings a production server must have before it starts */
+function configProblems() {
+  if (!PROD) return [];
+  const p = [], weak = v => !v || v.length < 8 || !/\d/.test(v) || PUBLIC_PW.includes(v);
+  if (weak(process.env.INIT_ADMIN_PASSWORD)) p.push('INIT_ADMIN_PASSWORD is missing, shorter than 8 characters, has no number, or is the published default');
+  if (weak(process.env.INIT_STAFF_PASSWORD)) p.push('INIT_STAFF_PASSWORD is missing, shorter than 8 characters, has no number, or is the published default');
+  if (ON_AZURE && process.platform === 'linux' && !(DATA_DIR + '/').startsWith('/home/')) p.push(`DATA_DIR (${DATA_DIR}) must be inside /home, e.g. /home/data – Azure erases everything else on restart`);
+  return p;
 }
-const db = new DatabaseSync(LIVE_FILE);
-/* copy the whole database to `dest` without opening `dest` with SQLite (safe on network shares) */
-function snapshotTo(dest) {
-  const tmp = path.join(LIVE_DIR || DATA_DIR, `snap-${process.pid}-${Date.now()}.sqlite`);
-  db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`);
-  try { fs.copyFileSync(tmp, dest + '.part'); fs.renameSync(dest + '.part', dest) } finally { fs.rmSync(tmp, { force: true }) }
+
+/* ---- one server at a time (live-copy mode) ----
+   Azure starts the new server before it stops the old one (deployments, restarts). Two servers would each keep
+   their own copy of the database and whichever saved last would silently drop the other's changes. So only the
+   server holding DATA_DIR/erp.lock opens the database; a new one waits until the old one has saved and let go
+   (or has stopped renewing the lock for LEASE_SECONDS, e.g. after a crash). */
+const LOCK_FILE = path.join(DATA_DIR, 'erp.lock');
+const LEASE_MS = (+process.env.LEASE_SECONDS || 20) * 1000;
+const ME = { id: crypto.randomBytes(8).toString('hex'), host: os.hostname(), pid: process.pid };
+let leaseTimer = null;
+function lockOwner() { // 'me' | 'other' | 'stale' (another server stopped renewing) | 'none' | 'unknown' (share not readable now)
+  let l; try { l = JSON.parse(fs.readFileSync(LOCK_FILE, 'utf8')) } catch (e) { return e.code === 'ENOENT' ? 'none' : 'unknown' }
+  if (l.id === ME.id) return 'me';
+  return Date.now() - (+l.t || 0) < LEASE_MS ? 'other' : 'stale';
 }
-let savedChanges = -1;
-function persist() { // live copy → DATA_DIR (only when running on a local live copy)
-  if (!LIVE_DIR) return false;
-  const n = db.prepare('SELECT total_changes() n').get().n; if (n === savedChanges) return false;
-  snapshotTo(DB_FILE); savedChanges = n; return true;
+function writeLock() { const tmp = `${LOCK_FILE}.${ME.id}`; fs.writeFileSync(tmp, JSON.stringify({ ...ME, t: Date.now() })); fs.renameSync(tmp, LOCK_FILE) }
+function leaseLost() { console.error(`${new Date().toISOString()} Another ERP server has taken over the database – this one stops now so it cannot overwrite newer data.`); process.exit(1) }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function acquireLease(onWait) {
+  if (!LIVE_DIR) return;
+  for (let told = false; ;) {
+    const o = lockOwner();
+    if (o === 'none' || o === 'stale') {
+      try { writeLock() } catch (e) { console.error('Could not write ' + LOCK_FILE, e) }
+      await sleep(1500); // a server starting at the same moment may have written too – the last write wins
+      if (lockOwner() === 'me') break;
+    } else if (!told) { told = true; if (onWait) onWait() }
+    await sleep(1000);
+  }
+  leaseTimer = setInterval(() => {
+    const o = lockOwner();
+    if (o === 'other' || o === 'stale') return leaseLost();
+    if (o !== 'unknown') try { writeLock() } catch (e) { console.error('Could not renew ' + LOCK_FILE, e) }
+  }, Math.max(1000, LEASE_MS / 4));
 }
-if (LIVE_DIR) setInterval(() => { try { persist() } catch (e) { console.error('Could not save the database to ' + DB_FILE, e) } }, +process.env.PERSIST_SECONDS * 1000 || 3000).unref();
-db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;
+function releaseLease() { if (!leaseTimer) return; clearInterval(leaseTimer); leaseTimer = null; try { if (lockOwner() === 'me') fs.rmSync(LOCK_FILE, { force: true }) } catch (e) { } }
+
+/* ---- opening the database ---- */
+let db = null, recoveredFrom = '', qChanges = null, savedChanges = -1, persisting = false, snapSeq = 0;
+const Q = {};
+// newest first; "erp-<time>-2.sqlite" (a second backup in the same second) is newer than "erp-<time>.sqlite"
+const backupKey = f => { const m = /^erp-(\d{8}-\d{6})(?:-(\d+))?\.sqlite$/.exec(f); return m ? m[1] + '-' + String(+m[2] || 1).padStart(4, '0') : f };
+const listBackups = () => { try { return fs.readdirSync(BACKUP_DIR).filter(f => /^erp-.*\.sqlite$/.test(f)).sort((a, b) => backupKey(a) < backupKey(b) ? 1 : -1) } catch (e) { return [] } };
+function usable(file) { // a complete, undamaged ERP database?
+  let t = null;
+  try { if (!fs.statSync(file).size) return false; t = new DatabaseSync(file); const c = t.prepare('PRAGMA quick_check').get(); return Object.values(c)[0] === 'ok' && !!t.prepare("SELECT 1 FROM kv WHERE k='init'").get() }
+  catch (e) { return false } finally { try { if (t) t.close() } catch (e) { } }
+}
+function cleanTemp(dir, re, ageMs) { try { for (const f of fs.readdirSync(dir)) if (re.test(f)) { const p = path.join(dir, f); if (Date.now() - fs.statSync(p).mtimeMs > ageMs) fs.rmSync(p, { force: true }) } } catch (e) { } }
+/* live-copy mode: start from the saved copy in DATA_DIR – or, if it is missing or damaged, from the newest good backup.
+   Never start empty over existing data: if nothing usable is left, refuse to start so nothing gets overwritten. */
+function prepareLiveCopy() {
+  fs.mkdirSync(LIVE_DIR, { recursive: true });
+  const clear = () => { for (const x of ['', '-wal', '-shm', '-journal']) fs.rmSync(LIVE_FILE + x, { force: true }) };
+  clear(); cleanTemp(DATA_DIR, /\.part$/, 3600e3);
+  const saved = [DB_FILE, ...listBackups().map(f => path.join(BACKUP_DIR, f))].filter(f => fs.existsSync(f));
+  if (!saved.length) return; // very first start: a new database is created
+  for (const src of saved) {
+    fs.copyFileSync(src, LIVE_FILE);
+    if (usable(LIVE_FILE)) { if (src !== DB_FILE) recoveredFrom = path.basename(src); return }
+    console.error(`${new Date().toISOString()} ${src} is missing data or damaged – trying the next backup`);
+    clear();
+  }
+  throw new Error(`every saved copy of the database in ${DATA_DIR} is damaged. Not starting, so nothing gets overwritten – restore a backup by hand.`);
+}
+function open() {
+  if (db) return;
+  if (LIVE_DIR) prepareLiveCopy();
+  db = new DatabaseSync(LIVE_FILE);
+  db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;
 CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS rec (seq INTEGER PRIMARY KEY AUTOINCREMENT, coll TEXT NOT NULL, id TEXT NOT NULL, rev INTEGER NOT NULL, data TEXT NOT NULL, del INTEGER NOT NULL DEFAULT 0, UNIQUE(coll, id));
 CREATE INDEX IF NOT EXISTS rec_rev ON rec(rev);
@@ -48,31 +113,67 @@ CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY AUTOINCREMENT, iso TEXT
 CREATE TABLE IF NOT EXISTS users (u TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, name TEXT, type TEXT, size INTEGER, ref TEXT, by TEXT, iso TEXT);
 CREATE TABLE IF NOT EXISTS sessions (tok TEXT PRIMARY KEY, u TEXT NOT NULL, created INTEGER, seen INTEGER, ip TEXT);`);
+  try { // email duplicate checks run for every message of every mail sync – without these they read every email record
+    db.exec(`CREATE INDEX IF NOT EXISTS rec_eml_msg ON rec(CAST(json_extract(data,'$.msgId') AS TEXT)) WHERE coll='eml' AND del=0;
+CREATE INDEX IF NOT EXISTS rec_eml_inet ON rec(json_extract(data,'$.internetId')) WHERE coll='eml' AND del=0;`);
+  } catch (e) { console.error('Email lookup indexes not created:', e.message) }
+  const P = sql => db.prepare(sql);
+  Object.assign(Q, {
+    kvGet: P('SELECT v FROM kv WHERE k=?'),
+    kvSet: P('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v'),
+    recGet: P('SELECT * FROM rec WHERE coll=? AND id=?'),
+    recIns: P('INSERT INTO rec(coll,id,rev,data,del) VALUES(?,?,?,?,0)'),
+    recUpd: P('UPDATE rec SET rev=?, data=?, del=? WHERE coll=? AND id=?'),
+    recAll: P('SELECT * FROM rec WHERE del=0 ORDER BY seq'),
+    recSince: P('SELECT * FROM rec WHERE rev>? ORDER BY seq'),
+    recColl: P('SELECT id, data FROM rec WHERE del=0 AND coll=? ORDER BY seq'),
+    recRaw: P('SELECT * FROM rec ORDER BY seq'),
+    emlDup: P(`SELECT id FROM rec WHERE coll='eml' AND del=0 AND id<>? AND CAST(json_extract(data,'$.msgId') AS TEXT)=? AND COALESCE(json_extract(data,'$.box'),'company')=? LIMIT 1`),
+    emlById: P(`SELECT id FROM rec WHERE coll='eml' AND del=0 AND CAST(json_extract(data,'$.msgId') AS TEXT)=? AND COALESCE(json_extract(data,'$.box'),'company')=? LIMIT 1`),
+    emlByInet: P(`SELECT id FROM rec WHERE coll='eml' AND del=0 AND json_extract(data,'$.internetId')=? AND COALESCE(json_extract(data,'$.box'),'company')=? LIMIT 1`),
+    emlLast: P(`SELECT MAX(json_extract(data,'$.received')) m FROM rec WHERE coll='eml' AND del=0 AND COALESCE(json_extract(data,'$.box'),'company')=? AND json_extract(data,'$.source')='Microsoft 365'`),
+    audIns: P('INSERT INTO audit(iso,u,un,x) VALUES(?,?,?,?)'),
+    audTrim: P('DELETE FROM audit WHERE id <= (SELECT MAX(id) FROM audit) - 20000'),
+    audLast: P('SELECT * FROM audit ORDER BY id DESC LIMIT ?'),
+    audSince: P('SELECT * FROM audit WHERE id>? ORDER BY id DESC LIMIT 2000'),
+    audMax: P('SELECT COALESCE(MAX(id),0) m FROM audit'),
+    uGet: P('SELECT data FROM users WHERE u=?'),
+    uAll: P('SELECT data FROM users ORDER BY u'),
+    uPut: P('INSERT INTO users(u,data) VALUES(?,?) ON CONFLICT(u) DO UPDATE SET data=excluded.data'),
+    uDel: P('DELETE FROM users WHERE u=?'),
+  });
+  // already imported? (same message id, or same internet message id when there is one) – two indexed lookups
+  Q.emlKnown = { get: (box, msgId, inet) => Q.emlById.get(msgId, box) || (inet ? Q.emlByInet.get(inet, box) : undefined) };
+  qChanges = P('SELECT total_changes() n');
+  if (LIVE_DIR) setInterval(() => persistAsync().catch(e => console.error(`${nowISO()} Could not save the database to ${DB_FILE}`, e)), (+process.env.PERSIST_SECONDS || 3) * 1000).unref();
+  if (recoveredFrom) {
+    const m = `The saved database was missing or damaged – the server started from backup ${recoveredFrom}. Changes made after that backup are not included.`;
+    console.error(m); tx(() => { audit(null, m); serverNote(nextRev(), 'admin', m) });
+  }
+}
 
-const P = sql => db.prepare(sql);
-const Q = {
-  kvGet: P('SELECT v FROM kv WHERE k=?'),
-  kvSet: P('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v'),
-  recGet: P('SELECT * FROM rec WHERE coll=? AND id=?'),
-  recIns: P('INSERT INTO rec(coll,id,rev,data,del) VALUES(?,?,?,?,0)'),
-  recUpd: P('UPDATE rec SET rev=?, data=?, del=? WHERE coll=? AND id=?'),
-  recAll: P('SELECT * FROM rec WHERE del=0 ORDER BY seq'),
-  recSince: P('SELECT * FROM rec WHERE rev>? ORDER BY seq'),
-  recColl: P('SELECT id, data FROM rec WHERE del=0 AND coll=? ORDER BY seq'),
-  recRaw: P('SELECT * FROM rec ORDER BY seq'),
-  emlDup: P(`SELECT id FROM rec WHERE coll='eml' AND del=0 AND id<>? AND CAST(json_extract(data,'$.msgId') AS TEXT)=? AND COALESCE(json_extract(data,'$.box'),'company')=? LIMIT 1`),
-  emlKnown: P(`SELECT id FROM rec WHERE coll='eml' AND del=0 AND COALESCE(json_extract(data,'$.box'),'company')=? AND (CAST(json_extract(data,'$.msgId') AS TEXT)=? OR (?<>'' AND json_extract(data,'$.internetId')=?)) LIMIT 1`),
-  emlLast: P(`SELECT MAX(json_extract(data,'$.received')) m FROM rec WHERE coll='eml' AND del=0 AND COALESCE(json_extract(data,'$.box'),'company')=? AND json_extract(data,'$.source')='Microsoft 365'`),
-  audIns: P('INSERT INTO audit(iso,u,un,x) VALUES(?,?,?,?)'),
-  audTrim: P('DELETE FROM audit WHERE id <= (SELECT MAX(id) FROM audit) - 20000'),
-  audLast: P('SELECT * FROM audit ORDER BY id DESC LIMIT ?'),
-  audSince: P('SELECT * FROM audit WHERE id>? ORDER BY id DESC LIMIT 2000'),
-  audMax: P('SELECT COALESCE(MAX(id),0) m FROM audit'),
-  uGet: P('SELECT data FROM users WHERE u=?'),
-  uAll: P('SELECT data FROM users ORDER BY u'),
-  uPut: P('INSERT INTO users(u,data) VALUES(?,?) ON CONFLICT(u) DO UPDATE SET data=excluded.data'),
-  uDel: P('DELETE FROM users WHERE u=?'),
-};
+/* ---- saving (live-copy mode) and backups: copy the whole database without opening the copy with SQLite (safe on network shares) ---- */
+function snapshotFile() { const tmp = path.join(LIVE_DIR || DATA_DIR, `snap-${process.pid}-${++snapSeq}.sqlite`); db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`); return tmp }
+function snapshotTo(dest) { // blocking – used at shutdown
+  const tmp = snapshotFile(), part = `${dest}.${process.pid}-${snapSeq}.part`;
+  try { fs.copyFileSync(tmp, part); fs.renameSync(part, dest) } finally { fs.rmSync(tmp, { force: true }); fs.rmSync(part, { force: true }) }
+}
+async function snapshotToAsync(dest) { // the snapshot is taken at once on the local disk; the slow copy to the share runs in the background
+  const tmp = snapshotFile(), part = `${dest}.${process.pid}-${snapSeq}.part`;
+  try { await fsp.copyFile(tmp, part); await fsp.rename(part, dest) } finally { await fsp.rm(tmp, { force: true }); await fsp.rm(part, { force: true }) }
+}
+function persist() { // live copy → DATA_DIR now (shutdown); false when nothing changed or another server took over
+  if (!LIVE_DIR || !db) return false;
+  const n = qChanges.get().n, o = lockOwner(); if (n === savedChanges || o === 'other' || o === 'stale') return false;
+  snapshotTo(DB_FILE); savedChanges = n; return true;
+}
+async function persistAsync() { // every few seconds while changes keep coming
+  if (!LIVE_DIR || !db || persisting) return false;
+  const n = qChanges.get().n; if (n === savedChanges) return false;
+  const o = lockOwner(); if (o === 'other' || o === 'stale') return leaseLost(); if (o === 'unknown') return false;
+  persisting = true;
+  try { await snapshotToAsync(DB_FILE); savedChanges = n; return true } finally { persisting = false }
+}
 
 let txDepth = 0;
 function tx(fn) { // re-entrant transaction: nested calls join the outer one
@@ -97,6 +198,15 @@ function checkPw(U, pw) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 function setPw(U, pw) { Object.assign(U, hashPw(pw)) }
+/* the same, with scrypt on a worker thread so a sign-in never stalls the server; an unknown user costs as much time as a known one */
+const scryptHex = (pw, salt) => new Promise((ok, no) => crypto.scrypt(String(pw), salt, 64, (e, k) => e ? no(e) : ok(k.toString('hex'))));
+async function checkPwAsync(U, pw) {
+  if (!U || !U.hash) { await scryptHex(pw, 'no-such-user'); return false }
+  const calc = U.alg === 'scrypt' ? await scryptHex(pw, U.salt) : crypto.createHash('sha256').update(U.salt + '|' + String(pw), 'utf8').digest('hex');
+  const a = Buffer.from(calc, 'hex'), b = Buffer.from(String(U.hash), 'hex');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+async function hashPwAsync(pw) { const salt = crypto.randomBytes(16).toString('hex'); return { alg: 'scrypt', salt, hash: await scryptHex(pw, salt) } }
 function mkUser(u, name, role, emp, pw) { return { u, name, role, emp: emp || '', ...hashPw(pw), mustChange: true, active: true, mods: null, created: new Date().toISOString() } }
 
 /* ---------- shared business logic (copied from the browser test version) ---------- */
@@ -123,6 +233,8 @@ const OWN = { eml: 'assignee', enq: 'assignee', quo: 'by', meet: 'pm', ops: 'ass
 const COLLS = new Set([...BUS, 'notes', 'emps', 'daily', 'mbx', 'mailLog', 'zohoLog', 'doc']);
 const DOCS = new Set(['settings', 'mailState', 'zohoState', 'cats', 'depts']);
 const INIT_PW = { admin: process.env.INIT_ADMIN_PASSWORD || 'Admin@123', staff: process.env.INIT_STAFF_PASSWORD || 'ServeGas@123' };
+const INIT_PW_PUBLIC = INIT_PW.admin === PUBLIC_PW[0] && INIT_PW.staff === PUBLIC_PW[1]; // the sign-in page may only show them then
+const REC_MAX = (+process.env.RECORD_MAX_KB || 2048) * 1024; // one record (attachments are separate files)
 const TS0 = 'Assigned – Awaiting Acknowledgement';
 const QUO_DEFAULTS = { quoApprover: 'Asif Ahamed', quoAltApprover: 'Abdul Saffdar', quoTeam: ['Asif Ahamed', 'Muhammed Absar', 'Leogin Joshi', 'Jithu Bhaskar', 'Amal Raj', 'Sidharth'], quoSubmitSLA: 2 };
 const QMAP = { 'Under Preparation': 'Draft', 'Internal Review': 'Submitted for Approval', 'Pending Approval': 'Pending Approval – Asif Ahamed', 'Ready for Submission': 'Approved and Ready for Submission', 'Submitted to Customer': 'Submitted', 'Follow-up Required': 'Under Customer Review', 'Negotiation': 'Under Customer Review', 'Awaiting Customer Decision': 'Under Customer Review', 'On Hold': 'Under Customer Review' };
@@ -182,7 +294,7 @@ const ad = n => { const d = new Date(); d.setDate(d.getDate() + n); return isoD(
 const names = v => String(v || '').split(', ').filter(Boolean);
 function nextRev() { const r = kv('rev', 0) + 1; setkv('rev', r); return r }
 function getRec(c, id) { const r = Q.recGet.get(c, id); return r && !r.del ? JSON.parse(r.data) : null }
-function putRec(c, id, d, rev) { const ex = Q.recGet.get(c, id); if (ex) Q.recUpd.run(rev, JSON.stringify(d), 0, c, id); else Q.recIns.run(c, id, rev, JSON.stringify(d)) }
+function putRec(c, id, d, rev, js = JSON.stringify(d)) { const ex = Q.recGet.get(c, id); if (ex) Q.recUpd.run(rev, js, 0, c, id); else Q.recIns.run(c, id, rev, js) }
 function delRec(c, id, rev) { Q.recUpd.run(rev, '{}', 1, c, id) }
 function audit(user, x) { Q.audIns.run(nowISO(), user ? (user.emp || user.name) : 'system', user ? user.u : 'system', String(x).slice(0, 2000)) }
 function collOf(ref) { const p = String(ref).split('-')[0]; return Object.keys(PFX).find(k => PFX[k] === p) }
@@ -369,12 +481,15 @@ function applySync(U, ops, audits) {
   const X = ctx(), rejected = [], applied = [];
   tx(() => {
     const rev = nextRev();
-    for (const op of (ops || []).slice(0, 2000)) {
+    for (const op of (Array.isArray(ops) ? ops : []).slice(0, 2000)) {
+      if (!op || typeof op !== 'object') { rejected.push({ reason: 'invalid' }); continue }
       const c = op.c, id = String(op.id || '');
       if (!COLLS.has(c) || !id || id.length > 120) { rejected.push({ c, id, reason: 'invalid' }); continue }
       const old = getRec(c, id);
       if (!old && op.del) continue;
-      op.set = op.set && typeof op.set === 'object' ? op.set : {};
+      op.set = op.set && typeof op.set === 'object' && !Array.isArray(op.set) ? op.set : {};
+      if (op.app && typeof op.app !== 'object') op.app = null;
+      for (const o of [op.set, op.app]) if (o) for (const k of ['__proto__', 'constructor', 'prototype']) delete o[k];
       const why = guard(U, c, id, old, op, X);
       if (why) { rejected.push({ c, id, reason: why }); continue }
       if (op.del) { delRec(c, id, rev); applied.push({ c, id }); continue }
@@ -388,9 +503,10 @@ function applySync(U, ops, audits) {
         for (const [f, items] of Object.entries(op.app || {})) if (Array.isArray(items)) { const cur = Array.isArray(d[f]) ? d[f] : []; const seen = new Set(cur.map(x => JSON.stringify(x))); d[f] = cur.concat(items.filter(x => !seen.has(JSON.stringify(x)))) }
       }
       d.updatedAt = nowISO(); d.updatedBy = U.u;
-      putRec(c, id, d, rev); applied.push({ c, id });
+      const js = JSON.stringify(d); if (js.length > REC_MAX) { rejected.push({ c, id, reason: `record too large (over ${REC_MAX / 1024} KB)` }); continue }
+      putRec(c, id, d, rev, js); applied.push({ c, id });
     }
-    for (const a of (audits || []).slice(0, 500)) if (a && a.x) audit(U, a.x);
+    for (const a of (Array.isArray(audits) ? audits : []).slice(0, 500)) if (a && a.x) audit(U, a.x);
   });
   if (applied.length || (audits && audits.length)) broadcast();
   return { rev: kv('rev', 0), rejected, applied: applied.length };
@@ -478,13 +594,11 @@ function wipe() { // GN Master "Reset all data": business data, counters and fil
   init(); migrate();
 }
 
-const FILES_DIR = path.join(DATA_DIR, 'files'); fs.mkdirSync(FILES_DIR, { recursive: true });
-const BACKUP_DIR = path.join(DATA_DIR, 'backups'); fs.mkdirSync(BACKUP_DIR, { recursive: true });
-
 module.exports = {
-  db, Q, tx, uid, kv, setkv, nowISO, isoD, nextRev, getRec, putRec, delRec, audit, findRef, nextRef, serverNote,
-  getUser, putUser, allUsers, pubUser, mkUser, checkPw, setPw, ctx, canSee, stateFor, applySync, importLegacy, deadlineJob,
-  seedDemo, renameEmpCore, ensure, wipe, init, migrate,
-  COMPANY, MAILBOX, ROLES, BUS, INIT_PW, CAT_DEPT, DATA_DIR, FILES_DIR, BACKUP_DIR, DB_FILE, LIVE_FILE, ON_AZURE, snapshotTo, persist,
+  get db() { return db }, Q, tx, uid, kv, setkv, nowISO, isoD, nextRev, getRec, putRec, delRec, audit, findRef, nextRef, serverNote,
+  getUser, putUser, allUsers, pubUser, mkUser, checkPw, setPw, checkPwAsync, hashPwAsync, ctx, canSee, stateFor, applySync, importLegacy, deadlineJob,
+  seedDemo, renameEmpCore, ensure, wipe, init, migrate, open, configProblems, acquireLease, releaseLease, listBackups,
+  COMPANY, MAILBOX, ROLES, BUS, INIT_PW, INIT_PW_PUBLIC, CAT_DEPT, DATA_DIR, FILES_DIR, BACKUP_DIR, DB_FILE, LIVE_FILE, LIVE: !!LIVE_DIR, ON_AZURE, PROD,
+  snapshotTo, snapshotToAsync, persist,
   setBroadcast: f => { broadcastHook = f }, broadcast,
 };
