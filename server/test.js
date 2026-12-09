@@ -45,12 +45,35 @@ class Client {
 }
 const ok = m => console.log('  ✓ ' + m);
 
+/* Mail sign-in without a secret, with Microsoft's endpoints faked: the managed identity's token becomes the client assertion */
+async function managedIdentitySignIn() {
+  const env = { DATA_DIR: tmpDir('sg-erp-mail-'), M365_TENANT_ID: 'servegas-tenant', M365_CLIENT_ID: 'mail-app', M365_CLIENT_SECRET: '', M365_MI_CLIENT_ID: '', IDENTITY_ENDPOINT: 'http://identity.test/msi/token', IDENTITY_HEADER: 'header-value' };
+  const saved = Object.fromEntries(Object.keys(env).map(k => [k, process.env[k]])), realFetch = global.fetch, calls = [];
+  Object.assign(process.env, env);
+  global.fetch = async (url, opt = {}) => { calls.push({ url: String(url), opt }); return new Response(JSON.stringify(String(url).startsWith('http://identity.test/') ? { access_token: 'identity-token' } : { access_token: 'graph-token', expires_in: 3600 }), { status: 200 }) };
+  try {
+    const mail = require('./mail');
+    assert.equal(mail.enabled(), true); assert.equal(mail.mode(), 'managed identity');
+    assert.equal(await mail.token(), 'graph-token');
+    const [id, tk] = calls; assert.equal(calls.length, 2);
+    assert.equal(new URL(id.url).searchParams.get('resource'), 'api://AzureADTokenExchange'); assert.equal(id.opt.headers['X-IDENTITY-HEADER'], 'header-value');
+    assert.equal(tk.url, 'https://login.microsoftonline.com/servegas-tenant/oauth2/v2.0/token');
+    const b = new URLSearchParams(tk.opt.body);
+    assert.equal(b.get('client_id'), 'mail-app'); assert.equal(b.get('client_assertion'), 'identity-token'); assert.equal(b.get('client_assertion_type'), 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer'); assert.equal(b.has('client_secret'), false);
+  } finally {
+    global.fetch = realFetch;
+    for (const [k, v] of Object.entries(saved)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+  }
+  ok('mail sign-in without a secret: managed identity token → federated client assertion → Graph token');
+}
+
 async function main() {
   console.log(LIVE ? 'Mode: Azure-style (live copy on local disk)' : 'Mode: normal');
   const bad = spawn(process.execPath, SERVER, { env: { ...process.env, PORT: String(PORT + 2), DATA_DIR: tmpDir('sg-erp-bad-'), WEBSITE_SITE_NAME: 'erp-test', INIT_ADMIN_PASSWORD: '', INIT_STAFF_PASSWORD: 'ServeGas@123' }, stdio: ['ignore', 'ignore', 'pipe'] });
   let errText = ''; bad.stderr.on('data', d => { errText += d });
   assert.equal(await new Promise(r => bad.once('close', r)), 1); assert.match(errText, /INIT_ADMIN_PASSWORD/); assert.match(errText, /INIT_STAFF_PASSWORD/);
   ok('a production server will not start with missing or published first-time passwords');
+  if (!LIVE) await managedIdentitySignIn();
 
   await waitReady();
   let r = await health(BASE); assert.equal(r.server, true); ok('server answers /api/health');

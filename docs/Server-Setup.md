@@ -47,7 +47,7 @@ Web App → **Settings → Environment variables → App settings** → ഓര�
 | `INIT_ADMIN_PASSWORD` | `gn` ന്റെ ആദ്യ password (നിങ്ങൾ തീരുമാനിക്കുന്നത്, ആരോടും പറയരുത്) |
 | `INIT_STAFF_PASSWORD` | staff ന്റെ ആദ്യ password (staff-ന് നേരിട്ട് പറയുക) |
 | `COMPANY_MAILBOX` | `contact@servegas.qa` |
-| `M365_TENANT_ID`, `M365_CLIENT_ID`, `M365_CLIENT_SECRET` | Microsoft 365 ഭാഗം കഴിഞ്ഞ് (താഴെ) |
+| `M365_TENANT_ID`, `M365_CLIENT_ID` | Microsoft 365 ഭാഗം കഴിഞ്ഞ് (താഴെ; script സ്വയം ചേർക്കും). Secret വേണ്ട. |
 
 **ഇത് പ്രധാനം:** `DATA_DIR` `/home/data` ആയിരിക്കണം. `/home` ൽ ഉള്ളത് മാത്രമേ Azure restart ചെയ്യുമ്പോൾ നഷ്ടപ്പെടാതിരിക്കൂ.
 
@@ -92,7 +92,9 @@ nodejs.org ൽ നിന്ന് Node.js 24 LTS install → repository download
 | `INIT_ADMIN_PASSWORD` | `gn` ന്റെ ആദ്യ password | Admin@123 (Azure-ൽ നിർബന്ധമായും സ്വന്തം password) |
 | `INIT_STAFF_PASSWORD` | staff ന്റെ ആദ്യ / reset password | ServeGas@123 (Azure-ൽ നിർബന്ധമായും സ്വന്തം password) |
 | `COMPANY_MAILBOX` | കമ്പനി mailbox | contact@servegas.qa |
-| `M365_TENANT_ID`, `M365_CLIENT_ID`, `M365_CLIENT_SECRET` | Microsoft 365 app registration (താഴെ) | – |
+| `M365_TENANT_ID`, `M365_CLIENT_ID` | ServeGas tenant ID, mail app-ന്റെ client ID (താഴെ) | – |
+| `M365_CLIENT_SECRET` | Azure-ൽ വേണ്ട (managed identity). Azure ഇല്ലാതെ ഓടിക്കുമ്പോൾ മാത്രം | – |
+| `M365_MI_CLIENT_ID` | user-assigned managed identity ആണെങ്കിൽ അതിന്റെ client ID (system-assigned-ന് വേണ്ട) | – |
 | `SEED_DEMO=1` | ആദ്യ തുടക്കത്തിൽ DEMO emails ചേർക്കണോ | ഇല്ല |
 | `FILE_MAX_MB` | ഒരു attachment-ന്റെ പരമാവധി വലിപ്പം | 25 |
 | `MIN_FREE_MB` | disk-ൽ ഇത്രയും സ്ഥലം ബാക്കി ഇല്ലെങ്കിൽ പുതിയ attachment സ്വീകരിക്കില്ല | 300 |
@@ -112,34 +114,56 @@ nodejs.org ൽ നിന്ന് Node.js 24 LTS install → repository download
 
 ## Microsoft 365 mailbox (app registration)
 
-**എന്തുകൊണ്ട് സെർവർ വായിക്കുന്നു:** മുമ്പ് Fathima ബ്രൗസറിൽ Microsoft-ൽ sign in ചെയ്യണമായിരുന്നു, ആ tab തുറന്നിരിക്കുമ്പോൾ മാത്രം email വരുമായിരുന്നു. ഇപ്പോൾ ERP സെർവർ തന്നെ app registration ഉപയോഗിച്ച് 10 മിനിറ്റിൽ ഒരിക്കൽ വായിക്കും – ആരും sign in ചെയ്തില്ലെങ്കിലും. Secret സെർവറിൽ മാത്രം; ഒരു ബ്രൗസറിലും എത്തില്ല. വായിക്കാൻ മാത്രം (Mail.Read) – email അയക്കുകയോ മായ്ക്കുകയോ ഇല്ല.
+**എന്തുകൊണ്ട് സെർവർ വായിക്കുന്നു:** മുമ്പ് Fathima ബ്രൗസറിൽ Microsoft-ൽ sign in ചെയ്യണമായിരുന്നു, ആ tab തുറന്നിരിക്കുമ്പോൾ മാത്രം email വരുമായിരുന്നു. ഇപ്പോൾ ERP സെർവർ തന്നെ 10 മിനിറ്റിൽ ഒരിക്കൽ വായിക്കും – ആരും sign in ചെയ്തില്ലെങ്കിലും. വായിക്കാൻ മാത്രം (Mail.Read) – email അയക്കുകയോ മായ്ക്കുകയോ ഇല്ല.
 
-### 1. App ഉണ്ടാക്കുക (Microsoft Entra admin center)
-App registration **servegas.qa Microsoft 365 tenant-ൽ** (contact@servegas.qa ഉള്ളിടത്ത്) ഉണ്ടാക്കണം – Azure hosting വേറെ tenant-ൽ ആയാലും.
+**Secret ഇല്ല:** Azure-ൽ ERP web app-ന് ഒരു managed identity ഉണ്ട് (Gravity BP tenant). അത് Gravity BP-യുടെ multi-tenant app registration **ServeGas ERP Mail Reader** (`1199d742-bc8d-4f26-9ca1-acef31ec2fc7`)-ന് വേണ്ടി ഉറപ്പ് നൽകുന്നു (federated credential). അതിനാൽ password-ഓ secret-ഓ ഒരിടത്തും സൂക്ഷിക്കുന്നില്ല; കാലാവധി തീരുന്ന secret മാറ്റേണ്ടതുമില്ല. ServeGas admin ചെയ്യേണ്ടത് രണ്ട് കാര്യം: ഈ app ServeGas tenant-ൽ ചേർക്കുക, ഏത് mailbox മാത്രം വായിക്കാം എന്ന് Exchange-ൽ പരിമിതപ്പെടുത്തുക.
 
-1. entra.microsoft.com → **App registrations → New registration**. പേര്: `ServeGas ERP Server`. "Single tenant". Redirect URI വേണ്ട → Register.
-2. **Overview** ൽ നിന്ന് *Directory (tenant) ID*, *Application (client) ID* copy ചെയ്യുക.
-3. **Certificates & secrets → New client secret** (24 months) → **Value** copy ചെയ്യുക (ഒരിക്കൽ മാത്രം കാണിക്കും). കാലാവധി തീരുംമുമ്പ് പുതിയത് ഉണ്ടാക്കി മാറ്റണം – calendar-ൽ കുറിക്കുക.
-4. Enterprise applications → `ServeGas ERP Server` → *Object ID* copy ചെയ്യുക (അടുത്ത ഘട്ടത്തിന്).
-
-### 2. ഏത് mailbox-കൾ മാത്രം വായിക്കാം എന്ന് പരിമിതപ്പെടുത്തുക (പ്രധാനം)
-Entra-യിൽ "Mail.Read" Application permission **കൊടുക്കരുത്** – അത് കമ്പനിയിലെ എല്ലാ mailbox-ഉം വായിക്കാൻ അനുവദിക്കും. പകരം Exchange Online PowerShell-ൽ (IT ചെയ്യുക):
+### 1. ServeGas admin: script (എളുപ്പവഴി)
+ഈ repository folder-ൽ:
 
 ```powershell
-Connect-ExchangeOnline
-New-ServicePrincipal -AppId <Application (client) ID> -ObjectId <Enterprise app Object ID> -DisplayName "ServeGas ERP Server"
+pwsh -File scripts/setup-m365-mail.ps1
+```
+
+Browser-ൽ രണ്ടു തവണ sign in (Azure CLI, Exchange Online). Script: app ServeGas tenant-ൽ ചേർക്കും, `contact@servegas.qa`-ക്ക് tag ഇടും, Exchange-ൽ ആ mailbox മാത്രം വായിക്കാൻ അനുവദിക്കും, Azure web app-ൽ `M365_TENANT_ID`, `M365_CLIENT_ID` ചേർക്കും (ഇതിന് ആ കമ്പ്യൂട്ടറിൽ info@gravity-bp.com Azure CLI login വേണം; ഇല്ലെങ്കിൽ `-SkipWebApp`). Browser sign-in നടക്കുന്നില്ലെങ്കിൽ `-DeviceCode`. സ്റ്റാഫിന്റെ mailbox-കളും വേണമെങ്കിൽ: `-StaffMailboxes asif@servegas.qa,fathima@servegas.qa`. വേണ്ട role: Global Administrator, അല്ലെങ്കിൽ Application Administrator + Exchange Administrator.
+
+### 2. അതേ കാര്യം കൈകൊണ്ട് (script ഇല്ലാതെ)
+Entra-യിൽ "Mail.Read" Application permission **കൊടുക്കരുത്** – അത് കമ്പനിയിലെ എല്ലാ mailbox-ഉം വായിക്കാൻ അനുവദിക്കും.
+
+```powershell
+az login --tenant 853d0423-c989-4fe1-b00b-7b25fa27968d --allow-no-subscriptions
+az ad sp create --id 1199d742-bc8d-4f26-9ca1-acef31ec2fc7
+az ad sp show --id 1199d742-bc8d-4f26-9ca1-acef31ec2fc7 --query id -o tsv   # ഈ object ID താഴെ വേണം
+
+Connect-ExchangeOnline -DisableWAM
+$appId = "1199d742-bc8d-4f26-9ca1-acef31ec2fc7"
+New-ServicePrincipal -AppId $appId -ObjectId <object ID> -DisplayName "ServeGas ERP Mail Reader"
 Set-Mailbox contact@servegas.qa -CustomAttribute10 "ServeGasERP"
-# ഓരോ സ്റ്റാഫിന്റെയും സ്വന്തം mailbox വേണമെങ്കിൽ അവർക്കും ഇതേ attribute:
+# സ്റ്റാഫിന്റെ സ്വന്തം mailbox വേണമെങ്കിൽ അവർക്കും ഇതേ attribute:
 # Set-Mailbox asif@servegas.qa -CustomAttribute10 "ServeGasERP"
 New-ManagementScope -Name "ServeGas ERP mailboxes" -RecipientRestrictionFilter "CustomAttribute10 -eq 'ServeGasERP'"
-New-ManagementRoleAssignment -App <Application (client) ID> -Role "Application Mail.Read" -CustomResourceScope "ServeGas ERP mailboxes"
-# പരിശോധന:
-Test-ServicePrincipalAuthorization -Identity <Application (client) ID> -Resource contact@servegas.qa
+New-ManagementRoleAssignment -App $appId -Role "Application Mail.Read" -CustomResourceScope "ServeGas ERP mailboxes"
+Test-ServicePrincipalAuthorization -Identity $appId -Resource contact@servegas.qa   # InScope: True
 ```
-Microsoft-ന്റെ വിശദീകരണം: https://learn.microsoft.com/graph/auth-limit-mailbox-access . മാറ്റം പ്രാബല്യത്തിൽ വരാൻ 30 മിനിറ്റ് – 2 മണിക്കൂർ എടുക്കാം.
 
-### 3. സെർവറിൽ ചേർക്കുക
-Azure Web App → **Settings → Environment variables** ൽ `M365_TENANT_ID`, `M365_CLIENT_ID`, `M365_CLIENT_SECRET` ചേർത്ത് **Apply** (സെർവർ സ്വയം restart ആകും). ERP → **Company Mailbox Sync** ൽ "Sync now" അമർത്തി പരിശോധിക്കുക. Interval, "First sync: look back (days)", Automatic on/off എന്നിവ അതേ പേജിൽ GN Master-ന് മാറ്റാം.
+പിന്നെ Azure web app-ൽ (Gravity BP login):
+
+```powershell
+az webapp config appsettings set -g rg-servegas-erp -n servegas-erp --subscription 85647f61-6192-46cb-be24-f6987dcc640b -o none --settings M365_TENANT_ID=853d0423-c989-4fe1-b00b-7b25fa27968d M365_CLIENT_ID=1199d742-bc8d-4f26-9ca1-acef31ec2fc7
+```
+
+Microsoft-ന്റെ വിശദീകരണം: https://learn.microsoft.com/graph/auth-limit-mailbox-access . Exchange മാറ്റം പ്രാബല്യത്തിൽ വരാൻ 30 മിനിറ്റ് – 2 മണിക്കൂർ എടുക്കാം. ശേഷം ERP → **Company Mailbox Sync** ൽ "Sync now" അമർത്തി പരിശോധിക്കുക. Interval, "First sync: look back (days)", Automatic on/off എന്നിവ അതേ പേജിൽ GN Master-ന് മാറ്റാം. നിർത്താൻ: ServeGas Entra-യിൽ enterprise application "ServeGas ERP Mail Reader" delete ചെയ്യുക.
+
+### 3. Gravity BP ഭാഗം (ചെയ്തു കഴിഞ്ഞു)
+Web app-ന്റെ system-assigned managed identity ഓൺ ആണ്. App registration **ServeGas ERP Mail Reader**: Gravity BP tenant, multi-tenant, secret ഇല്ല, API permission ഇല്ല. Federated credential: issuer `https://login.microsoftonline.com/696e38f2-bfcf-475b-9f44-c5a657793af5/v2.0`, subject = web app identity-യുടെ principal ID, audience `api://AzureADTokenExchange`. Web app പുതുതായി ഉണ്ടാക്കിയാൽ (ഉദാ: Qatar-ലേക്ക് മാറ്റുമ്പോൾ) ആ identity-ക്ക് ഒരു federated credential കൂടി ചേർക്കണം:
+
+```bash
+az webapp identity assign -g <resource group> -n <web app> --query principalId -o tsv
+az ad app federated-credential create --id 1199d742-bc8d-4f26-9ca1-acef31ec2fc7 --parameters '{"name":"<web app>","issuer":"https://login.microsoftonline.com/696e38f2-bfcf-475b-9f44-c5a657793af5/v2.0","subject":"<principal ID>","audiences":["api://AzureADTokenExchange"]}'
+```
+
+### Azure ഇല്ലാതെ (ഓഫീസ് കമ്പ്യൂട്ടർ)
+Managed identity Azure-ൽ മാത്രമേ ഉള്ളൂ. ഓഫീസ് കമ്പ്യൂട്ടറിൽ ServeGas tenant-ൽ ഒരു single-tenant app registration ഉണ്ടാക്കി അതിന്റെ client secret `M365_CLIENT_SECRET`-ൽ ഇടുക; Exchange ഘട്ടങ്ങൾ മുകളിലത്തെ പോലെ തന്നെ, ആ app ID ഉപയോഗിച്ച്. Secret ഉണ്ടെങ്കിൽ സെർവർ അതാണ് ഉപയോഗിക്കുക.
 
 ### സ്വന്തം mailbox (My Email Account)
 GN Master, Employee master-ൽ ആ ജീവനക്കാരന്റെ email വിലാസം ചേർക്കണം. ശേഷം ജീവനക്കാരൻ **Connect my mailbox** അമർത്തിയാൽ സെർവർ ആ mailbox മാത്രം വായിക്കും. ഒരാൾക്ക് മറ്റൊരാളുടെ വിലാസം ടൈപ്പ് ചെയ്ത് വായിക്കാൻ പറ്റില്ല.

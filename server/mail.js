@@ -2,11 +2,17 @@
 /* =====================================================================
    Microsoft 365 mail sync, run by the server (not the browser).
 
-   The ERP server signs in to Microsoft Graph as the company's own
-   "app registration" (client-credentials flow, Application permission
-   Mail.Read). Staff do not sign in to Microsoft in the browser and no
-   Microsoft token ever reaches a browser. The client secret lives only
-   in the server's settings (environment variables).
+   The ERP server signs in to Microsoft Graph as an "app registration"
+   (client-credentials flow; Exchange limits it to Mail.Read on chosen
+   mailboxes). Staff do not sign in to Microsoft in the browser and no
+   Microsoft token ever reaches a browser.
+
+   Two ways to prove it is that app:
+   • On Azure, no secret at all: the web app's managed identity lives in
+     the Gravity BP tenant and cannot get tokens in ServeGas's tenant, so
+     it vouches for a multi-tenant app registration that trusts it (a
+     federated credential), and ServeGas's admin allows that app.
+   • Elsewhere (e.g. an office PC): a client secret in M365_CLIENT_SECRET.
 
    What it reads (read-only, never sends/moves/deletes):
    • the company mailbox (Settings → Email sync → Mailbox address);
@@ -21,8 +27,11 @@ const CFG = {
   tenant: process.env.M365_TENANT_ID || '',
   clientId: process.env.M365_CLIENT_ID || '',
   secret: process.env.M365_CLIENT_SECRET || '',
+  // App Service sets these once a managed identity is switched on; M365_MI_CLIENT_ID picks a user-assigned one
+  mi: process.env.IDENTITY_ENDPOINT && process.env.IDENTITY_HEADER ? { endpoint: process.env.IDENTITY_ENDPOINT, header: process.env.IDENTITY_HEADER, clientId: process.env.M365_MI_CLIENT_ID || '' } : null,
 };
-const enabled = () => !!(CFG.tenant && CFG.clientId && CFG.secret);
+const mode = () => CFG.secret ? 'client secret' : CFG.mi ? 'managed identity' : '';
+const enabled = () => !!(CFG.tenant && CFG.clientId && mode());
 
 const CLS_RULES = [ // same rules as the browser (index.html classify)
   ['Purchase Order', /(purchase order|\bp\.?o\.?\s*(no|number|#|ref)|\blpo\b|order confirmation|confirmed order)/i],
@@ -36,11 +45,23 @@ const CLS_RULES = [ // same rules as the browser (index.html classify)
 const classify = s => { for (const [c, re] of CLS_RULES) if (re.test(s)) return c; return 'General Correspondence' };
 
 let tok = { a: '', exp: 0 };
+async function assertion() { // a token from the managed identity, for the audience the federated credential trusts
+  const u = new URL(CFG.mi.endpoint);
+  u.searchParams.set('resource', 'api://AzureADTokenExchange'); u.searchParams.set('api-version', '2019-08-01');
+  if (CFG.mi.clientId) u.searchParams.set('client_id', CFG.mi.clientId);
+  const res = await fetch(u, { headers: { 'X-IDENTITY-HEADER': CFG.mi.header }, signal: AbortSignal.timeout(30000) });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok || !j.access_token) throw new Error('The web app\'s managed identity gave no token: ' + (j.message || j.error_description || j.error || res.status));
+  return j.access_token;
+}
 async function token() {
   if (tok.a && tok.exp > Date.now() + 120000) return tok.a;
+  const body = { client_id: CFG.clientId, scope: 'https://graph.microsoft.com/.default', grant_type: 'client_credentials' };
+  if (CFG.secret) body.client_secret = CFG.secret;
+  else Object.assign(body, { client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer', client_assertion: await assertion() });
   const res = await fetch(`https://login.microsoftonline.com/${encodeURIComponent(CFG.tenant)}/oauth2/v2.0/token`, {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ client_id: CFG.clientId, client_secret: CFG.secret, scope: 'https://graph.microsoft.com/.default', grant_type: 'client_credentials' }),
+    body: new URLSearchParams(body),
     signal: AbortSignal.timeout(30000), // a request that hangs would otherwise block every later sync
   });
   const j = await res.json().catch(() => ({}));
@@ -168,4 +189,4 @@ async function tick() {
 }
 function start() { if (!enabled()) return; setTimeout(() => tick().catch(e => console.error('mail', e)), 15000); setInterval(() => tick().catch(e => console.error('mail', e)), 60000) }
 
-module.exports = { enabled, syncCompany, syncPersonal, start, personalAddr };
+module.exports = { enabled, mode, token, syncCompany, syncPersonal, start, personalAddr };

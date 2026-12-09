@@ -403,7 +403,7 @@ function openDatabase() {
   ready = true; startJobs();
   console.log(`${C.nowISO()} Database ready (${C.LIVE_FILE !== C.DB_FILE ? 'working copy ' + C.LIVE_FILE + ', saved to ' + C.DB_FILE : C.DB_FILE})`);
 }
-server.listen(PORT, HOST, () => console.log(`ServeGas ERP server ${VERSION} on port ${PORT}  (data: ${C.DATA_DIR}; Microsoft 365 mail: ${mail.enabled() ? 'on' : 'off'})`));
+server.listen(PORT, HOST, () => console.log(`ServeGas ERP server ${VERSION} on port ${PORT}  (data: ${C.DATA_DIR}; Microsoft 365 mail: ${mail.enabled() ? 'on, ' + mail.mode() : 'off'})`));
 // on Azure the page and /api/health answer at once; the database opens when the previous server (if any) has handed over
 if (C.LIVE) C.acquireLease(() => console.log(`${C.nowISO()} Another ERP server still holds the database – waiting for it to save and hand over…`)).then(openDatabase).catch(fatal);
 else try { openDatabase() } catch (e) { fatal(e) }
