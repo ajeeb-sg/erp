@@ -103,6 +103,19 @@ async function main() {
   st = await absar.state(); assert.ok(!st.recs.some(x => x.c === 'tasks')); ok('Absar (not involved) does not see it');
   r = await asif.sync([{ c: 'tasks', id: tref, set: { status: 'In Progress', priority: 'Low' }, app: { hist: ['started'] } }]);
   st = await fathima.state(); t = st.recs.find(x => x.id === tref).d; assert.equal(t.status, 'In Progress'); assert.equal(t.priority, 'High'); assert.deepEqual(t.hist, ['started']); ok('Asif’s status flows back to Fathima; locked fields (priority) stay');
+  { // every staff member can assign work to every other staff member, both directions
+    const ajeeb = await new Client().ready('ajeeb', 'ServeGas@123', 'Ajeeb#2026');
+    const pairs = [[asif, 'asif', 'Ajeeb Palliyali', ajeeb, 'mgmt'], [absar, 'absar', 'Asif Ahamed', asif, 'wf'], [ajeeb, 'ajeeb', 'Muhammed Absar', absar, 'mgmt'], [absar, 'absar', 'Fathima Mir', fathima, 'wf']];
+    for (const [from, fu, to, toC, kind] of pairs) {
+      const ref = await from.ref('tasks');
+      r = await from.sync([{ c: 'tasks', id: ref, set: { ref, kind, title: 'Cross-team job ' + ref, assignee: to, status: 'Assigned – Awaiting Acknowledgement', priority: 'Medium', deadline: '2030-01-01', hist: [] } }]);
+      assert.equal(r.applied, 1, fu + ' -> ' + to + ' ' + JSON.stringify(r));
+      st = await toC.state(); t = st.recs.find(x => x.c === 'tasks' && x.id === ref); assert.ok(t, to + ' sees task from ' + fu); assert.equal(t.d.assignedByU, fu);
+      await toC.sync([{ c: 'tasks', id: ref, set: { status: 'In Progress' } }]);
+      st = await from.state(); assert.equal(st.recs.find(x => x.id === ref).d.status, 'In Progress', fu + ' sees status back');
+    }
+    ok('cross-team assignment works both ways (Asif → Ajeeb, Absar → Asif, Ajeeb → Absar, Absar → Fathima)');
+  }
   r = await asif.sync([{ c: 'tasks', id: tref, del: true }]); assert.equal(r.rejected.length, 1); ok('only GN Master can delete');
   r = await fathima.sync([{ c: 'tasks', id: tref, set: { bigNote: 'x'.repeat(2100 * 1024) } }]); assert.equal(r.applied, 0); assert.match(r.rejected[0].reason, /too large/); ok('oversized records are refused');
 
