@@ -82,9 +82,12 @@ async function gget(url) {
 }
 
 /* Read new inbox messages of one mailbox into ERP email records. Returns the new records. */
+/* "Capture emails from" date (Email Synchronisation page): emails received before it – old backlog already handled outside the ERP – are never brought in. */
+function capFrom() { const d = ((C.getRec('doc', 'mailCap') || {}).v || {}).fromDate; if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return ''; const t = new Date(d + 'T00:00:00'); return isNaN(t) ? '' : t.toISOString() }
 async function fetchBox(box, addr, initDays) {
-  const last = (C.Q.emlLast.get(box) || {}).m;
-  const since = last || new Date(Date.now() - (+initDays || 7) * 864e5).toISOString();
+  const last = (C.Q.emlLast.get(box) || {}).m, cf = capFrom();
+  let since = last || new Date(Date.now() - (+initDays || 7) * 864e5).toISOString();
+  if (cf && Date.parse(cf) > Date.parse(since)) since = cf;
   const base = 'https://graph.microsoft.com/v1.0/users/' + encodeURIComponent(addr);
   // oldest first: when more than 20 pages are waiting, the next sync carries on from the newest one read instead of skipping the rest
   let url = `${base}/mailFolders/inbox/messages?$select=id,conversationId,internetMessageId,subject,from,receivedDateTime,bodyPreview,body,hasAttachments,webLink&$filter=${encodeURIComponent('receivedDateTime ge ' + since)}&$orderby=${encodeURIComponent('receivedDateTime asc')}&$top=50`;
@@ -94,6 +97,7 @@ async function fetchBox(box, addr, initDays) {
     for (const m of (j.value || [])) {
       const inet = m.internetMessageId || '';
       if (C.Q.emlKnown.get(box, String(m.id), inet, inet) || found.some(x => x.msgId === m.id)) continue;
+      if (cf && Date.parse(m.receivedDateTime) < Date.parse(cf)) continue;
       let att = [];
       if (m.hasAttachments) { try { const a = await gget(`${base}/messages/${encodeURIComponent(m.id)}/attachments?$select=name,size,contentType`); att = (a.value || []).map(z => ({ name: z.name, size: z.size, type: z.contentType })) } catch (e) { att = [{ name: '(attachment list unavailable: ' + e.message + ')' }] } }
       const fe = (m.from && m.from.emailAddress) || {};
@@ -189,4 +193,4 @@ async function tick() {
 }
 function start() { if (!enabled()) return; setTimeout(() => tick().catch(e => console.error('mail', e)), 15000); setInterval(() => tick().catch(e => console.error('mail', e)), 60000) }
 
-module.exports = { enabled, mode, token, syncCompany, syncPersonal, start, personalAddr };
+module.exports = { capFrom, enabled, mode, token, syncCompany, syncPersonal, start, personalAddr };
