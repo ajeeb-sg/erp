@@ -21,7 +21,8 @@
   Staff mailboxes too ("Connect my mailbox"):  ... -StaffMailboxes asif@servegas.qa,fathima@servegas.qa
 
   To revoke: delete the enterprise application "ServeGas ERP Mail Reader" in the ServeGas Entra admin centre,
-  or in Exchange:  Get-ManagementRoleAssignment -Role 'Application Mail.Read' | Remove-ManagementRoleAssignment
+  or in Exchange (only this app's assignment - the role also has one for Organization Management):
+    Get-ManagementRoleAssignment -Role 'Application Mail.Read' | Where-Object RoleAssignee -eq '<enterprise application object id>' | Remove-ManagementRoleAssignment
 #>
 [CmdletBinding()]
 param(
@@ -74,9 +75,13 @@ try {
   Import-Module ExchangeOnlineManagement
   if ($DeviceCode) { Connect-ExchangeOnline -Device -ShowBanner:$false } else { Connect-ExchangeOnline -UserPrincipalName $who -DisableWAM -ShowBanner:$false }
   try {
-    if (-not $(try { Get-ServicePrincipal -Identity $AppId -ErrorAction Stop } catch { $null })) {
+    $exoSp = try { Get-ServicePrincipal -Identity $AppId -ErrorAction Stop } catch { $null }
+    if (-not $exoSp) {
       New-ServicePrincipal -AppId $AppId -ObjectId $sp.id -DisplayName $AppName | Out-Null
       Write-Host '     Exchange service principal created'
+    }
+    elseif ("$($exoSp.ObjectId)" -ne $sp.id) {
+      throw "Exchange's service principal for $AppId has object id $($exoSp.ObjectId), not the enterprise application's $($sp.id). Remove it (Remove-ServicePrincipal -Identity $($exoSp.ObjectId)) and run this script again."
     }
     foreach ($m in @($Mailbox) + $StaffMailboxes) {
       $mb = Get-Mailbox -Identity $m
@@ -89,12 +94,18 @@ try {
       New-ManagementScope -Name $ScopeName -RecipientRestrictionFilter "CustomAttribute10 -eq '$Tag'" | Out-Null
       Write-Host "     scope '$ScopeName' created"
     }
-    if (-not (Get-ManagementRoleAssignment -Role $Role -ErrorAction SilentlyContinue | Where-Object CustomResourceScope -eq $ScopeName)) {
+    # this app's own assignment: another app (e.g. an earlier one with a client secret) may use the same scope
+    if (-not (Get-ManagementRoleAssignment -Role $Role -ErrorAction SilentlyContinue | Where-Object { "$($_.RoleAssignee)" -eq $sp.id -and "$($_.CustomResourceScope)" -eq $ScopeName })) {
       New-ManagementRoleAssignment -App $AppId -Role $Role -CustomResourceScope $ScopeName | Out-Null
       Write-Host "     '$Role' assigned, limited to '$ScopeName'"
     }
+    else { Write-Host "     '$Role' already assigned to this app" }
     Write-Host "     check for $Mailbox (InScope should be True):"
-    Test-ServicePrincipalAuthorization -Identity $AppId -Resource $Mailbox | Format-Table RoleName, GrantedPermissions, InScope -AutoSize | Out-Host
+    $check = @(Test-ServicePrincipalAuthorization -Identity $AppId -Resource $Mailbox)
+    $check | Format-Table RoleName, GrantedPermissions, InScope -AutoSize | Out-Host
+    if (-not ($check | Where-Object { "$($_.InScope)" -eq 'True' -and "$($_.GrantedPermissions)" -match 'Mail\.Read' })) {
+      throw "Exchange does not let the app read $Mailbox (see the check above). The web app was not changed."
+    }
   }
   finally { Disconnect-ExchangeOnline -Confirm:$false | Out-Null }
 
