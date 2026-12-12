@@ -119,6 +119,9 @@ async function main() {
   { // email folders, returning a wrongly allocated email and passing it to the correct person
     st = await fathima.state(); const fold = st.recs.find(x => x.c === 'doc' && x.id === 'mfold'); assert.ok(fold && fold.d.v.length >= 4, 'default email folders'); ok('default email folders exist (CV, company introductions, info only, spam)');
     r = await fathima.sync([{ c: 'doc', id: 'mfold', set: { v: [...fold.d.v, 'Tenders'] } }]); assert.equal(r.applied, 1); r = await absar.sync([{ c: 'doc', id: 'mfold', set: { v: [] } }]); assert.equal(r.applied, 0); ok('Fathima can add a folder; staff cannot change folders');
+    r = await asif.sync([{ c: 'doc', id: 'mailCap', set: { v: { fromDate: '2026-12-01' } } }]); assert.equal(r.applied, 0);
+    r = await fathima.sync([{ c: 'doc', id: 'mailCap', set: { v: { fromDate: '2026-12-10', by: 'Fathima Mir' } } }]); assert.equal(r.applied, 1, JSON.stringify(r));
+    st = await absar.state(); assert.equal(st.recs.find(x => x.c === 'doc' && x.id === 'mailCap').d.v.fromDate, '2026-12-10'); ok('only GN Master / GM / Fathima set the "capture emails from" date');
     const eref = await fathima.ref('eml'), tk = await fathima.ref('tasks');
     r = await fathima.sync([{ c: 'eml', id: eref, set: { ref: eref, box: 'company', msgId: 'fold-test-1', subject: 'Site visit request', status: 'Assigned', assignee: 'Muhammed Absar', allocByU: 'fathima', taskRef: tk, hist: [] } }, { c: 'tasks', id: tk, set: { ref: tk, kind: 'wf', emlRef: eref, title: 'Site visit request', assignee: 'Muhammed Absar', status: 'Assigned – Awaiting Acknowledgement', hist: [] } }]); assert.equal(r.applied, 2, JSON.stringify(r));
     const leogin = await new Client().ready('leogin', STAFF_PW, 'Leogin#2026');

@@ -172,7 +172,7 @@ const BUS = ['eml', 'enq', 'quo', 'meet', 'ops', 'tasks'];
 const PFX = { eml: 'EML', enq: 'ENQ', quo: 'QUO', meet: 'MTG', ops: 'OPS', tasks: 'TSK' };
 const OWN = { eml: 'assignee', enq: 'assignee', quo: 'by', meet: 'pm', ops: 'assignee', tasks: 'assignee' };
 const COLLS = new Set([...BUS, 'notes', 'emps', 'daily', 'mbx', 'mailLog', 'zohoLog', 'doc']);
-const DOCS = new Set(['settings', 'mailState', 'zohoState', 'cats', 'depts', 'mfold']);
+const DOCS = new Set(['settings', 'mailState', 'zohoState', 'cats', 'depts', 'mfold', 'mailCap']);
 const MFOLD = ['CV / Job applications (HR)', 'Company introductions / Vendors', 'Info only (FYI)', 'Spam / Not needed']; // email folders: mails that are not one person's work
 const INIT_PW = { admin: 'Admin@123', staff: 'ServeGas@123' };
 const TS0 = 'Assigned – Awaiting Acknowledgement';
@@ -375,7 +375,7 @@ function isTaskMgr(U, t, X) {
 const TASK_LOCK = ['assignee', 'priority', 'deadline', 'title', 'kind', 'assignedBy', 'assignedByU', 'verified', 'rating', 'dept'];
 function guard(U, c, id, old, op, X) {
   const set = op.set || {}, r = U.role, priv = r !== 'emp';
-  if (c === 'doc') { if (!DOCS.has(id)) return 'unknown document'; if (id === 'settings' || id === 'depts') return r === 'admin' ? null : 'admin only'; return priv ? null : 'not permitted' }
+  if (c === 'doc') { if (!DOCS.has(id)) return 'unknown document'; if (id === 'mailCap') return ['admin', 'gm', 'bse'].includes(r) ? null : 'only GN Master, the General Manager or the Business Support Executive can change the email capture date'; if (id === 'settings' || id === 'depts') return r === 'admin' ? null : 'admin only'; return priv ? null : 'not permitted' }
   if (c === 'emps') return r === 'admin' ? null : 'admin only';
   if (c === 'daily') return priv ? null : 'not permitted';
   if (c === 'mbx') { const d = old || set; return (d.u === U.u && id === U.u) || r === 'admin' ? null : 'not your mailbox' }
@@ -687,8 +687,8 @@ const E={
 /* ---------- central database sync (replaces browser localStorage) ---------- */
 let db,me=null,view='dash';
 const KEYS={eml:'ref',enq:'ref',quo:'ref',meet:'ref',ops:'ref',tasks:'ref',notes:'id',emps:'id',mailLog:'id',zohoLog:'id',mbx:'u'};
-const BUSC=['eml','enq','quo','meet','ops','tasks'],PREP_C=['notes','mailLog','zohoLog'],DOCK=['settings','mailState','zohoState','cats','depts','mfold'];
-function blank(){return{v:5,n:{eml:0,enq:0,quo:0,meet:0,ops:0,tasks:0},eml:[],enq:[],quo:[],meet:[],ops:[],tasks:[],notes:[],audit:[],cats:CATS.slice(),mfold:MFOLD0.slice(),daily:{},
+const BUSC=['eml','enq','quo','meet','ops','tasks'],PREP_C=['notes','mailLog','zohoLog'],DOCK=['settings','mailState','zohoState','cats','depts','mfold','mailCap'];
+function blank(){return{v:5,n:{eml:0,enq:0,quo:0,meet:0,ops:0,tasks:0},eml:[],enq:[],quo:[],meet:[],ops:[],tasks:[],notes:[],audit:[],cats:CATS.slice(),mfold:MFOLD0.slice(),mailCap:{fromDate:'',by:'',at:''},daily:{},
  emps:[],depts:DEPTS0.slice(),users:[],mbx:[],
  settings:{mail:{provider:'m365',tenant:'',clientId:'',mailbox:MAILBOX,auto:true,interval:10,sla:4,initDays:7,relayUrl:''},zoho:{dc:'com',clientId:'',orgId:'',orgName:'',proxy:'',auto:false,interval:60},mgmtMailboxAccess:false,sendEnabled:false},
  mailState:{status:'Not connected',account:'',lastSync:'',lastError:'',connectedAt:''},mailLog:[],
@@ -940,7 +940,7 @@ function emlRows(ignoreSt){const q=ef.q.toLowerCase();return vis('eml').filter(r
 function emlV(){const st=mailStatus();
  return `<div class="top"><div><h2>${ef.st==UNP?'Unprocessed Emails':'Emails'}</h2><p>Emails received in ${MAILBOX}${priv()?' – review, classify and allocate to departments and employees.':' assigned to you – update status, remarks and follow-up.'}</p></div><div class="row"><button class="s" onclick="xEml('xlsx')">Excel</button><button class="s" onclick="xEml('pdf')">PDF</button>${can('sync')&&hasMailTok()?`<button onclick="mailSync(true)" ${syncing?'disabled':''}>Sync now</button>`:''}</div></div>
  ${priv()&&st!='Connected'&&st!='Syncing…'?`<div class="note w mb">Email account status: ${bdg(st)}. ${db.eml.some(r=>r.demo)?'Only <b>DEMO DATA</b> sample emails are shown until':'No email records are shown until'} ${MAILBOX} is connected and synchronised. ${can('sync')?`<a style="cursor:pointer" onclick="go('sync')">Set up Email Synchronisation →</a>`:''}</div>`:''}
- <div id="ek"></div>
+ ${capBar()}<div id="ek"></div>
  <div class="card mb"><div class="row"><span class="sm muted">Received</span><input type="date" value="${ef.from}" onchange="ef.from=this.value;eR()" aria-label="From date"><span class="sm muted">to</span><input type="date" value="${ef.to}" onchange="ef.to=this.value;eR()" aria-label="To date">${priv()?sel('',emps(),ef.emp,"ef.emp=this.value;eR()",'All employees')+sel('',db.depts,ef.dept,"ef.dept=this.value;eR()",'All departments'):''}${sel('',ECATS,ef.cat,"ef.cat=this.value;eR()",'All categories')}<input placeholder="Search sender, subject…" value="${esc(ef.q)}" oninput="ef.q=this.value;eR()" style="flex:1 1 180px"><button class="s sm" onclick="ef={st:'',from:'',to:'',emp:'',dept:'',cat:'',q:'',fo:''};draw()">Clear filters</button></div></div>
  <div id="efo"></div><div class="card tw" id="eb"></div><p class="muted sm">Blue edge = unprocessed · Red rows = follow-up overdue or not processed within ${db.settings.mail.sla} h · Processed emails are never counted as unprocessed.</p>`}
 function eR(){const base=emlRows(true),c=s=>base.filter(r=>r.status==s).length;
@@ -1060,21 +1060,24 @@ async function msTok(force,key){key=key||'sg_ms';const t=TK.get(key);if(!t)throw
  try{return await msToken({grant_type:'refresh_token',refresh_token:t.r},key)}catch(e){TK.del(key);throw new Error('Microsoft session expired – sign in again ('+e.message+')')}}
 async function gget(url,retry,key){const tok=await msTok(retry,key);const res=await fetch(url,{headers:{Authorization:'Bearer '+tok,Prefer:'outlook.body-content-type="text"'}});
  if(res.status==401&&!retry)return gget(url,true,key);const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error((j.error&&j.error.message)||('Graph request failed ('+res.status+')'));return j}
+const capFrom=()=>{const d=(db.mailCap||{}).fromDate;if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return'';const t=new Date(d+'T00:00:00');return isNaN(t)?'':t.toISOString()};
+const capSince=x=>{const c=capFrom();return c&&Date.parse(c)>Date.parse(x)?c:x};
+const canCap=()=>!!me&&(isAdm()||isBse()||me.role=='gm');
 function lastRecv(){const src=db.settings.mail.provider=='relay'?'Relay':'Microsoft 365';return db.eml.filter(r=>(r.box||'company')=='company'&&!r.demo).filter(r=>r.source==src||(src=='Relay'&&r.source=='IMAP relay')).reduce((m,r)=>r.received>m?r.received:m,'')}
-function capture(m,box,addr){const cat=classify((m.subject||'')+' \n '+String(m.preview||'').slice(0,800));const d=new Date(m.received);
+function capture(m,box,addr){if(capFrom()&&Date.parse(m.received)<Date.parse(capFrom()))return null;const cat=classify((m.subject||'')+' \n '+String(m.preview||'').slice(0,800));const d=new Date(m.received);
  return mk('eml',{box:box||'company',mailbox:addr||MAILBOX,msgId:m.id,convId:m.conv||'',internetId:m.inet||'',subject:m.subject||'(no subject)',fromName:m.fromName||'',fromEmail:m.fromEmail||'',received:d.toISOString(),rdate:isoD(d),preview:String(m.preview||'').slice(0,6000),attachments:m.att||[],webLink:m.webLink||'',source:m.src,category:cat,catAuto:true,dept:CAT_DEPT[cat]||'',assignee:'',status:UNP,remarks:'',followUp:'',actions:'',created:isoD(d)})}
 const known=(m,box)=>db.eml.some(x=>(x.box||'company')==(box||'company')&&(x.msgId==m.id||(m.inet&&x.internetId==m.inet)));
 async function mailSync(manual){if(syncing)return;const s=db.settings.mail;if(!hasMailTok()){if(manual)toast('Sign in to the mailbox first');return}
  syncing=true;if(view=='sync')draw();const added=[];
- try{const since=lastRecv()||new Date(Date.now()-(+s.initDays||7)*864e5).toISOString();
+ try{const since=capSince(lastRecv()||new Date(Date.now()-(+s.initDays||7)*864e5).toISOString());
   if(s.provider=='relay'){const k=TK.get('sg_relay');const u=new URL(s.relayUrl.replace(/\/$/,'')+'/messages');u.searchParams.set('mailbox',s.mailbox);u.searchParams.set('since',since);
    const res=await fetch(u,{headers:k.key?{Authorization:'Bearer '+k.key}:{}});if(!res.ok)throw new Error('Relay responded '+res.status);let j=await res.json();j=Array.isArray(j)?j:(j.value||j.messages||[]);
-   for(const m of j){const x={id:m.id||m.uid||m.messageId,conv:m.conversationId||m.threadId||'',inet:m.internetMessageId||m.messageId||'',subject:m.subject,fromName:m.fromName||(m.from&&m.from.name)||'',fromEmail:m.fromEmail||(m.from&&m.from.address)||'',received:m.receivedDateTime||m.date,preview:m.preview||m.text||'',att:(m.attachments||[]).map(a=>({name:a.name||a.filename,size:a.size,type:a.contentType})),src:'Relay'};if(!x.id||!x.received||known(x,'company'))continue;added.push(capture(x,'company',s.mailbox))}}
+   for(const m of j){const x={id:m.id||m.uid||m.messageId,conv:m.conversationId||m.threadId||'',inet:m.internetMessageId||m.messageId||'',subject:m.subject,fromName:m.fromName||(m.from&&m.from.name)||'',fromEmail:m.fromEmail||(m.from&&m.from.address)||'',received:m.receivedDateTime||m.date,preview:m.preview||m.text||'',att:(m.attachments||[]).map(a=>({name:a.name||a.filename,size:a.size,type:a.contentType})),src:'Relay'};if(!x.id||!x.received||known(x,'company'))continue;{const c=capture(x,'company',s.mailbox);if(c)added.push(c)}}}
   else{const mbx=(db.mailState.account||'').toLowerCase()==s.mailbox.toLowerCase()?'/me':'/users/'+encodeURIComponent(s.mailbox);
    let url=`https://graph.microsoft.com/v1.0${mbx}/mailFolders/inbox/messages?$select=id,conversationId,internetMessageId,subject,from,receivedDateTime,bodyPreview,body,hasAttachments,webLink&$filter=${encodeURIComponent('receivedDateTime ge '+since)}&$orderby=${encodeURIComponent('receivedDateTime desc')}&$top=50`,pages=0;
    while(url&&pages<20){const j=await gget(url);for(const m of(j.value||[])){const x={id:m.id,conv:m.conversationId,inet:m.internetMessageId,subject:m.subject,fromName:m.from&&m.from.emailAddress&&m.from.emailAddress.name,fromEmail:m.from&&m.from.emailAddress&&m.from.emailAddress.address,received:m.receivedDateTime,preview:(m.body&&m.body.content)||m.bodyPreview,webLink:m.webLink,att:[],src:'Microsoft 365'};if(known(x,'company'))continue;
      if(m.hasAttachments){try{const a=await gget(`https://graph.microsoft.com/v1.0${mbx}/messages/${encodeURIComponent(m.id)}/attachments?$select=name,size,contentType`);x.att=(a.value||[]).map(z=>({name:z.name,size:z.size,type:z.contentType}))}catch(e){x.att=[{name:'(attachment list unavailable: '+e.message+')'}]}}
-     added.push(capture(x,'company',s.mailbox))}url=j['@odata.nextLink'];pages++}}
+     {const c=capture(x,'company',s.mailbox);if(c)added.push(c)}}url=j['@odata.nextLink'];pages++}}
   added.sort((a,b)=>a.received.localeCompare(b.received));
   Object.assign(db.mailState,{status:'Connected',lastSync:nowISO(),lastError:''});mlog(`${manual?'Manual':'Automatic'} sync – ${added.length} new email${added.length==1?'':'s'}`,added.length);
   if(added.length){note('bse',added.length==1?`New email ${added[0].ref} from ${added[0].fromName||added[0].fromEmail}: ${added[0].subject}`:`${added.length} new emails received in ${s.mailbox}`,added.length==1?added[0].ref:'');log(`Email sync: ${added.length} new`)}
@@ -1084,6 +1087,21 @@ async function mailSync(manual){if(syncing)return;const s=db.settings.mail;if(!h
 async function relayConnect(){const s=db.settings.mail;if(!s.relayUrl)return toast('Admin must enter the relay endpoint URL first');const key=await uiAsk('Relay API key (kept for this browser session only):','');if(key==null)return;TK.set('sg_relay',{key});db.mailState.connectedAt=nowISO();mlog('Relay credentials entered – testing connection');save();mailSync(true)}
 async function mailDisconnect(){if(!await uiYes('Disconnect the mailbox on this device? Captured emails stay in the dashboard.'))return;TK.del('sg_ms');TK.del('sg_relay');Object.assign(db.mailState,{status:'Not connected',account:'',connectedAt:'',lastError:''});mlog('Disconnected by '+me.name);log('Email account disconnected');save();draw()}
 function saveMailSet(){const s=db.settings.mail,g=id=>$('#'+id);s.provider=g('ms_p').value;s.tenant=g('ms_t').value.trim();s.clientId=g('ms_c').value.trim();s.mailbox=g('ms_m').value.trim()||MAILBOX;s.relayUrl=g('ms_r').value.trim();s.auto=g('ms_a').checked;s.interval=Math.max(5,+g('ms_i').value||10);s.sla=Math.max(1,+g('ms_s').value||4);s.initDays=Math.min(90,Math.max(1,+g('ms_d').value||7));log('Email synchronisation settings updated');save();toast('Settings saved');draw()}
+/* "Capture emails from" date: old backlog (already handled outside the ERP) is not brought into Unprocessed Emails. GN Master, GM or Fathima set it. */
+function capCard(){const c=db.mailCap||{},ok=canCap();if(!ok)return'';
+ return `<div class="card mt"><h3>Capture emails from date</h3><p class="sm" style="margin-top:0">Only emails received <b>on or after</b> this date are brought into the ERP (company mailbox and personal mailboxes). Older emails – backlog already handled – are not captured. Leave it empty to use “First sync: look back (days)”.</p>
+ <div class="row"><input type="date" id="mc_d" value="${esc(c.fromDate||'')}" max="${td()}" aria-label="Capture emails from date"><button onclick="saveCap()">Save date</button>${c.fromDate?`<button class="s" onclick="saveCap(true)">Clear</button>`:''}</div>
+ <p class="muted sm">${c.fromDate?`Capturing emails from <b>${fmtD(c.fromDate)}</b>${c.by?` · set by ${esc(c.by)} on ${fmtDT(c.at)}`:''}`:'No start date set.'}</p></div>`}
+function capBar(){if(!canCap())return'';const c=db.mailCap||{};
+ return `<div class="card mb" style="padding:10px 14px"><div class="row" style="align-items:center"><span>📅 <b>Mails from:</b> ${c.fromDate?fmtD(c.fromDate):'<span class="muted">not set (all synced mails)</span>'}</span><span id="capE" hidden><input type="date" id="mc_d" value="${esc(c.fromDate||'')}" max="${td()}" aria-label="Capture emails from date"> <button class="sm" onclick="saveCap()">Save</button>${c.fromDate?` <button class="s sm" onclick="saveCap(true)">Clear</button>`:''}</span><button class="s sm" id="capB" onclick="this.hidden=true;document.getElementById('capE').hidden=false">Change</button><span class="muted sm" style="flex:1 1 220px">Mails received before this date (old backlog) are not brought into the ERP. Only GN Master, the General Manager and ${esc(BSE_NAME.split(' ')[0])} can change this.</span></div></div>`}
+async function saveCap(clear){if(!canCap())return;const d=clear?'':$('#mc_d').value;if(!clear&&!/^\d{4}-\d{2}-\d{2}$/.test(d))return toast('Pick a date');if(d>td())return toast('The date cannot be in the future');
+ db.mailCap={fromDate:d,by:me.name,at:nowISO()};mlog(d?`Capture start date set to ${fmtD(d)} by ${me.name} – older emails are not captured`:`Capture start date cleared by ${me.name}`,'');log(d?`Email capture start date set to ${d}`:'Email capture start date cleared');
+ const cf=capFrom(),old=cf?db.eml.filter(r=>(r.box||'company')=='company'&&r.status==UNP&&!r.assignee&&Date.parse(r.received)<Date.parse(cf)):[];
+ if(old.length&&await uiYes(`${old.length} unprocessed email(s) received before ${fmtD(d)} are already in the list. Move them to the folder “Before ERP start date” so they leave Unprocessed Emails? Nothing is deleted, and allocated emails are not touched.`,{ok:'Yes, move them'})){
+  const F='Before ERP start date';if(!db.mfold.includes(F))db.mfold.push(F);
+  old.forEach(r=>{Object.assign(r,{folder:F,filedBy:me.name,filedByU:me.u,filedAt:nowISO(),fileNote:'received before the capture start date '+d,status:FILED});r.hist.push(`${stamp()} ${UNP} → Filed in folder “${F}” by ${me.name}: received before the capture start date ${d}`)});
+  log(`${old.length} email(s) received before ${d} filed to folder ${F}`);toast(`${old.length} older email(s) moved to “${F}”`)}else toast(d?'Capture start date saved':'Capture start date cleared');
+ save();badges();draw()}
 function syncV(){const s=db.settings.mail,st=mailStatus(),adm=isAdm(),relay=s.provider=='relay',tok=hasMailTok();
  const next=tok&&s.auto&&db.mailState.lastSync?fmtDT(new Date(Date.parse(db.mailState.lastSync)+s.interval*60000).toISOString()):'—';
  return `<div class="top"><div><h2>Email Synchronisation</h2><p>Connect the official company mailbox and capture incoming emails as trackable activities.</p></div></div>
@@ -1099,6 +1117,7 @@ function syncV(){const s=db.settings.mail,st=mailStatus(),adm=isAdm(),relay=s.pr
  <div class="fg"><div><label>Auto-sync interval (minutes)</label><input id="ms_i" type="number" min="5" value="${s.interval}" ${adm?'':'disabled'}></div><div><label>Processing time limit (hours)</label><input id="ms_s" type="number" min="1" value="${s.sla}" ${adm?'':'disabled'}></div><div><label>First sync: look back (days)</label><input id="ms_d" type="number" min="1" max="90" value="${s.initDays}" ${adm?'':'disabled'}></div><div><label style="display:flex;gap:8px;align-items:center;margin-top:34px"><input id="ms_a" type="checkbox" ${s.auto?'checked':''} ${adm?'':'disabled'} style="width:18px;height:18px;min-height:0"> Automatic synchronisation</label></div></div>
  ${adm?`<button class="mt" onclick="saveMailSet()">Save settings</button>`:''}</div></div></div>
  <div class="card mt"><h3>Remaining setup (one-time, by IT / administrator)</h3><ol class="sm" style="margin:0;padding-left:18px;line-height:1.7"><li>Host this dashboard on an HTTPS address. Easiest: drag the <b>ServeGas-ERP-online</b> folder onto <b>app.netlify.com/drop</b> (free account).</li><li>In Microsoft Entra admin centre → App registrations → New registration: name “ServeGas BSE Dashboard”, single tenant. Add platform <b>Single-page application</b> with the redirect URI shown above.</li><li>API permissions → Microsoft Graph → Delegated: <b>User.Read, Mail.Read, Mail.Read.Shared, offline_access</b> → Grant admin consent.</li><li>If Fathima signs in with her own account, give her <b>Read</b> (Full Access) permission on the ${esc(s.mailbox)} mailbox in Exchange admin centre; or sign in directly as ${esc(s.mailbox)}.</li><li>Paste the Directory (tenant) ID and Application (client) ID above, save, then click <b>Connect mailbox</b>.</li></ol></div>
+ ${capCard()}
  <div class="card mt tw"><h3>Synchronisation log</h3>${tbl([['Time'],['Result'],['New emails',1],['By']],db.mailLog.slice(0,60).map(l=>({cls:l.err?'od':'',c:[fmtDT(l.t),esc(l.text),l.count===''?'':l.count,esc(l.by)]})))}</div>`}
 
 /* ---------- Zoho Books ---------- */
@@ -1876,7 +1895,7 @@ async function mbxRedirect(q,st){const pk=TK.get('sg_pkce');TK.del('sg_pkce');co
 async function mbDisconnect(){if(!await uiYes('Disconnect your mailbox on this device? Captured emails stay in the ERP.'))return;TK.del('sg_mp');TK.del('sg_relayp');const m=myMbx();Object.assign(m,{status:'Not connected',account:'',connectedAt:'',lastError:''});mblog(m,'Disconnected');log('Personal mailbox disconnected');save();draw()}
 async function mboxSync(manual){if(mbSyncing||!me)return;const s=db.settings.mail,m=myMbx();if(!hasMbxTok()){if(manual)toast('Connect your mailbox first');return}
  mbSyncing=true;if(['msync','mbox'].includes(view))draw();const added=[];
- try{const last=db.eml.filter(r=>r.box==me.u).reduce((x,r)=>r.received>x?r.received:x,''),since=last||new Date(Date.now()-(+s.initDays||7)*864e5).toISOString();
+ try{const last=db.eml.filter(r=>r.box==me.u).reduce((x,r)=>r.received>x?r.received:x,''),since=capSince(last||new Date(Date.now()-(+s.initDays||7)*864e5).toISOString());
   if(s.provider=='relay'){const k=TK.get('sg_relayp');const u=new URL(s.relayUrl.replace(/\/$/,'')+'/messages');u.searchParams.set('mailbox',m.mailbox);u.searchParams.set('since',since);
    const res=await fetch(u,{headers:k.key?{Authorization:'Bearer '+k.key}:{}});if(!res.ok)throw new Error('Relay responded '+res.status);let j=await res.json();j=Array.isArray(j)?j:(j.value||j.messages||[]);
    for(const x0 of j){const x={id:x0.id||x0.uid||x0.messageId,conv:x0.conversationId||x0.threadId||'',inet:x0.internetMessageId||x0.messageId||'',subject:x0.subject,fromName:x0.fromName||(x0.from&&x0.from.name)||'',fromEmail:x0.fromEmail||(x0.from&&x0.from.address)||'',received:x0.receivedDateTime||x0.date,preview:x0.preview||x0.text||'',att:(x0.attachments||[]).map(a=>({name:a.name||a.filename,size:a.size,type:a.contentType})),src:'Relay'};if(!x.id||!x.received||known(x,me.u))continue;added.push(capture(x,me.u,m.mailbox))}}
@@ -1897,7 +1916,7 @@ function teamV(){const S=viewScope(),P=tmPeriod(),T=scopeTasks(),open=T.filter(t
  const ttl={admin:'GN Master – Central Management Dashboard',gm:'Company Overview – General Manager',tm:'Projects Department – Technical Manager',am:'Accounts & Operations Overview',pm:'Proposal Team Overview'}[me.role]||'Team Overview';
  const SS=new Set(S),TT=()=>scopeTasks(),OO=()=>TT().filter(tkOpen),em_=()=>db.eml.filter(r=>(r.box||'company')=='company');
  const K=[['Open tasks',tk_(OO),''],['Awaiting acknowledgement',tk_(()=>OO().filter(t=>t.status==TS[0])),'r'],['In progress',tk_(()=>OO().filter(t=>['Acknowledged','In Progress'].includes(t.status))),''],['Waiting / on hold',tk_(()=>OO().filter(t=>['Waiting for Information','On Hold'].includes(t.status))),'w'],['Pending review / approval',tk_(()=>OO().filter(t=>t.status=='Pending Review')),'w'],['Overdue',tk_(()=>OO().filter(tOd)),'r'],['Due within 2 days',tk_(()=>OO().filter(tSoon)),'w'],['Completed – '+P.l.toLowerCase(),tk_(()=>TT().filter(t=>t.status=='Completed'&&inR(dOf(t.completedAt),P.f,P.t))),'g'],['Additional mgmt tasks open',tk_(()=>OO().filter(isMg)),'']];
- if(['admin','gm'].includes(me.role))K.push(['Unprocessed company emails',()=>em_().filter(r=>r.status==UNP).map(r=>['eml',r]),'r'],['Emails allocated – '+P.l.toLowerCase(),()=>db.eml.filter(r=>r.assignedAt&&inR(dOf(r.assignedAt),P.f,P.t)).map(r=>['eml',r]),'']);
+ if(['admin','gm'].includes(me.role))K.push(['Unprocessed company emails',()=>em_().filter(r=>r.status==UNP).map(r=>['eml',r]),'r'],['Emails allocated – '+P.l.toLowerCase(),()=>db.eml.filter(r=>r.assignedAt&&inR(dOf(r.assignedAt),P.f,P.t)).map(r=>['eml',r]),''],['Emails filed in folders – '+P.l.toLowerCase(),()=>em_().filter(r=>r.status==FILED&&inR(dOf(r.filedAt),P.f,P.t)).map(r=>['eml',r]),''],['Emails returned (wrongly allocated) – '+P.l.toLowerCase(),()=>em_().filter(r=>r.returnedAt&&inR(dOf(r.returnedAt),P.f,P.t)).map(r=>['eml',r]),'w']);
  if(me.role=='am')K.push(['Operational activities pending',()=>db.ops.filter(r=>r.status!='Completed').map(r=>['ops',r]),'w'],['Operational activities overdue',()=>db.ops.filter(r=>od('ops',r)).map(r=>['ops',r]),'r']);
  const ER=S.map(n=>{const p=perf(n,P.f,P.t),e=empOf(n)||{};return{n,e,p}});
  const deps=[...new Set(ER.map(x=>x.e.dept||'—'))];

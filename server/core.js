@@ -231,7 +231,7 @@ const BUS = ['eml', 'enq', 'quo', 'meet', 'ops', 'tasks'];
 const PFX = { eml: 'EML', enq: 'ENQ', quo: 'QUO', meet: 'MTG', ops: 'OPS', tasks: 'TSK' };
 const OWN = { eml: 'assignee', enq: 'assignee', quo: 'by', meet: 'pm', ops: 'assignee', tasks: 'assignee' };
 const COLLS = new Set([...BUS, 'notes', 'emps', 'daily', 'mbx', 'mailLog', 'zohoLog', 'doc']);
-const DOCS = new Set(['settings', 'mailState', 'zohoState', 'cats', 'depts', 'mfold']);
+const DOCS = new Set(['settings', 'mailState', 'zohoState', 'cats', 'depts', 'mfold', 'mailCap']);
 const MFOLD = ['CV / Job applications (HR)', 'Company introductions / Vendors', 'Info only (FYI)', 'Spam / Not needed']; // email folders: mails that are not one person's work
 const INIT_PW = { admin: process.env.INIT_ADMIN_PASSWORD || 'Admin@123', staff: process.env.INIT_STAFF_PASSWORD || 'ServeGas@123' };
 const INIT_PW_PUBLIC = INIT_PW.admin === PUBLIC_PW[0] && INIT_PW.staff === PUBLIC_PW[1]; // the sign-in page may only show them then
@@ -436,7 +436,7 @@ function isTaskMgr(U, t, X) {
 const TASK_LOCK = ['assignee', 'priority', 'deadline', 'title', 'kind', 'assignedBy', 'assignedByU', 'verified', 'rating', 'dept'];
 function guard(U, c, id, old, op, X) {
   const set = op.set || {}, r = U.role, priv = r !== 'emp';
-  if (c === 'doc') { if (!DOCS.has(id)) return 'unknown document'; if (id === 'settings' || id === 'depts') return r === 'admin' ? null : 'admin only'; return priv ? null : 'not permitted' }
+  if (c === 'doc') { if (!DOCS.has(id)) return 'unknown document'; if (id === 'mailCap') return ['admin', 'gm', 'bse'].includes(r) ? null : 'only GN Master, the General Manager or the Business Support Executive can change the email capture date'; if (id === 'settings' || id === 'depts') return r === 'admin' ? null : 'admin only'; return priv ? null : 'not permitted' }
   if (c === 'emps') return r === 'admin' ? null : 'admin only';
   if (c === 'daily') return priv ? null : 'not permitted';
   if (c === 'mbx') { const d = old || set; return (d.u === U.u && id === U.u) || r === 'admin' ? null : 'not your mailbox' }
