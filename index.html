@@ -172,7 +172,8 @@ const BUS = ['eml', 'enq', 'quo', 'meet', 'ops', 'tasks'];
 const PFX = { eml: 'EML', enq: 'ENQ', quo: 'QUO', meet: 'MTG', ops: 'OPS', tasks: 'TSK' };
 const OWN = { eml: 'assignee', enq: 'assignee', quo: 'by', meet: 'pm', ops: 'assignee', tasks: 'assignee' };
 const COLLS = new Set([...BUS, 'notes', 'emps', 'daily', 'mbx', 'mailLog', 'zohoLog', 'doc']);
-const DOCS = new Set(['settings', 'mailState', 'zohoState', 'cats', 'depts']);
+const DOCS = new Set(['settings', 'mailState', 'zohoState', 'cats', 'depts', 'mfold']);
+const MFOLD = ['CV / Job applications (HR)', 'Company introductions / Vendors', 'Info only (FYI)', 'Spam / Not needed']; // email folders: mails that are not one person's work
 const INIT_PW = { admin: 'Admin@123', staff: 'ServeGas@123' };
 const TS0 = 'Assigned – Awaiting Acknowledgement';
 const QUO_DEFAULTS = { quoApprover: 'Asif Ahamed', quoAltApprover: 'Abdul Saffdar', quoTeam: ['Asif Ahamed', 'Muhammed Absar', 'Leogin Joshi', 'Jithu Bhaskar', 'Amal Raj', 'Sidharth'], quoSubmitSLA: 2 };
@@ -326,6 +327,7 @@ function migrateStaff() { // 2026-12: Aman Sayooj renamed Amal Raj (login amal);
 }
 function migrate() { // upgrade older databases: Asif's designation, quotation workflow settings and statuses
   migratePM(); migrateStaff();
+  if (!getRec('doc', 'mfold')) tx(() => putRec('doc', 'mfold', { v: MFOLD.slice() }, nextRev()));
   if (kv('mig:quo2', false)) return;
   tx(() => { const rev = nextRev(); const st = getRec('doc', 'settings');
     if (st) { delete st.v.quoApprovers; st.v = { ...QUO_DEFAULTS, ...st.v }; putRec('doc', 'settings', st, rev) }
@@ -392,10 +394,12 @@ function guard(U, c, id, old, op, X) {
   if (!canSee(U, c, old, X)) return 'not permitted';
   delete set.ref; delete set.createdBy; delete set.box;
   if (c === 'quo') { const w = quoGuard(U, old, set, X, op); if (w) return w }
-  if (c === 'eml' && (old.box || 'company') === 'company' && !priv) { delete set.category; delete set.dept; if ('assignee' in set && !(old.assignee === U.emp)) delete set.assignee }
+  if (c === 'eml' && (old.box || 'company') === 'company' && !priv) { delete set.category; const own = old.assignee === U.emp && !!U.emp; if ('assignee' in set && !own) delete set.assignee; if (!(own && set.assignee)) delete set.dept } // the assignee may pass a wrongly allocated email on (dept follows the new person) or return it
   if (c === 'tasks') {
     const mgr = isTaskMgr(U, old, X);
-    if (!mgr) { TASK_LOCK.forEach(k => delete set[k]); if (op.app) delete op.app.watchers; if (set.status === 'Completed' && old.status !== 'Completed') set.status = 'Pending Review'; if (set.review === 'Approved') delete set.review }
+    // the assignee of an email task may pass it on to the correct colleague (wrongly allocated email); the original allocator keeps monitoring
+    const pass = !mgr && !!U.emp && old.assignee === U.emp && old.kind === 'wf' && !!old.emlRef && typeof set.assignee === 'string' && set.assignee !== U.emp && X.emps.some(e => e.name === set.assignee && e.active !== false);
+    if (!mgr) { TASK_LOCK.forEach(k => { if (pass && (k === 'assignee' || k === 'dept')) return; delete set[k] }); if (op.app && !pass) delete op.app.watchers; if (set.status === 'Completed' && old.status !== 'Completed') set.status = 'Pending Review'; if (set.review === 'Approved') delete set.review }
     if ('deadline' in set && set.deadline !== old.deadline) { set.dueN = ''; set.odN = '' }
   }
   return null
@@ -651,8 +655,10 @@ const AM_DEPTS=['Accounts & Finance','Operations','Admin','HR','Stores'];
 const ES=['New Enquiry','Pending Allocation','Allocated','Under Review','Quotation Under Preparation','Clarification Required','Quotation Submitted','On Hold','Cancelled','Closed'];
 const QS=['Draft','Submitted for Approval','Pending Approval – Asif Ahamed','Returned for Correction','Approved and Ready for Submission','Submitted','Under Customer Review','Won','Lost','Cancelled'];
 const MS=['Scheduled','Confirmed','Rescheduled','Completed','Cancelled'],OS=['Pending','In Progress','Completed','On Hold'];
-const TS=['Assigned – Awaiting Acknowledgement','Acknowledged','In Progress','Waiting for Information','On Hold','Pending Review','Completed','Rejected / Reopened'],PR=['Critical','High','Medium','Low'];
-const UNP='New / Unprocessed',EMS=[UNP,'Under Review','Assigned','In Progress','Completed','On Hold'];
+const TS=['Assigned – Awaiting Acknowledgement','Acknowledged','In Progress','Waiting for Information','On Hold','Pending Review','Completed','Rejected / Reopened','Cancelled'],PR=['Critical','High','Medium','Low'];
+const UNP='New / Unprocessed',FILED='Filed',EMS=[UNP,'Under Review','Assigned','In Progress','Completed','On Hold',FILED];
+const MFOLD0=['CV / Job applications (HR)','Company introductions / Vendors','Info only (FYI)','Spam / Not needed'];
+const emDone=r=>r.status=='Completed'||r.status==FILED;
 const ECATS=['New Enquiry','RFQ / Request for Quotation','Customer Follow-up','Supplier Enquiry','Purchase Order','Accounts & Finance','HR','Admin','General Correspondence','Others'];
 const CAT_DEPT={'New Enquiry':'Sales','RFQ / Request for Quotation':'Sales','Customer Follow-up':'Sales','Supplier Enquiry':'Operations','Purchase Order':'Sales','Accounts & Finance':'Accounts & Finance','HR':'HR','Admin':'Admin','General Correspondence':'Admin','Others':''};
 const CLS_RULES=[
@@ -671,7 +677,7 @@ const PREP=['Draft','Submitted for Approval','Pending Approval – Asif Ahamed',
 
 /* module definitions: [field, label, type] — type: array=select, emp, empmulti, dept, cat, textarea, date, number, time, email, tel */
 const E={
- eml:{t:'Emails',p:'EML',own:'assignee',dk:'followUp',done:['Completed']},
+ eml:{t:'Emails',p:'EML',own:'assignee',dk:'followUp',done:['Completed',FILED]},
  enq:{t:'Enquiries',p:'ENQ',own:'assignee',dk:'due',done:['Quotation Submitted','Closed','Cancelled'],cols:['customer','subject','category','priority','dept','assignee','due','status'],f:[['customer','Customer / Company'],['contact','Contact person'],['email','Customer email','email'],['phone','Contact number','tel'],['subject','Subject'],['desc','Description','textarea'],['category','Category',['Gas Systems','Piping','Maintenance','Supply','Other']],['priority','Priority',PR],['source','Source',['Email','Telephone','WhatsApp','Meeting','Other']],['dept','Assigned department','dept'],['due','Quotation due date','date'],['assignee','Assigned to','empmulti'],['emailRef','Source email ref'],['status','Status',ES]]},
  quo:{t:'Quotations & Follow-up',p:'QUO',own:'by',dk:'nextFU',done:['Won','Lost','Cancelled'],cols:['enqRef','customer','value','by','status','nextFU'],f:[['enqRef','Enquiry ref'],['customer','Customer'],['qno','Quotation no.'],['desc','Description'],['value','Quotation value (QAR)','number'],['by','Prepared by','emp'],['reviewer','Reviewed / approved by'],['submitted','Date submitted','date'],['method','Submission method',['Email','Portal','Hand delivery']],['lastFU','Last follow-up','date'],['nextFU','Next follow-up','date'],['closing','Expected closing date','date'],['feedback','Customer feedback','textarea'],['po','PO number (won)'],['orderValue','Confirmed order value (won)','number'],['reason','Reason for loss',['','Price','Technical rejection','Customer cancellation','No response','Competitor','Other']],['competitor','Competitor (if known)'],['status','Status',QS]]},
  meet:{t:'Meetings & Site Visits',p:'MTG',own:'pm',dk:'date',done:['Completed','Cancelled'],cols:['customer','type','date','time','location','pm','status'],f:[['customer','Customer / Company'],['project','Project name'],['type','Type',['Customer Meeting','Technical Meeting','Project Coordination Meeting','Site Visit','Inspection','Pre-Bid Meeting','Other']],['date','Date','date'],['time','Time','time'],['location','Location'],['pm','Project manager / responsible','emp'],['attendees','Other attendees'],['objective','Objective','textarea'],['relRef','Related enquiry / quotation'],['summary','Meeting summary (after completion)','textarea'],['actions','Action items / owner / deadline','textarea'],['status','Status',MS]]},
@@ -681,8 +687,8 @@ const E={
 /* ---------- central database sync (replaces browser localStorage) ---------- */
 let db,me=null,view='dash';
 const KEYS={eml:'ref',enq:'ref',quo:'ref',meet:'ref',ops:'ref',tasks:'ref',notes:'id',emps:'id',mailLog:'id',zohoLog:'id',mbx:'u'};
-const BUSC=['eml','enq','quo','meet','ops','tasks'],PREP_C=['notes','mailLog','zohoLog'],DOCK=['settings','mailState','zohoState','cats','depts'];
-function blank(){return{v:5,n:{eml:0,enq:0,quo:0,meet:0,ops:0,tasks:0},eml:[],enq:[],quo:[],meet:[],ops:[],tasks:[],notes:[],audit:[],cats:CATS.slice(),daily:{},
+const BUSC=['eml','enq','quo','meet','ops','tasks'],PREP_C=['notes','mailLog','zohoLog'],DOCK=['settings','mailState','zohoState','cats','depts','mfold'];
+function blank(){return{v:5,n:{eml:0,enq:0,quo:0,meet:0,ops:0,tasks:0},eml:[],enq:[],quo:[],meet:[],ops:[],tasks:[],notes:[],audit:[],cats:CATS.slice(),mfold:MFOLD0.slice(),daily:{},
  emps:[],depts:DEPTS0.slice(),users:[],mbx:[],
  settings:{mail:{provider:'m365',tenant:'',clientId:'',mailbox:MAILBOX,auto:true,interval:10,sla:4,initDays:7,relayUrl:''},zoho:{dc:'com',clientId:'',orgId:'',orgName:'',proxy:'',auto:false,interval:60},mgmtMailboxAccess:false,sendEnabled:false},
  mailState:{status:'Not connected',account:'',lastSync:'',lastError:'',connectedAt:''},mailLog:[],
@@ -929,28 +935,30 @@ async function fup(ref){const q=db.quo.find(x=>x.ref==ref),s=await uiAsk('Discus
  q.fuLog=q.fuLog||[];q.fuLog.push({d:td(),by:me.name,s});q.hist.push(`${td()} follow-up by ${me.name}: ${s}`);q.lastFU=td();q.nextFU=nx||'';q.feedback=s;if(q.status=='Submitted'){q.status='Under Customer Review';q.reviews=q.reviews||[];q.reviews.push({t:nowISO(),by:me.name,a:'outcome',text:'Under Customer Review: '+s,v:q.version||1})}log('Follow-up on '+ref);save();shell()}
 
 /* ---------- emails (unprocessed emails / monitoring / allocation) ---------- */
-let ef={st:UNP,from:'',to:'',emp:'',dept:'',cat:'',q:''};
-function emlRows(ignoreSt){const q=ef.q.toLowerCase();return vis('eml').filter(r=>(ignoreSt||!ef.st||r.status==ef.st)&&(!ef.from||r.rdate>=ef.from)&&(!ef.to||r.rdate<=ef.to)&&(!ef.emp||r.assignee==ef.emp)&&(!ef.dept||r.dept==ef.dept)&&(!ef.cat||r.category==ef.cat)&&(!q||[r.ref,r.fromName,r.fromEmail,r.subject,r.preview,r.remarks,r.actions].join(' ').toLowerCase().includes(q))).sort((a,b)=>String(b.received).localeCompare(String(a.received)))}
+let ef={st:UNP,from:'',to:'',emp:'',dept:'',cat:'',q:'',fo:''};
+function emlRows(ignoreSt){const q=ef.q.toLowerCase();return vis('eml').filter(r=>(ignoreSt||!ef.st||r.status==ef.st)&&(ignoreSt||!ef.fo||r.folder==ef.fo)&&(!ef.from||r.rdate>=ef.from)&&(!ef.to||r.rdate<=ef.to)&&(!ef.emp||r.assignee==ef.emp)&&(!ef.dept||r.dept==ef.dept)&&(!ef.cat||r.category==ef.cat)&&(!q||[r.ref,r.fromName,r.fromEmail,r.subject,r.preview,r.remarks,r.actions].join(' ').toLowerCase().includes(q))).sort((a,b)=>String(b.received).localeCompare(String(a.received)))}
 function emlV(){const st=mailStatus();
  return `<div class="top"><div><h2>${ef.st==UNP?'Unprocessed Emails':'Emails'}</h2><p>Emails received in ${MAILBOX}${priv()?' – review, classify and allocate to departments and employees.':' assigned to you – update status, remarks and follow-up.'}</p></div><div class="row"><button class="s" onclick="xEml('xlsx')">Excel</button><button class="s" onclick="xEml('pdf')">PDF</button>${can('sync')&&hasMailTok()?`<button onclick="mailSync(true)" ${syncing?'disabled':''}>Sync now</button>`:''}</div></div>
  ${priv()&&st!='Connected'&&st!='Syncing…'?`<div class="note w mb">Email account status: ${bdg(st)}. ${db.eml.some(r=>r.demo)?'Only <b>DEMO DATA</b> sample emails are shown until':'No email records are shown until'} ${MAILBOX} is connected and synchronised. ${can('sync')?`<a style="cursor:pointer" onclick="go('sync')">Set up Email Synchronisation →</a>`:''}</div>`:''}
  <div id="ek"></div>
- <div class="card mb"><div class="row"><span class="sm muted">Received</span><input type="date" value="${ef.from}" onchange="ef.from=this.value;eR()" aria-label="From date"><span class="sm muted">to</span><input type="date" value="${ef.to}" onchange="ef.to=this.value;eR()" aria-label="To date">${priv()?sel('',emps(),ef.emp,"ef.emp=this.value;eR()",'All employees')+sel('',db.depts,ef.dept,"ef.dept=this.value;eR()",'All departments'):''}${sel('',ECATS,ef.cat,"ef.cat=this.value;eR()",'All categories')}<input placeholder="Search sender, subject…" value="${esc(ef.q)}" oninput="ef.q=this.value;eR()" style="flex:1 1 180px"><button class="s sm" onclick="ef={st:'',from:'',to:'',emp:'',dept:'',cat:'',q:''};draw()">Clear filters</button></div></div>
- <div class="card tw" id="eb"></div><p class="muted sm">Blue edge = unprocessed · Red rows = follow-up overdue or not processed within ${db.settings.mail.sla} h · Processed emails are never counted as unprocessed.</p>`}
+ <div class="card mb"><div class="row"><span class="sm muted">Received</span><input type="date" value="${ef.from}" onchange="ef.from=this.value;eR()" aria-label="From date"><span class="sm muted">to</span><input type="date" value="${ef.to}" onchange="ef.to=this.value;eR()" aria-label="To date">${priv()?sel('',emps(),ef.emp,"ef.emp=this.value;eR()",'All employees')+sel('',db.depts,ef.dept,"ef.dept=this.value;eR()",'All departments'):''}${sel('',ECATS,ef.cat,"ef.cat=this.value;eR()",'All categories')}<input placeholder="Search sender, subject…" value="${esc(ef.q)}" oninput="ef.q=this.value;eR()" style="flex:1 1 180px"><button class="s sm" onclick="ef={st:'',from:'',to:'',emp:'',dept:'',cat:'',q:'',fo:''};draw()">Clear filters</button></div></div>
+ <div id="efo"></div><div class="card tw" id="eb"></div><p class="muted sm">Blue edge = unprocessed · Red rows = follow-up overdue or not processed within ${db.settings.mail.sla} h · Processed emails are never counted as unprocessed.</p>`}
 function eR(){const base=emlRows(true),c=s=>base.filter(r=>r.status==s).length;
- const K=[['','Total emails received',base.length,'n'],[UNP,'Unprocessed',c(UNP),'r'],['Under Review','Under review',c('Under Review'),'w'],['Assigned','Assigned',c('Assigned'),''],['In Progress','In progress',c('In Progress'),''],['Completed','Completed',c('Completed'),'g'],['On Hold','On hold',c('On Hold'),'w']];
- const k=$('#ek');if(k)k.innerHTML=`<div class="kpis">${K.map(x=>`<div class="kpi c ${x[3]} ${ef.st==x[0]?'sel':''}" onclick="ef.st='${x[0]}';draw()"><b>${x[2]}</b><span>${x[1]}</span></div>`).join('')}</div>`;
- const b=$('#eb');if(b)b.innerHTML=tbl([['Received'],['Ref'],['Sender'],['Sender email'],['Subject','','clip'],['Category'],['Department'],['Assigned to'],['Status'],['Remarks / follow-up','','clip'],['','','act']],emlRows().map(r=>({cls:(od('eml',r)||slaLate(r))?'od':r.status==UNP?'un':'',c:[fmtDT(r.received),esc(r.ref),esc(r.fromName),esc(r.fromEmail),`<b>${esc(r.subject)}</b>${r.attachments&&r.attachments.length?` <span class="muted sm">📎${r.attachments.length}</span>`:''}${r.demo?' <span class="b w">DEMO DATA</span>':''}${r.status==UNP&&r.reads&&r.reads.length?` <span class="muted sm" title="Read by ${esc(r.reads.map(x=>x.n).join(', '))}">· read</span>`:''}`,esc(r.category)+(r.catAuto?' <span class="muted sm">(auto)</span>':''),esc(r.dept),esc(r.assignee||''),bdg(r.status),esc([r.remarks,r.followUp?'Follow-up '+fmtD(r.followUp):'',r.actions,taskLine(r)].filter(Boolean).join(' · ')),`<button class="s sm" onclick="emlOpen('${r.ref}')">Open</button>`]})))}
+ const K=[['','Total emails received',base.length,'n'],[UNP,'Unprocessed',c(UNP),'r'],['Under Review','Under review',c('Under Review'),'w'],['Assigned','Assigned',c('Assigned'),''],['In Progress','In progress',c('In Progress'),''],['Completed','Completed',c('Completed'),'g'],['On Hold','On hold',c('On Hold'),'w'],[FILED,'Filed in folders',c(FILED),'']];
+ const k=$('#ek');if(k)k.innerHTML=`<div class="kpis">${K.map(x=>`<div class="kpi c ${x[3]} ${ef.st==x[0]?'sel':''}" onclick="ef.st='${x[0]}';ef.fo='';draw()"><b>${x[2]}</b><span>${x[1]}</span></div>`).join('')}</div>`;
+ const fo=$('#efo');if(fo)fo.innerHTML=ef.st==FILED?folderBar(base.filter(r=>r.status==FILED)):'';
+ const b=$('#eb');if(b)b.innerHTML=tbl([['Received'],['Ref'],['Sender'],['Sender email'],['Subject','','clip'],['Category'],['Department'],['Assigned to'],['Status'],['Remarks / follow-up','','clip'],['','','act']],emlRows().map(r=>({cls:(od('eml',r)||slaLate(r))?'od':r.status==UNP?'un':'',c:[fmtDT(r.received),esc(r.ref),esc(r.fromName),esc(r.fromEmail),`<b>${esc(r.subject)}</b>${r.attachments&&r.attachments.length?` <span class="muted sm">📎${r.attachments.length}</span>`:''}${r.demo?' <span class="b w">DEMO DATA</span>':''}${r.status==UNP&&canFile(r)&&suggestFolder(r)?` <span class="b g" title="Suggested folder – click 📁 Folder to file it">📁 ${esc(suggestFolder(r))}?</span>`:''}${r.status==UNP&&r.returnedBy?` <span class="b w" title="${esc(r.returnNote||'')}">Returned by ${esc(r.returnedBy)}</span>`:''}${r.status==UNP&&r.reads&&r.reads.length?` <span class="muted sm" title="Read by ${esc(r.reads.map(x=>x.n).join(', '))}">· read</span>`:''}`,esc(r.category)+(r.catAuto?' <span class="muted sm">(auto)</span>':''),esc(r.dept),esc(r.assignee||''),bdg(r.status),esc([r.status==FILED?'📁 '+r.folder+' – filed by '+(r.filedBy||'')+' '+fmtDT(r.filedAt):'',r.remarks,r.followUp?'Follow-up '+fmtD(r.followUp):'',r.actions,taskLine(r)].filter(Boolean).join(' · ')),`<button class="s sm" onclick="emlOpen('${r.ref}')">Open</button>${canFile(r)&&r.status!=FILED?` <button class="s sm" title="Move to folder" onclick="emlFileM('${r.ref}')">📁 Folder</button>`:''}`]})))}
 function emlOpen(ref){const r=db.eml.find(x=>x.ref==ref);if(!r)return;
  if((priv()||r.box==me.u)&&!(r.reads||[]).some(x=>x.u==me.u)){r.reads=[...(r.reads||[]),{u:me.u,n:me.name,at:nowISO()}];save();if($('#eb'))eR()}
  const rd=(r.reads||[]),canRv=(priv()||r.box==me.u)&&r.status==UNP;
  const dE=!priv()&&r.box!=me.u,lt=r.taskRef&&db.tasks.find(t=>t.ref==r.taskRef);
- modal(`${esc(r.ref)} · ${esc(r.subject)}`,`<dl class="dl"><dt>Received</dt><dd>${fmtDT(r.received)}</dd><dt>Sender</dt><dd>${esc(r.fromName)} &lt;${esc(r.fromEmail)}&gt;</dd><dt>Subject</dt><dd>${esc(r.subject)}</dd><dt>Thread / reference ID</dt><dd class="sm">${esc(r.convId||'—')}${r.internetId?`<br><span class="muted">Message-ID: ${esc(r.internetId)}</span>`:''}</dd><dt>Attachments</dt><dd>${r.attachments&&r.attachments.length?r.attachments.map(a=>esc(a.name)+(a.size?` <span class="muted sm">(${Math.ceil(a.size/1024)} KB)</span>`:'')).join('<br>'):'None'}</dd><dt>Source</dt><dd>${esc(r.source||'')}${r.webLink?` · <a href="${esc(r.webLink)}" target="_blank" rel="noopener">Open in Outlook</a>`:''}</dd>${r.box&&r.box!='company'?`<dt>Mailbox</dt><dd>${esc(r.mailbox||r.box)} (personal)</dd>`:''}${r.demo?'<dt>Data type</dt><dd><span class="b w">DEMO DATA</span> <span class="sm muted">Sample email for allocation testing – no real customer; nothing is ever sent.</span></dd>':''}<dt>Read by</dt><dd>${rd.length?rd.map(x=>`${esc(x.n)} <span class="muted sm">(${fmtDT(x.at)})</span>`).join(', '):'—'}</dd>${lt?`<dt>Linked task</dt><dd>${taskLinkHTML(lt)}</dd>`:''}${r.enqRef?`<dt>Linked enquiry</dt><dd>${esc(r.enqRef)}</dd>`:''}</dl>
+ modal(`${esc(r.ref)} · ${esc(r.subject)}`,`<dl class="dl"><dt>Received</dt><dd>${fmtDT(r.received)}</dd><dt>Sender</dt><dd>${esc(r.fromName)} &lt;${esc(r.fromEmail)}&gt;</dd><dt>Subject</dt><dd>${esc(r.subject)}</dd><dt>Thread / reference ID</dt><dd class="sm">${esc(r.convId||'—')}${r.internetId?`<br><span class="muted">Message-ID: ${esc(r.internetId)}</span>`:''}</dd><dt>Attachments</dt><dd>${r.attachments&&r.attachments.length?r.attachments.map(a=>esc(a.name)+(a.size?` <span class="muted sm">(${Math.ceil(a.size/1024)} KB)</span>`:'')).join('<br>'):'None'}</dd><dt>Source</dt><dd>${esc(r.source||'')}${r.webLink?` · <a href="${esc(r.webLink)}" target="_blank" rel="noopener">Open in Outlook</a>`:''}</dd>${r.box&&r.box!='company'?`<dt>Mailbox</dt><dd>${esc(r.mailbox||r.box)} (personal)</dd>`:''}${r.demo?'<dt>Data type</dt><dd><span class="b w">DEMO DATA</span> <span class="sm muted">Sample email for allocation testing – no real customer; nothing is ever sent.</span></dd>':''}<dt>Read by</dt><dd>${rd.length?rd.map(x=>`${esc(x.n)} <span class="muted sm">(${fmtDT(x.at)})</span>`).join(', '):'—'}</dd>${lt?`<dt>Linked task</dt><dd>${taskLinkHTML(lt)}</dd>`:''}${r.enqRef?`<dt>Linked enquiry</dt><dd>${esc(r.enqRef)}</dd>`:''}${r.status==FILED?`<dt>Folder</dt><dd><b>📁 ${esc(r.folder)}</b> <span class="muted sm">filed by ${esc(r.filedBy||'')} · ${fmtDT(r.filedAt)}${r.fileNote?' · '+esc(r.fileNote):''}</span></dd>`:''}${r.returnedBy&&!r.assignee?`<dt>Returned</dt><dd>by ${esc(r.returnedBy)} <span class="muted sm">${fmtDT(r.returnedAt)}</span> – ${esc(r.returnNote||'')}</dd>`:''}</dl>
+ ${emlActs(r)}
  <label>Email content (preview)</label><div class="pre">${esc(r.preview||'(no content)')}</div>
  <div class="fg"><div><label>Email category ${r.catAuto?'<span class="b">auto-classified</span>':''}</label><select data-f="category" ${dE?'disabled':''}>${ECATS.map(c=>`<option ${c==r.category?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
  <div><label>Assigned department</label><select data-f="dept" ${dE?'disabled':''}><option value="">— Select —</option>${db.depts.map(d=>`<option ${d==r.dept?'selected':''}>${esc(d)}</option>`).join('')}</select></div>
  <div><label>Assigned employee</label><select data-f="assignee" ${dE?'disabled':''} onchange="const d=(db.emps.find(e=>e.name==this.value)||{}).dept;const s=document.querySelector('#md [data-f=dept]');if(d&&s&&!s.value)s.value=d"><option value="">— Not assigned —</option>${empOpts(r.assignee)}</select></div>
- <div><label>Processing status</label><select data-f="status">${EMS.map(s=>`<option ${s==r.status?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
+ <div><label>Processing status</label><select data-f="status" ${r.status==FILED?'disabled':''}>${EMS.filter(s=>s!=FILED||r.status==FILED).map(s=>`<option ${s==r.status?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
  <div><label>Follow-up date</label><input type="date" data-f="followUp" value="${esc(r.followUp||'')}"></div><div></div>
  <div class="full"><label>Remarks</label><textarea data-f="remarks" rows="2">${esc(r.remarks||'')}</textarea></div>
  <div class="full"><label>Follow-up actions</label><textarea data-f="actions" rows="2">${esc(r.actions||'')}</textarea></div></div>
@@ -959,6 +967,67 @@ function emlOpen(ref){const r=db.eml.find(x=>x.ref==ref);if(!r)return;
  <div class="row mt"><button onclick="emlSave('${r.ref}')">Save</button>${priv()&&!r.enqRef?`<button class="s" onclick="emlToEnq('${r.ref}')">Save &amp; convert to enquiry</button>`:''}<button class="s" onclick="closeM()">Cancel</button></div>
  <p class="muted sm">Read-only mailbox access: changes here never send, delete, move or modify the email in ${esc(r.mailbox||MAILBOX)}.</p>`,760)}
 function emlReview(ref){const r=db.eml.find(x=>x.ref==ref);if(!r||r.status!=UNP)return;r.status='Under Review';r.reviewedAt=nowISO();r.hist.push(`${new Date().toLocaleString('en-GB')} ${UNP} → Under Review (review started by ${me.name})`);log(`${r.ref} review started`);save();badges();if($('#eb'))eR();emlOpen(ref);toast(`${r.ref}: Under Review`)}
+/* ---------- email folders, return and reassign (2026-12) ---------- */
+// Emails that are nobody's single piece of work (CVs, company introductions, FYI, spam) are filed in an ERP folder instead of being
+// deleted: they leave the Unprocessed list and stay searchable under "Filed in folders". Mailbox access stays read-only, so
+// nothing is moved inside Outlook / Microsoft 365. Who filed, when and why is kept on the email and in its history.
+const canFile=r=>!!r&&(priv()||r.box==me.u||(!!me.emp&&r.assignee==me.emp));
+const canFold=()=>isAdm()||isBse()||me.role=='gm';
+function suggestFolder(r){const s=[r.subject,r.preview,(r.attachments||[]).map(a=>a.name).join(' ')].join(' ').toLowerCase(),F=db.mfold||[],pick=re=>F.find(f=>re.test(f.toLowerCase()))||'';
+ if(/\b(cv|c\.v\.|resume|résumé|curriculum vitae|job application|applying for|application for the (post|position)|vacancy|candidate|cover letter)\b/.test(s))return pick(/cv|job|hr/);
+ if(/company (profile|introduction)|introduc(e|ing) (our|ourselves|my company)|we are a leading|partnership opportunit|our services|vendor registration|product catalog/.test(s))return pick(/introduc|vendor/);
+ if(/unsubscribe|newsletter|webinar|lottery|you have won|seo services|special offer|promotion/.test(s))return pick(/spam|not needed/);
+ return ''}
+function folderBar(L){const F=[...new Set([...(db.mfold||[]),...L.map(r=>r.folder).filter(Boolean)])];
+ return `<div class="card mb"><div class="row"><b class="sm">Folders</b><button class="${ef.fo?'s ':''}sm" onclick="ef.fo='';eR()">All (${L.length})</button>${F.map(f=>`<button class="${ef.fo==f?'':'s '}sm" onclick="ef.fo=this.dataset.f;eR()" data-f="${esc(f)}">📁 ${esc(f)} (${L.filter(r=>r.folder==f).length})</button>`).join('')}${canFold()?`<span style="flex:1"></span><button class="s sm" onclick="foldersM()">Manage folders</button>`:''}</div></div>`}
+function foldersM(){if(!canFold())return;const F=db.mfold||[],n=f=>db.eml.filter(r=>r.status==FILED&&r.folder==f).length;
+ modal('Email folders',`<div class="form"><p class="sm muted">Folders for emails that are not one person's work. Filing never deletes an email.</p>${tbl([['Folder'],['Emails',1],['','','act']],F.map((f,i)=>({c:[esc(f),n(f),`<button class="s sm" onclick="foldRen(${i})">Rename</button> <button class="d sm" onclick="foldDel(${i})">Remove</button>`]})))}
+ <div class="row mt"><input id="nfo" placeholder="New folder name" style="flex:1"><button onclick="foldAdd()">Add folder</button></div></div>`,560)}
+function foldAdd(){const v=normN($('#nfo').value);if(!v)return;if(db.mfold.some(f=>f.toLowerCase()==v.toLowerCase()))return toast('Folder already exists');db.mfold.push(v);log(`Email folder added: ${v}`);save();foldersM()}
+async function foldRen(i){const o=db.mfold[i],v=normN(await uiAsk('Folder name',o));if(!v||v==o)return foldersM();if(db.mfold.some((f,j)=>j!=i&&f.toLowerCase()==v.toLowerCase()))return toast('Folder already exists');
+ db.mfold[i]=v;db.eml.forEach(r=>{if(r.folder==o)r.folder=v});if(ef.fo==o)ef.fo=v;log(`Email folder renamed: ${o} → ${v}`);save();foldersM();if(view=='eml')eR()}
+async function foldDel(i){const f=db.mfold[i],k=db.eml.filter(r=>r.status==FILED&&r.folder==f).length;if(k)return toast(`“${f}” still has ${k} email(s) – move them out or rename the folder instead`);
+ if(!await uiYes(`Remove the folder “${f}”?`))return;db.mfold.splice(i,1);log(`Email folder removed: ${f}`);save();foldersM()}
+function emlActs(r){if(!me)return'';const B=[],asg=!!me.emp&&r.assignee==me.emp;
+ if(canFile(r)&&r.status!=FILED)B.push(`<button class="s" onclick="emlFileM('${r.ref}')">📁 Move to folder</button>`);
+ if(r.status==FILED&&canFile(r))B.push(`<button class="s" onclick="emlUnfile('${r.ref}')">Move back to Unprocessed</button>`);
+ if(asg&&!emDone(r))B.push(`<button class="s" onclick="emlReassignM('${r.ref}')">Not mine – pass to the correct person…</button>`,`<button class="d" onclick="emlReturn('${r.ref}')">Not mine – return to ${esc(BSE_NAME.split(' ')[0])}</button>`);
+ else if(priv()&&r.assignee&&!emDone(r)&&(r.box||'company')=='company')B.push(`<button class="s" onclick="emlReassignM('${r.ref}')">Reassign to the correct person…</button>`);
+ return B.length?`<div class="card mt"><h3>Wrongly allocated or not a task?</h3><div class="row">${B.join('')}</div><p class="muted sm" style="margin:6px 0 0">Nothing is deleted. The person who allocated the email is told, and every step stays in the history.</p></div>`:''}
+function emlDropTask(r,why){const t=r.taskRef&&db.tasks.find(x=>x.ref==r.taskRef);if(!t||!tkOpen(t))return;const os=t.status;
+ t.status='Cancelled';t.cancelledAt=nowISO();tev(t,'cancel',{from:os,note:why});t.hist.push(`${stamp()} ${os} → Cancelled by ${me.name}: ${why}`);t.comments=t.comments||[];t.comments.push({t:nowISO(),by:me.name,text:why});
+ note([t.assignee,t.assignedByU,...(t.watchers||[])],`${t.ref} cancelled by ${me.name}: ${why}`,t.ref);r.taskStatus='Cancelled';log(`Task ${t.ref} cancelled – ${why}`)}
+function emlFileM(ref){const r=db.eml.find(x=>x.ref==ref);if(!r)return;const F=db.mfold||[];if(!F.length)return toast(canFold()?'Add a folder first (Manage folders)':'No email folders yet – ask '+BSE_NAME+' or GN Master to add one');
+ const sg=suggestFolder(r),cur=r.folder&&F.includes(r.folder)?r.folder:sg,t=r.taskRef&&db.tasks.find(x=>x.ref==r.taskRef);
+ modal('Move '+esc(ref)+' to a folder',`<div class="form"><p class="sm"><b>${esc(r.subject)}</b><br><span class="muted">${esc(r.fromName)} &lt;${esc(r.fromEmail)}&gt;</span></p>
+ <label>Folder ${sg?`<span class="b g">suggested: ${esc(sg)}</span>`:''}</label><select id="fo_f">${cur?'':'<option value="">— Select folder —</option>'}${F.map(f=>`<option ${f==cur?'selected':''}>${esc(f)}</option>`).join('')}</select>
+ <label>Note (optional)</label><input id="fo_n" placeholder="e.g. CV for Sales Engineer – forwarded to HR">
+ <div class="row mt"><button onclick="emlFileDo('${ref}')">Move to folder</button><button class="s" onclick="emlOpen('${ref}')">Cancel</button></div>
+ <p class="muted sm">The email is not deleted. It leaves the Unprocessed list and is kept under <b>Filed in folders</b>.${r.assignee?` It is taken off ${esc(r.assignee)}'s list${t&&tkOpen(t)?` and task ${esc(t.ref)} is closed as Cancelled`:''}.`:''}</p></div>`,500)}
+function emlFileDo(ref){const r=db.eml.find(x=>x.ref==ref),f=$('#fo_f').value,nt=$('#fo_n').value.trim();if(!r)return;if(!f)return toast('Select a folder');const o={...r};
+ emlDropTask(r,`email filed to folder “${f}”${nt?' – '+nt:''}`);
+ Object.assign(r,{folder:f,filedBy:me.name,filedByU:me.u,filedAt:nowISO(),fileNote:nt,status:FILED,assignee:''});
+ r.hist.push(`${stamp()} ${o.status} → Filed in folder “${f}” by ${me.name}${o.assignee?' (was with '+o.assignee+')':''}${nt?': '+nt:''}`);
+ if(o.allocByU&&o.allocByU!=me.u)note(o.allocByU,`Email ${r.ref} filed to “${f}” by ${me.name}${nt?': '+nt:''}`,r.ref);else if(!priv()&&(r.box||'company')=='company')note('bse',`Email ${r.ref} filed to “${f}” by ${me.name}`,r.ref);
+ log(`Email ${r.ref} filed to folder ${f}`);save();closeM();badges();if(view=='eml')eR();else if(view=='mbox'||view=='my'||view=='dash')draw();toast(`${r.ref} moved to “${f}”`)}
+function emlUnfile(ref){const r=db.eml.find(x=>x.ref==ref);if(!r||r.status!=FILED)return;const f=r.folder;
+ Object.assign(r,{status:UNP,folder:'',unfiledBy:me.name,unfiledAt:nowISO()});r.hist.push(`${stamp()} taken out of folder “${f}” by ${me.name} → ${UNP}`);
+ log(`Email ${r.ref} taken out of folder ${f}`);save();badges();if(view=='eml')eR();emlOpen(ref);toast(`${r.ref} is back in Unprocessed`)}
+async function emlReturn(ref){const r=db.eml.find(x=>x.ref==ref);if(!r)return;
+ const why=await uiAsk(`Why is ${r.ref} not for you? It goes back to ${BSE_NAME}'s Unprocessed list (reason required):`);if(why==null)return;if(!why.trim())return toast('A reason is required');
+ const o={...r},w=why.trim();emlDropTask(r,`returned by ${me.name} – not the concerned person: ${w}`);
+ Object.assign(r,{assignee:'',status:UNP,returnedBy:me.name,returnedByU:me.u,returnedAt:nowISO(),returnNote:w});
+ r.hist.push(`${stamp()} returned to the allocation queue by ${me.name} (not the concerned person): ${w}`);
+ const by=o.allocByU&&(db.users||[]).find(x=>x.u==o.allocByU);note([o.allocByU,!by||by.role!='bse'?'bse':''],`Email ${r.ref} returned by ${me.name} – not the concerned person: ${w}. Please allocate it again.`,r.ref);
+ log(`Email ${r.ref} returned to the allocation queue by ${me.name}: ${w}`);save();closeM();badges();draw();toast(`${r.ref} returned to ${BSE_NAME}`)}
+function emlReassignM(ref){const r=db.eml.find(x=>x.ref==ref);if(!r)return;
+ modal('Reassign '+esc(ref),`<div class="form"><p class="sm"><b>${esc(r.subject)}</b><br><span class="muted">Now with ${esc(r.assignee||'nobody')}</span></p><label>Correct concerned person</label><select id="er_e">${assignScope().filter(n=>n!=r.assignee).map(n=>`<option value="${esc(n)}">${esc(n)}${empOf(n)?.dept?' — '+esc(empOf(n).dept):''}</option>`).join('')}</select><label>Reason (required)</label><textarea id="er_r" rows="2" placeholder="e.g. This is a project site query – Leogin handles it"></textarea><div class="row mt"><button onclick="emlReassignDo('${ref}')">Reassign</button><button class="s" onclick="emlOpen('${ref}')">Cancel</button></div><p class="muted sm">The new person gets the email and its task to acknowledge. ${esc(r.allocBy||BSE_NAME)} (who allocated it) is told and keeps monitoring it.</p></div>`,500)}
+function emlReassignDo(ref){const r=db.eml.find(x=>x.ref==ref),to=$('#er_e').value,why=$('#er_r').value.trim();if(!r||!to)return;if(!why)return toast('Enter the reason for reassignment');
+ const o={...r};r.assignee=to;r.dept=(empOf(to)||{}).dept||r.dept;r.assignedAt=nowISO();if(!r.allocByU){r.allocBy=me.name;r.allocByU=me.u}if([UNP,'Under Review',FILED].includes(r.status))r.status='Assigned';
+ r.hist.push(`${stamp()} reassigned ${o.assignee||'(none)'} → ${to} by ${me.name}: ${why}`);
+ let t=r.taskRef&&db.tasks.find(x=>x.ref==r.taskRef);if(t&&tkOpen(t))reassignTask(t,to,why);else{t=wfFromEmail(r,to)}
+ const by=[r.allocByU,t&&t.assignedByU].filter((x,i,a)=>x&&a.indexOf(x)==i);note(by,`Email ${r.ref} reassigned ${o.assignee||'(none)'} → ${to} by ${me.name}: ${why}`,r.ref);
+ log(`Email ${r.ref} reassigned ${o.assignee||'(none)'} → ${to}: ${why}`);save();closeM();badges();draw();toast(`${r.ref} reassigned to ${to}`)}
 function emlSave(ref,quiet){const r=db.eml.find(x=>x.ref==ref),o={...r},n=collect(),T=new Date().toLocaleString('en-GB');let alloc=null;
  if(n.category!==undefined&&n.category!=o.category){r.catAuto=false;r.hist.push(`${T} category ${o.category} → ${n.category} by ${me.name}`)}
  if(n.assignee!==undefined&&n.assignee!=o.assignee){if(n.assignee){if(!n.dept&&empOf(n.assignee))n.dept=empOf(n.assignee).dept;n.assignedAt=nowISO();n.allocBy=me.name;n.allocByU=me.u;alloc=n.assignee;if([UNP,'Under Review'].includes(n.status))n.status='Assigned'}else if(n.status=='Assigned')n.status='Under Review';r.hist.push(`${T} assigned ${o.assignee||'(none)'} → ${n.assignee||'(none)'} by ${me.name}`);log(`Email ${r.ref} assigned to ${n.assignee||'(none)'}`)}
@@ -1123,7 +1192,7 @@ function MET(f,t,emp,dept){const ok=(k,r)=>(!emp||own(k,r).includes(emp))&&(!dep
   poEm:emR.filter(r=>r.category=='Purchase Order'),won:QU.filter(q=>q.status=='Won'&&inR(q.wonAt,f,t)),
   opsAct:OP.filter(r=>inR(r.created,f,t)||inR(r.completed,f,t)),opsDone:OP.filter(r=>r.status=='Completed'&&inR(r.completed,f,t)),tkDone:TK_.filter(r=>r.status=='Completed'&&inR(r.completedAt,f,t)),meet:MT.filter(r=>inR(r.date,f,t))};
  const P=[],today=td(),add=(k,r,due,extra)=>P.push({k,r,ref:r.ref,mod:E[k].t,det:itemDet(k,r),owners:own(k,r),owner:own(k,r).join(', ')||'Unallocated',depts:deptsOf(k,r),due,st:r.status,ov:!!(due&&due<today)||!!extra});
- EM.filter(r=>r.status!='Completed'&&String(r.rdate)<=t&&(r.status==UNP||!r.assignee||(r.followUp&&r.followUp<=t))).forEach(r=>add('eml',r,r.followUp||'',slaLate(r)));
+ EM.filter(r=>!emDone(r)&&String(r.rdate)<=t&&(r.status==UNP||!r.assignee||(r.followUp&&r.followUp<=t))).forEach(r=>add('eml',r,r.followUp||'',slaLate(r)));
  EN.filter(r=>!E.enq.done.includes(r.status)&&r.due&&r.due<=t).forEach(r=>add('enq',r,r.due));
  m.fuDue.forEach(r=>add('quo',r,r.nextFU));
  OP.filter(r=>r.status!='Completed'&&r.deadline&&r.deadline<=t).forEach(r=>add('ops',r,r.deadline));
@@ -1246,7 +1315,7 @@ async function doImp(k){const L=$('#ta').value.replace(/^﻿/,'').trim().split(/
 /* ---------- allocation ---------- */
 function alloc(){const en=vis('enq'),em=vis('eml'),open=r=>!E.enq.done.includes(r.status);
  const rows=emps().map(n=>{const a=en.filter(r=>own('enq',r).includes(n)),c=s=>a.filter(r=>s.includes(r.status)).length,ea=em.filter(r=>r.assignee==n);return{c:[`<b>${esc(n)}</b>`,esc((empOf(n)||{}).dept||''),ea.filter(r=>r.status!='Completed').length,a.length,c(['New Enquiry','Allocated']),c(['Under Review']),c(['Quotation Under Preparation']),c(['Quotation Submitted']),a.filter(open).length,a.filter(r=>od('enq',r)).length,c(['Closed','Quotation Submitted'])]}});
- const ue=em.filter(r=>!r.assignee&&r.status!='Completed');
+ const ue=em.filter(r=>!r.assignee&&!emDone(r));
  return `<div class="top"><div><h2>Allocation</h2><p>Workload by employee and department; allocate open emails and enquiries.</p></div></div>
  <div class="card tw">${tbl([['Employee'],['Department'],['Open emails',1],['Enquiries',1],['New',1],['Review',1],['Preparing',1],['Submitted',1],['Pending',1],['Overdue',1],['Completed',1]],rows)}</div>
  <div class="g2 mt"><div class="card"><h3>Open workload by employee</h3>${B(cnt([...en.filter(open).flatMap(r=>own('enq',r)),...em.filter(r=>r.assignee&&r.status!='Completed').map(r=>r.assignee)],n=>n))}</div><div class="card"><h3>Open workload by department</h3>${B(cnt([...en.filter(open).flatMap(r=>deptsOf('enq',r)),...em.filter(r=>r.status!='Completed').map(r=>r.dept)],n=>n))}</div></div>
@@ -1256,7 +1325,7 @@ function alloc(){const en=vis('enq'),em=vis('eml'),open=r=>!E.enq.done.includes(
 /* ---------- notifications ---------- */
 function autoRem(){const out=[],t=td(),s2=ad(2),sla=+db.settings.mail.sla||4;
  vis('eml').forEach(r=>{if(r.status=='Completed')return;if(slaLate(r))out.push({auto:'Not processed',k:'eml',ref:r.ref,text:`${r.ref} not processed within ${sla} h – ${r.fromName||r.fromEmail}: ${r.subject}`});if(r.followUp&&r.followUp<=t)out.push({auto:'Follow-up',k:'eml',ref:r.ref,text:`Email follow-up ${r.followUp<t?'overdue':'due today'}: ${r.ref} – ${r.subject}`})});
- if(priv()){const aw=vis('eml').filter(r=>!r.assignee&&r.status!='Completed');if(aw.length)out.unshift({auto:'Awaiting allocation',text:`${aw.length} email${aw.length>1?'s':''} awaiting allocation`,go:'alloc'})}
+ if(priv()){const aw=vis('eml').filter(r=>!r.assignee&&!emDone(r));if(aw.length)out.unshift({auto:'Awaiting allocation',text:`${aw.length} email${aw.length>1?'s':''} awaiting allocation`,go:'alloc'})}
  ['quo','ops','tasks','meet','enq'].forEach(k=>vis(k).forEach(r=>{if(E[k].done.includes(r.status))return;const d=r[E[k].dk];if(!d)return;if(d<t)out.push({auto:'Overdue',k,ref:r.ref,text:`Overdue: ${r.ref} – ${itemDet(k,r)} (${fmtD(d)})`});else if(d<=s2)out.push({auto:'Due soon',k,ref:r.ref,text:`Due soon: ${r.ref} – ${itemDet(k,r)} (${fmtD(d)})`})}));taskRem(out,t,s2);return out.slice(0,60)}
 function notesV(){const m=db.notes.filter(myNote).slice(0,150),a=autoRem();
  const ref2k=ref=>{const p=String(ref).split('-')[0];return Object.keys(E).find(k=>E[k].p==p)};
@@ -1334,7 +1403,7 @@ function clearSample(){let n=0;['enq','quo','meet','ops','tasks'].forEach(k=>{co
    ===================================================================== */
 const stamp=()=>new Date().toLocaleString('en-GB');
 const dOf=s=>s?(String(s).length>10?isoD(new Date(s)):String(s).slice(0,10)):'';
-const tkOpen=t=>t.status!='Completed';
+const tkOpen=t=>t.status!='Completed'&&t.status!='Cancelled';
 const isWf=t=>t.kind=='wf',isMg=t=>t.kind!='wf';
 const tOd=t=>tkOpen(t)&&!!t.deadline&&t.deadline<td();
 const tSoon=t=>tkOpen(t)&&!!t.deadline&&t.deadline>=td()&&t.deadline<=ad(2);
@@ -1351,7 +1420,7 @@ function canReview(t){if(!me||!t)return false;if(isAdm()||me.role=='gm')return t
  if(me.role=='tm'&&(TEAM().includes(t.assignee)||t.dept=='Projects'))return true;if(me.role=='pm'&&PTEAM().includes(t.assignee)&&t.assignee!=me.emp)return true;if(me.role=='am'&&!isWf(t)&&AMT().includes(t.assignee))return true;
  return !!me.emp&&(t.watchers||[]).includes(me.emp)&&t.assignee!=me.emp}
 const ACT={ack:'Acknowledged',reject:'Rejected / Reopened',start:'In Progress',wait:'Waiting for Information',hold:'On Hold',submit:'Pending Review',approve:'Completed',return:'Rejected / Reopened',reopen:'Rejected / Reopened'};
-const ACTL={draft:'saved as draft',assign:'assigned',reassign:'reassigned',ack:'acknowledged',reject:'rejected',start:'started (In Progress)',wait:'marked Waiting for Information',hold:'put On Hold',submit:'submitted for review',approve:'approved & completed',return:'returned for correction',reopen:'reopened',status:'status changed',comment:'commented',attach:'attached a document',progress:'updated progress',meta:'updated priority/deadline'};
+const ACTL={draft:'saved as draft',assign:'assigned',reassign:'reassigned',ack:'acknowledged',reject:'rejected',start:'started (In Progress)',wait:'marked Waiting for Information',hold:'put On Hold',submit:'submitted for review',approve:'approved & completed',return:'returned for correction',reopen:'reopened',cancel:'cancelled (email filed / returned)',status:'status changed',comment:'commented',attach:'attached a document',progress:'updated progress',meta:'updated priority/deadline'};
 function tev(t,a,x){t.ev=t.ev||[];t.ev.push({t:nowISO(),u:me.emp||me.name,un:me.u,a,s:t.status,...(x||{})})}
 function newTask(o,quiet){const asg=o.assignee;
  const t=mk('tasks',{kind:o.kind||'wf',title:o.title,desc:o.desc||'',assignee:asg,dept:o.dept||(empOf(asg)||{}).dept||'',priority:o.priority||'Medium',deadline:o.deadline||'',deliverable:o.deliverable||'',progress:0,remarks:'',verified:'No',rating:'',status:TS[0],ack:'Pending',review:'Not submitted',
@@ -1359,7 +1428,7 @@ function newTask(o,quiet){const asg=o.assignee;
  tev(t,'assign',{to:asg});t.hist.push(`${stamp()} assigned to ${asg} by ${me.name}${t.emlRef?' (from email '+t.emlRef+')':''}${t.enqRef&&!t.emlRef?' (from enquiry '+t.enqRef+')':''}`);
  if(!quiet)note(asg,`New ${isMg(t)?'additional management task':'task'} ${t.ref} from ${me.name}: ${t.title} – awaiting your acknowledgement`,t.ref);
  log(`Task ${t.ref} (${tKind(t)}) assigned to ${asg}${t.emlRef?' from email '+t.emlRef:''}: ${t.title}`);return t}
-function mirrorEml(t){if(!t.emlRef)return;const e=db.eml.find(x=>x.ref==t.emlRef);if(!e)return;
+function mirrorEml(t){if(!t.emlRef)return;const e=db.eml.find(x=>x.ref==t.emlRef);if(!e)return;if(t.status=='Cancelled'){if(e.taskRef==t.ref)e.taskStatus=t.status;return}
  const m=t.ack=='Rejected'&&t.status=='Rejected / Reopened'?'Under Review':({'Acknowledged':'Assigned','In Progress':'In Progress','Waiting for Information':'On Hold','On Hold':'On Hold','Pending Review':'In Progress','Completed':'Completed','Rejected / Reopened':'Assigned'}[t.status]||'Assigned');
  e.taskRef=t.ref;e.taskStatus=t.status;e.hist=e.hist||[];
  if(e.assignee!=t.assignee&&t.ack!='Rejected'){e.hist.push(`${stamp()} assigned ${e.assignee||'(none)'} → ${t.assignee} (task ${t.ref} reassigned by ${me.name})`);e.assignee=t.assignee;e.dept=t.dept||e.dept}
@@ -1508,7 +1577,7 @@ function empDash(n,viewer){const T=tasksOf(n),u=(userOf(n)||{}).u,e=empOf(n)||{}
  const sub=T.filter(x=>x.status=='Pending Review'),rev=db.tasks.filter(x=>x.status=='Pending Review'&&(isOwn?canReview(x)&&x.assignee!=n:canReviewAs(x,n)));
  const mg=T.filter(x=>isMg(x)&&tkOpen(x)),odT=T.filter(tOd),soon=T.filter(tSoon),rej=T.filter(x=>x.status=='Rejected / Reopened');
  const done=T.filter(x=>x.status=='Completed').sort((a,b)=>String(b.completedAt).localeCompare(String(a.completedAt))).slice(0,12);
- const emA=db.eml.filter(r=>r.assignee==n&&r.status!='Completed');
+ const emA=db.eml.filter(r=>r.assignee==n&&!emDone(r));
  const fuQ=db.quo.filter(q=>q.by==n&&!E.quo.done.includes(q.status)&&q.nextFU&&q.nextFU<=t0&&!qPrep(q.status)),fuE=db.eml.filter(r=>r.assignee==n&&r.followUp&&r.followUp<=t0&&r.status!='Completed');
  const P=perf(n,ad(-29),t0),mb=db.mbx.find(x=>x.u==u);
 
@@ -1665,7 +1734,7 @@ function empKpis(n,isOwn){const u=(userOf(n)||{}).u,e=empOf(n)||{},dep=e.dept||'
   {id:'wait',l:'Waiting info / on hold',c:'w',fn:tw(x=>['Waiting for Information','On Hold'].includes(x.status))},{id:'pend',l:'Pending (all outstanding)',c:'w',fn:tw(tkOpen)},{id:'sub',l:'Submitted for review',c:'w',fn:tw(x=>x.status=='Pending Review')},
   {id:'rev',l:`Tasks awaiting ${isOwn?'my':'their'} review`,c:'w',fn:mp('tasks',()=>db.tasks.filter(x=>x.status=='Pending Review'&&(isOwn?canReview(x)&&x.assignee!=n:canReviewAs(x,n))))},
   {id:'mgmt',l:'Additional tasks by management',c:'',fn:tw(isMg)},{id:'od',l:'Overdue',c:'r',fn:tw(tOd)},{id:'soon',l:'Due within 2 days',c:'w',fn:tw(tSoon)},{id:'done',l:'Completed tasks',c:'g',fn:tw(x=>x.status=='Completed')},{id:'rej',l:'Rejected / reopened',c:'r',fn:tw(x=>x.status=='Rejected / Reopened')},
-  {id:'ema',l:'Emails allocated (open)',c:'',fn:mp('eml',()=>db.eml.filter(r=>r.assignee==n&&r.status!='Completed'))},{id:'emr',l:'Emails received',c:'n',fn:mp('eml',()=>db.eml.filter(r=>(u&&r.box==u)||(n==BSE_NAME&&(r.box||'company')=='company')))},
+  {id:'ema',l:'Emails allocated (open)',c:'',fn:mp('eml',()=>db.eml.filter(r=>r.assignee==n&&!emDone(r)))},{id:'emr',l:'Emails received',c:'n',fn:mp('eml',()=>db.eml.filter(r=>(u&&r.box==u)||(n==BSE_NAME&&(r.box||'company')=='company')))},
   {id:'fu',l:'Follow-ups due',c:'w',fn:()=>[...db.quo.filter(q=>q.by==n&&!E.quo.done.includes(q.status)&&q.nextFU&&q.nextFU<=td()&&!qPrep(q.status)).map(r=>['quo',r]),...db.eml.filter(r=>r.assignee==n&&r.followUp&&r.followUp<=td()&&r.status!='Completed').map(r=>['eml',r])]}];
  if(inQuoTeam(n)||Q_().length)L.push(...[['q_prep','Quotations in Preparation','',q=>q.status==Q_DRAFT],['q_sub','Submitted for Approval','w',q=>qPend(q.status)],['q_ret','Returned for Correction','r',q=>q.status==Q_RET],['q_app','Approved and Ready for Submission','g',q=>q.status==Q_APP],['q_cs','Submitted','',q=>qCust(q.status)],['q_won','Won','g',q=>q.status=='Won'],['q_lost','Lost','r',q=>q.status=='Lost']].map(([id,l,c,f])=>({id,l,c,g:'q',fn:mp('quo',()=>Q_().filter(f))})));
  if(isAppr)L.push({id:'a_pend',l:'Pending Quotation Approvals',c:'r',g:'a',fn:mp('quo',()=>db.quo.filter(q=>qPend(q.status)&&q.approver==n))},{id:'a_ok',l:'Approved Quotations',c:'g',g:'a',fn:mp('quo',()=>db.quo.filter(q=>(q.reviews||[]).some(r=>r.a=='approve'&&r.by==n)))},{id:'a_ret',l:'Returned for Correction',c:'r',g:'a',fn:mp('quo',()=>db.quo.filter(q=>q.status==Q_RET&&q.returnedBy==n))},{id:'a_tot',l:'Total Quotations Reviewed',c:'n',g:'a',fn:mp('quo',()=>db.quo.filter(q=>(q.reviews||[]).some(r=>(r.a=='approve'||r.a=='return')&&r.by==n)))});
@@ -1769,10 +1838,10 @@ function myTasksV(){const n=me.emp,mine=db.tasks.filter(t=>t.assignee==n);
  <div class="tabs">${Object.entries(T).map(([k,[l,a]])=>`<a class="${mtTab==k?'on':''}" onclick="mtTab='${k}';draw()">${l} (${a.length})</a>`).join('')}</div><div class="card tw">${tRows(L,{quick:true})}</div><p class="muted sm">Red rows = overdue · Blue edge = awaiting acknowledgement</p>`}
 let mbF='';
 function mboxV(){const mb=myMbx(),tok=hasMbxTok(),L0=db.eml.filter(r=>r.box==me.u||(me.emp&&r.assignee==me.emp)||(r.allocByU==me.u)),L=L0.filter(r=>!mbF||(mbF=='own'?r.box==me.u:mbF=='asg'?r.assignee==me.emp:mbF=='alloc'?r.allocByU==me.u:r.status==mbF)).sort((a,b)=>String(b.received).localeCompare(String(a.received)));
- const K=[['','All',L0.length,'n'],['own','My mailbox',L0.filter(r=>r.box==me.u).length,''],[UNP,'Unprocessed',L0.filter(r=>r.status==UNP).length,'r'],['asg','Allocated to me',L0.filter(r=>r.assignee==me.emp).length,''],['alloc','Allocated by me',L0.filter(r=>r.allocByU==me.u).length,''],['Completed','Completed',L0.filter(r=>r.status=='Completed').length,'g']];
+ const K=[['','All',L0.length,'n'],['own','My mailbox',L0.filter(r=>r.box==me.u).length,''],[UNP,'Unprocessed',L0.filter(r=>r.status==UNP).length,'r'],['asg','Allocated to me',L0.filter(r=>r.assignee==me.emp).length,''],['alloc','Allocated by me',L0.filter(r=>r.allocByU==me.u).length,''],['Completed','Completed',L0.filter(r=>r.status=='Completed').length,'g'],[FILED,'Filed',L0.filter(r=>r.status==FILED).length,'']];
  return `<div class="top"><div><h2>My Mailbox</h2><p>Emails from your own official mailbox${mb.mailbox?' ('+esc(mb.mailbox)+')':''}, plus emails allocated to you. Open an email from your mailbox to categorise it, allocate it to a colleague or turn it into a task.</p></div><div class="row">${tok?`<button onclick="mboxSync(true)" ${mbSyncing?'disabled':''}>${mbSyncing?'Synchronising…':'Sync now'}</button>`:`<button onclick="go('msync')">Connect my mailbox</button>`}</div></div>
  <div class="kpis">${K.map(k=>`<div class="kpi c ${k[3]} ${mbF==k[0]?'sel':''}" onclick="mbF='${k[0]}';draw()"><b>${k[2]}</b><span>${k[1]}</span></div>`).join('')}</div>
- <div class="card tw">${tbl([['Received'],['Ref'],['Mailbox'],['Sender'],['Subject','','clip'],['Category'],['Assigned to'],['Status'],['Task'],['','','act']],L.map(r=>({cls:r.status==UNP?'un':'',c:[fmtDT(r.received),esc(r.ref),r.box==me.u?'Mine':esc(r.mailbox||'Company'),esc(r.fromName||r.fromEmail),`<b>${esc(r.subject)}</b>${r.demo?' <span class="b w">DEMO DATA</span>':''}`,esc(r.category),esc(r.assignee||''),bdg(r.status),esc(taskLine(r)),`<button class="s sm" onclick="emlOpen('${r.ref}')">Open</button>${r.box==me.u&&!r.taskRef?` <button class="sm" onclick="newTaskFromEml('${r.ref}')">Create task</button>`:''}`]})))}</div>`}
+ <div class="card tw">${tbl([['Received'],['Ref'],['Mailbox'],['Sender'],['Subject','','clip'],['Category'],['Assigned to'],['Status'],['Task'],['','','act']],L.map(r=>({cls:r.status==UNP?'un':'',c:[fmtDT(r.received),esc(r.ref),r.box==me.u?'Mine':esc(r.mailbox||'Company'),esc(r.fromName||r.fromEmail),`<b>${esc(r.subject)}</b>${r.demo?' <span class="b w">DEMO DATA</span>':''}`,esc(r.category),esc(r.assignee||''),bdg(r.status),esc(taskLine(r)),`<button class="s sm" onclick="emlOpen('${r.ref}')">Open</button>${r.box==me.u&&!r.taskRef&&r.status!=FILED?` <button class="sm" onclick="newTaskFromEml('${r.ref}')">Create task</button>`:''}${canFile(r)&&r.status!=FILED?` <button class="s sm" title="Move to folder" onclick="emlFileM('${r.ref}')">📁</button>`:''}`]})))}</div>`}
 function newTaskFromEml(ref){const r=db.eml.find(x=>x.ref==ref);modal('Create task from '+esc(ref),`<div class="form"><p class="sm"><b>${esc(r.subject)}</b><br><span class="muted">${esc(r.fromName)} &lt;${esc(r.fromEmail)}&gt;</span></p><label>Assign to</label><select id="te_a">${assignScope().map(n=>`<option value="${esc(n)}" ${n==me.emp?'selected':''}>${esc(n)}</option>`).join('')}</select><label>Due date</label><input type="date" id="te_d" value="${ad(2)}"><div class="row mt"><button onclick="newTaskFromEmlDo('${ref}')">Create task</button><button class="s" onclick="closeM()">Cancel</button></div><p class="muted sm">The original email reference and attachment list are kept on the task.</p></div>`,460)}
 function newTaskFromEmlDo(ref){const r=db.eml.find(x=>x.ref==ref),a=$('#te_a').value;r.followUp=r.followUp||$('#te_d').value;const o={...r};r.assignee=a;r.dept=(empOf(a)||{}).dept||r.dept;r.assignedAt=nowISO();r.allocBy=me.name;r.allocByU=me.u;if([UNP,'Under Review'].includes(r.status))r.status='Assigned';r.hist.push(`${stamp()} assigned ${o.assignee||'(none)'} → ${a} by ${me.name}`);const t=wfFromEmail(r,a);if(a==me.emp)setTS(t,'ack','');save();closeM();shell();toast(`Task ${t.ref} created`)}
 

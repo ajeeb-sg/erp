@@ -104,7 +104,7 @@ async function main() {
   r = await asif.sync([{ c: 'tasks', id: tref, set: { status: 'In Progress', priority: 'Low' }, app: { hist: ['started'] } }]);
   st = await fathima.state(); t = st.recs.find(x => x.id === tref).d; assert.equal(t.status, 'In Progress'); assert.equal(t.priority, 'High'); assert.deepEqual(t.hist, ['started']); ok('Asif’s status flows back to Fathima; locked fields (priority) stay');
   { // every staff member can assign work to every other staff member, both directions
-    const ajeeb = await new Client().ready('ajeeb', 'ServeGas@123', 'Ajeeb#2026');
+    const ajeeb = await new Client().ready('ajeeb', STAFF_PW, 'Ajeeb#2026');
     const pairs = [[asif, 'asif', 'Ajeeb Palliyali', ajeeb, 'mgmt'], [absar, 'absar', 'Asif Ahamed', asif, 'wf'], [ajeeb, 'ajeeb', 'Muhammed Absar', absar, 'mgmt'], [absar, 'absar', 'Fathima Mir', fathima, 'wf']];
     for (const [from, fu, to, toC, kind] of pairs) {
       const ref = await from.ref('tasks');
@@ -115,6 +115,18 @@ async function main() {
       st = await from.state(); assert.equal(st.recs.find(x => x.id === ref).d.status, 'In Progress', fu + ' sees status back');
     }
     ok('cross-team assignment works both ways (Asif → Ajeeb, Absar → Asif, Ajeeb → Absar, Absar → Fathima)');
+  }
+  { // email folders, returning a wrongly allocated email and passing it to the correct person
+    st = await fathima.state(); const fold = st.recs.find(x => x.c === 'doc' && x.id === 'mfold'); assert.ok(fold && fold.d.v.length >= 4, 'default email folders'); ok('default email folders exist (CV, company introductions, info only, spam)');
+    r = await fathima.sync([{ c: 'doc', id: 'mfold', set: { v: [...fold.d.v, 'Tenders'] } }]); assert.equal(r.applied, 1); r = await absar.sync([{ c: 'doc', id: 'mfold', set: { v: [] } }]); assert.equal(r.applied, 0); ok('Fathima can add a folder; staff cannot change folders');
+    const eref = await fathima.ref('eml'), tk = await fathima.ref('tasks');
+    r = await fathima.sync([{ c: 'eml', id: eref, set: { ref: eref, box: 'company', msgId: 'fold-test-1', subject: 'Site visit request', status: 'Assigned', assignee: 'Muhammed Absar', allocByU: 'fathima', taskRef: tk, hist: [] } }, { c: 'tasks', id: tk, set: { ref: tk, kind: 'wf', emlRef: eref, title: 'Site visit request', assignee: 'Muhammed Absar', status: 'Assigned – Awaiting Acknowledgement', hist: [] } }]); assert.equal(r.applied, 2, JSON.stringify(r));
+    const leogin = await new Client().ready('leogin', STAFF_PW, 'Leogin#2026');
+    r = await leogin.sync([{ c: 'tasks', id: tk, set: { assignee: 'Leogin Joshi' } }, { c: 'eml', id: eref, set: { assignee: 'Leogin Joshi' } }]); assert.equal(r.applied, 0); st = await fathima.state(); assert.equal(st.recs.find(x => x.id === tk).d.assignee, 'Muhammed Absar'); ok('someone else cannot take over the email task');
+    r = await absar.sync([{ c: 'eml', id: eref, set: { assignee: 'Leogin Joshi', dept: 'Projects' } }, { c: 'tasks', id: tk, set: { assignee: 'Leogin Joshi', dept: 'Projects', status: 'Assigned – Awaiting Acknowledgement', watchers: ['Muhammed Absar'] } }]); assert.equal(r.applied, 2, JSON.stringify(r));
+    st = await fathima.state(); assert.equal(st.recs.find(x => x.id === tk).d.assignee, 'Leogin Joshi'); assert.equal(st.recs.find(x => x.id === eref).d.assignee, 'Leogin Joshi'); assert.equal(st.recs.find(x => x.id === eref).d.dept, 'Projects'); ok('the assignee passes a wrongly allocated email and its task to the correct person; Fathima still sees it');
+    r = await leogin.sync([{ c: 'tasks', id: tk, set: { status: 'Cancelled' } }, { c: 'eml', id: eref, set: { assignee: '', status: 'Filed', folder: 'Info only (FYI)', filedByU: 'leogin' } }]); assert.equal(r.applied, 2, JSON.stringify(r));
+    st = await fathima.state(); const e = st.recs.find(x => x.id === eref).d; assert.equal(e.status, 'Filed'); assert.equal(e.folder, 'Info only (FYI)'); assert.equal(e.assignee, ''); assert.equal(st.recs.find(x => x.id === tk).d.status, 'Cancelled'); ok('the assignee files the email in a folder (not deleted) and its task is cancelled');
   }
   r = await asif.sync([{ c: 'tasks', id: tref, del: true }]); assert.equal(r.rejected.length, 1); ok('only GN Master can delete');
   r = await fathima.sync([{ c: 'tasks', id: tref, set: { bigNote: 'x'.repeat(2100 * 1024) } }]); assert.equal(r.applied, 0); assert.match(r.rejected[0].reason, /too large/); ok('oversized records are refused');

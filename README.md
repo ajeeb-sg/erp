@@ -6,7 +6,7 @@ Single-file browser ERP for Servegas Solutions: assignments ("Assigned to me" / 
 
 | Path | What it is |
 |---|---|
-| `index.html` | The whole app (latest version, previously `ServeGas_ERP_TEST(12).html`). |
+| `index.html` | The whole app (latest version, same as `ServeGas_ERP_TEST(15).html`). |
 | `_redirects` | Hosting rules (Netlify-style) that proxy `/zoho/<region>/*` to Zoho APIs so the browser avoids CORS errors. |
 | `docs/Zoho-Mail-Setup-Guide.md` | Steps to connect Zoho Mail (Malayalam). |
 | `docs/test-steps/` | Test steps used for versions 7, 8, 10 and 11 (Malayalam). |

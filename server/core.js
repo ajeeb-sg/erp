@@ -231,7 +231,8 @@ const BUS = ['eml', 'enq', 'quo', 'meet', 'ops', 'tasks'];
 const PFX = { eml: 'EML', enq: 'ENQ', quo: 'QUO', meet: 'MTG', ops: 'OPS', tasks: 'TSK' };
 const OWN = { eml: 'assignee', enq: 'assignee', quo: 'by', meet: 'pm', ops: 'assignee', tasks: 'assignee' };
 const COLLS = new Set([...BUS, 'notes', 'emps', 'daily', 'mbx', 'mailLog', 'zohoLog', 'doc']);
-const DOCS = new Set(['settings', 'mailState', 'zohoState', 'cats', 'depts']);
+const DOCS = new Set(['settings', 'mailState', 'zohoState', 'cats', 'depts', 'mfold']);
+const MFOLD = ['CV / Job applications (HR)', 'Company introductions / Vendors', 'Info only (FYI)', 'Spam / Not needed']; // email folders: mails that are not one person's work
 const INIT_PW = { admin: process.env.INIT_ADMIN_PASSWORD || 'Admin@123', staff: process.env.INIT_STAFF_PASSWORD || 'ServeGas@123' };
 const INIT_PW_PUBLIC = INIT_PW.admin === PUBLIC_PW[0] && INIT_PW.staff === PUBLIC_PW[1]; // the sign-in page may only show them then
 const REC_MAX = (+process.env.RECORD_MAX_KB || 2048) * 1024; // one record (attachments are separate files)
@@ -387,6 +388,7 @@ function migrateStaff() { // 2026-12: Aman Sayooj renamed Amal Raj (login amal);
 }
 function migrate() { // upgrade older databases: Asif's designation, quotation workflow settings and statuses
   migratePM(); migrateStaff();
+  if (!getRec('doc', 'mfold')) tx(() => putRec('doc', 'mfold', { v: MFOLD.slice() }, nextRev()));
   if (kv('mig:quo2', false)) return;
   tx(() => { const rev = nextRev(); const st = getRec('doc', 'settings');
     if (st) { delete st.v.quoApprovers; st.v = { ...QUO_DEFAULTS, ...st.v }; putRec('doc', 'settings', st, rev) }
@@ -453,10 +455,12 @@ function guard(U, c, id, old, op, X) {
   if (!canSee(U, c, old, X)) return 'not permitted';
   delete set.ref; delete set.createdBy; delete set.box;
   if (c === 'quo') { const w = quoGuard(U, old, set, X, op); if (w) return w }
-  if (c === 'eml' && (old.box || 'company') === 'company' && !priv) { delete set.category; delete set.dept; if ('assignee' in set && !(old.assignee === U.emp)) delete set.assignee }
+  if (c === 'eml' && (old.box || 'company') === 'company' && !priv) { delete set.category; const own = old.assignee === U.emp && !!U.emp; if ('assignee' in set && !own) delete set.assignee; if (!(own && set.assignee)) delete set.dept } // the assignee may pass a wrongly allocated email on (dept follows the new person) or return it
   if (c === 'tasks') {
     const mgr = isTaskMgr(U, old, X);
-    if (!mgr) { TASK_LOCK.forEach(k => delete set[k]); if (op.app) delete op.app.watchers; if (set.status === 'Completed' && old.status !== 'Completed') set.status = 'Pending Review'; if (set.review === 'Approved') delete set.review }
+    // the assignee of an email task may pass it on to the correct colleague (wrongly allocated email); the original allocator keeps monitoring
+    const pass = !mgr && !!U.emp && old.assignee === U.emp && old.kind === 'wf' && !!old.emlRef && typeof set.assignee === 'string' && set.assignee !== U.emp && X.emps.some(e => e.name === set.assignee && e.active !== false);
+    if (!mgr) { TASK_LOCK.forEach(k => { if (pass && (k === 'assignee' || k === 'dept')) return; delete set[k] }); if (op.app && !pass) delete op.app.watchers; if (set.status === 'Completed' && old.status !== 'Completed') set.status = 'Pending Review'; if (set.review === 'Approved') delete set.review }
     if ('deadline' in set && set.deadline !== old.deadline) { set.dueN = ''; set.odN = '' }
   }
   return null
