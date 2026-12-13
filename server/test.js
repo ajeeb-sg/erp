@@ -17,8 +17,8 @@ const SERVER = ['--disable-warning=ExperimentalWarning', path.join(__dirname, 's
 const TEMP = [DATA], PROCS = [];
 const tmpDir = p => { const d = fs.mkdtempSync(path.join(os.tmpdir(), p)); TEMP.push(d); return d };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-function startServer(port = PORT) { // in Azure mode every start gets an empty local disk, like a new Azure container
-  const s = spawn(process.execPath, SERVER, { env: { ...process.env, PORT: String(port), DATA_DIR: DATA, HOST: '127.0.0.1', LIVE_DB_DIR: LIVE ? tmpDir('sg-erp-live-') : '', PERSIST_SECONDS: '1', LEASE_SECONDS: '3', INIT_ADMIN_PASSWORD: '', INIT_STAFF_PASSWORD: STAFF_PW, WEBSITE_SITE_NAME: '', NODE_ENV: '', TRUST_PROXY: '', M365_TENANT_ID: '', M365_CLIENT_ID: '', M365_CLIENT_SECRET: '' }, stdio: ['ignore', 'ignore', 'inherit'] });
+function startServer(port = PORT, extra = {}) { // in Azure mode every start gets an empty local disk, like a new Azure container
+  const s = spawn(process.execPath, SERVER, { env: { ...process.env, PORT: String(port), DATA_DIR: DATA, HOST: '127.0.0.1', LIVE_DB_DIR: LIVE ? tmpDir('sg-erp-live-') : '', PERSIST_SECONDS: '1', LEASE_SECONDS: '3', INIT_ADMIN_PASSWORD: '', INIT_STAFF_PASSWORD: STAFF_PW, WEBSITE_SITE_NAME: '', NODE_ENV: '', TRUST_PROXY: '', M365_TENANT_ID: '', M365_CLIENT_ID: '', M365_CLIENT_SECRET: '', RESET_LOGINS: '', ...extra }, stdio: ['ignore', 'ignore', 'inherit'] });
   PROCS.push(s); return s;
 }
 const stop = s => new Promise(r => { if (s.exitCode !== null || s.signalCode !== null) return r(); s.once('exit', r); s.kill('SIGTERM') });
@@ -196,6 +196,23 @@ async function main() {
   } else {
     await stop(srv); srv = startServer(); await waitReady();
     r = await gn.req('/api/me'); assert.equal(r.s, 200); st = await gn.state(); assert.ok(st.recs.some(x => x.c === 'tasks' && x.id === tref)); ok('after a restart, data and sign-ins are still there');
+  }
+  { // locked out of the only GN Master account: RESET_LOGINS app setting, once
+    const port = +new URL(BASE).port, restart = async extra => { await stop(srv); srv = startServer(port, extra); await waitReady() };
+    const salah = await new Client().ready('salah', STAFF_PW, 'Salah#2026');
+    r = await gn.req('/api/users/salah', { method: 'PATCH', body: { active: false } }); assert.equal(r.s, 200);
+    await restart({ RESET_LOGINS: 'gn, Salah' });
+    r = await gn.req('/api/me'); assert.equal(r.s, 401); r = await salah.req('/api/me'); assert.equal(r.s, 401);
+    const gn2 = new Client(); r = await gn2.login('gn', 'Admin@123'); assert.equal(r.s, 200); assert.equal(r.j.me.mustChange, true);
+    r = await gn2.req('/api/password', { body: { pw: 'GnNew#2027' } }); assert.equal(r.s, 200);
+    const s2 = new Client(); r = await s2.login('salah', STAFF_PW); assert.equal(r.s, 200); assert.equal(r.j.me.mustChange, true);
+    r = await s2.req('/api/password', { body: { pw: 'SalahNew#2027' } }); assert.equal(r.s, 200);
+    await restart({ RESET_LOGINS: 'gn, Salah' }); // same setting again: nothing changes
+    r = await new Client().login('gn', 'GnNew#2027'); assert.equal(r.s, 200); r = await new Client().login('salah', 'SalahNew#2027'); assert.equal(r.s, 200);
+    await restart({}); await restart({ RESET_LOGINS: 'gn' }); // removed, then set again: works again
+    r = await new Client().login('gn', 'Admin@123'); assert.equal(r.s, 200); assert.equal(r.j.me.mustChange, true);
+    r = await new Client().login('salah', 'SalahNew#2027'); assert.equal(r.s, 200);
+    ok('RESET_LOGINS gives locked-out logins their first password once (enabled, signed out, new password required)');
   }
   console.log('\nAll server checks passed.');
 }

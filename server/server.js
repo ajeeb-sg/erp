@@ -398,8 +398,28 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => shutdown(0));
 process.on('uncaughtException', e => { console.error(new Date().toISOString(), 'Unexpected error – saving data and stopping (Azure restarts the server):', e); shutdown(1) });
 process.on('unhandledRejection', e => console.error(new Date().toISOString(), 'Unhandled promise rejection:', e));
 function fatal(e) { console.error('ServeGas ERP could not start:', (e && e.message) || e); C.releaseLease(); process.exit(1) }
+/* Locked out (e.g. the only GN Master forgot the password): app setting RESET_LOGINS=gn,salah and restart.
+   Each listed login gets its first password again (gn and other admins: INIT_ADMIN_PASSWORD, staff: INIT_STAFF_PASSWORD),
+   is enabled, signed out everywhere and must set a new password at sign-in. Done once per value: a restart with the
+   same setting changes nothing; remove the setting afterwards (that also allows the same reset again later). */
+function resetLogins() {
+  const v = String(process.env.RESET_LOGINS || '').trim(), done = C.tx(() => C.kv('resetLogins', ''));
+  if (!v) { if (done) C.tx(() => C.setkv('resetLogins', '')); return }
+  if (v === done) return console.log(`RESET_LOGINS (${v}) was already applied – remove this app setting now.`);
+  const names = [...new Set(v.toLowerCase().split(/[\s,;]+/).filter(Boolean))], ok = [], miss = [];
+  C.tx(() => {
+    for (const u of names) {
+      const T = C.getUser(u); if (!T) { miss.push(u); continue }
+      C.setPw(T, T.role === 'admin' ? C.INIT_PW.admin : C.INIT_PW.staff); T.mustChange = true; T.active = true; C.putUser(T);
+      SQ.delUser.run(u); C.audit(null, `Password reset for ${u} by the server setting RESET_LOGINS`); ok.push(u);
+    }
+    C.setkv('resetLogins', v);
+  });
+  if (ok.length) C.broadcast('users');
+  console.log(`RESET_LOGINS: reset ${ok.join(', ') || 'nobody'}${miss.length ? '; no such login: ' + miss.join(', ') : ''}. Remove this app setting now.`);
+}
 function openDatabase() {
-  C.open(); C.ensure(); prepareSessions();
+  C.open(); C.ensure(); prepareSessions(); resetLogins();
   ready = true; startJobs();
   console.log(`${C.nowISO()} Database ready (${C.LIVE_FILE !== C.DB_FILE ? 'working copy ' + C.LIVE_FILE + ', saved to ' + C.DB_FILE : C.DB_FILE})`);
 }

@@ -95,6 +95,7 @@ nodejs.org ൽ നിന്ന് Node.js 24 LTS install → repository download
 | `M365_TENANT_ID`, `M365_CLIENT_ID` | ServeGas tenant ID, mail app-ന്റെ client ID (താഴെ) | – |
 | `M365_CLIENT_SECRET` | Azure-ൽ വേണ്ട (managed identity). Azure ഇല്ലാതെ ഓടിക്കുമ്പോൾ മാത്രം | – |
 | `M365_MI_CLIENT_ID` | user-assigned managed identity ആണെങ്കിൽ അതിന്റെ client ID (system-assigned-ന് വേണ്ട) | – |
+| `RESET_LOGINS` | login പൂട്ടിപ്പോയാൽ മാത്രം: ഉദാ. `gn,salah` (താഴെ "Password മറന്നാൽ" നോക്കുക). പണി കഴിഞ്ഞാൽ ഉടനെ മാറ്റുക | – |
 | `SEED_DEMO=1` | ആദ്യ തുടക്കത്തിൽ DEMO emails ചേർക്കണോ | ഇല്ല |
 | `FILE_MAX_MB` | ഒരു attachment-ന്റെ പരമാവധി വലിപ്പം | 25 |
 | `MIN_FREE_MB` | disk-ൽ ഇത്രയും സ്ഥലം ബാക്കി ഇല്ലെങ്കിൽ പുതിയ attachment സ്വീകരിക്കില്ല | 300 |
@@ -111,6 +112,16 @@ nodejs.org ൽ നിന്ന് Node.js 24 LTS install → repository download
 - ഒരു username-ന് 8 തവണ തെറ്റായ password → 15 മിനിറ്റ് block. ഒരേ IP-യിൽ നിന്ന് പല username-കളിലായി 30 തവണ തെറ്റിയാൽ ആ IP 15 മിനിറ്റ് block.
 - ആദ്യ password-കൾ GitHub-ലും docs-ലും ഉള്ളതുകൊണ്ട്: സെർവർ തുടങ്ങിയ ഉടനെ `gn` ആയി sign in ചെയ്ത് password മാറ്റുക, staff-നോടും അന്നുതന്നെ sign in ചെയ്യാൻ പറയുക. ഉപയോഗിക്കാത്ത account-കൾ Settings & Masters → Users ൽ disable ചെയ്യുക. Azure-ൽ `INIT_ADMIN_PASSWORD`, `INIT_STAFF_PASSWORD` എന്നിവ നിർബന്ധമാണ് (ഇല്ലെങ്കിൽ സെർവർ തുടങ്ങില്ല), അതിനാൽ GitHub-ലെ പഴയ password-കൾ അവിടെ പ്രവർത്തിക്കില്ല.
 - "Download full backup" ഫയലിൽ password hash-കൾ ഉണ്ട് – സുരക്ഷിതമായി സൂക്ഷിക്കുക.
+
+### Password മറന്നാൽ / login പൂട്ടിപ്പോയാൽ
+
+- **Staff** (ഉദാ. `salah`): `gn` → Settings & Masters → Users → **Reset password**. അവരുടെ password `INIT_STAFF_PASSWORD` ആകും.
+- **`gn` തന്നെ** (ഒരേയൊരു GN Master) പൂട്ടിപ്പോയാൽ:
+  1. Azure Portal → Web App → **Settings → Environment variables** → **+ Add**: Name `RESET_LOGINS`, Value `gn` (കൂടെ staff ഉണ്ടെങ്കിൽ `gn,salah`) → **Apply** → **Confirm**. ആപ്പ് സ്വയം restart ആകും.
+  2. 1–2 മിനിറ്റ് കഴിഞ്ഞ് sign in: `gn` + `INIT_ADMIN_PASSWORD`, staff + `INIT_STAFF_PASSWORD` (ഇവ അതേ Environment variables പേജിൽ കാണാം). ഉടനെ പുതിയ password സെറ്റ് ചെയ്യാൻ ചോദിക്കും.
+  3. **`RESET_LOGINS` ഡിലീറ്റ് ചെയ്യുക** → Apply. (അത് ഇരുന്നാലും വീണ്ടും reset ആകില്ല, ഒരു തവണ മാത്രം; പക്ഷേ "Reset all data" / Restore ചെയ്താൽ വീണ്ടും reset ആകാം.)
+- ഇത് ആ account-കൾ enable ചെയ്യുകയും എല്ലായിടത്തും sign out ചെയ്യുകയും ചെയ്യും. ഡാറ്റ ഒന്നും പോകില്ല. Audit log-ൽ രേഖപ്പെടുത്തും.
+- 8 തവണ തെറ്റിച്ചതുകൊണ്ടുള്ള 15 മിനിറ്റ് block-ഉം restart-ൽ മാറും.
 
 ## Microsoft 365 mailbox (app registration)
 
