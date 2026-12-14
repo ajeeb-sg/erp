@@ -219,6 +219,19 @@ async function main() {
     await stop(srv); srv = startServer(); await waitReady();
     r = await gn.req('/api/me'); assert.equal(r.s, 200); st = await gn.state(); assert.ok(st.recs.some(x => x.c === 'tasks' && x.id === tref)); ok('after a restart, data and sign-ins are still there');
   }
+  { // GN Master resets a forgotten staff password with a temporary password they type
+    const j = await new Client().ready('jithu', STAFF_PW, 'Jithu#2026');
+    r = await gn.req('/api/users/jithu/reset', { body: { pw: 'short' } }); assert.equal(r.s, 400);
+    r = await gn.req('/api/users/jithu/reset', { body: { pw: 'Temp#Jithu27' } }); assert.equal(r.s, 200);
+    r = await j.req('/api/me'); assert.equal(r.s, 401);
+    const j2 = new Client(); r = await j2.login('jithu', 'Jithu#2026'); assert.equal(r.s, 401);
+    r = await j2.login('jithu', 'Temp#Jithu27'); assert.equal(r.s, 200); assert.equal(r.j.me.mustChange, true);
+    r = await j2.req('/api/password', { body: { pw: 'JithuNew#27' } }); assert.equal(r.s, 200);
+    r = await new Client().login('jithu', 'JithuNew#27'); assert.equal(r.s, 200);
+    r = await gn.req('/api/users/jithu/reset', { body: {} }); assert.equal(r.s, 200);
+    r = await new Client().login('jithu', STAFF_PW); assert.equal(r.s, 200);
+    ok('GN Master resets a staff password to a temporary one they choose; the person signs in with it and sets their own');
+  }
   console.log('\nAll server checks passed.');
 }
 main().then(async () => { await stop(srv); for (const d of TEMP) fs.rmSync(d, { recursive: true, force: true }) }, e => { console.error(e); for (const s of PROCS) try { s.kill() } catch (x) { } process.exit(1) });

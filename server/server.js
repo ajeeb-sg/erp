@@ -275,19 +275,21 @@ async function api(req, res, M, p, q) {
     if (p === '/api/admin/backups') return send(res, 200, { files: C.listBackups() });
     if (M !== 'POST' && M !== 'PATCH') return send(res, 405, { error: 'Method not allowed' });
     const b = await readJSON(req, p === '/api/admin/restore' ? 100 * 1048576 : 1048576);
+    // the GN Master types the temporary password (and tells the person); without one, INIT_STAFF_PASSWORD as before
+    const tempPw = () => { if (b.pw === undefined || b.pw === '') return C.INIT_PW.staff; const a = String(b.pw); if (a.length < 8 || !/\d/.test(a)) throw Object.assign(new Error('Temporary password must be at least 8 characters and include a number'), { code: 400 }); if (C.PROD && ['Admin@123', 'ServeGas@123'].includes(a)) throw Object.assign(new Error('This password is published in GitHub – choose another'), { code: 400 }); return a };
     if (p === '/api/users' && M === 'POST') {
       const u = String(b.u || '').trim().toLowerCase(), role = C.ROLES.includes(b.role) ? b.role : 'emp';
       if (!/^[a-z0-9._-]{3,30}$/.test(u)) return send(res, 400, { error: 'Username: 3–30 letters, numbers, dot, dash' });
       if (C.getUser(u)) return send(res, 400, { error: 'Username already exists' });
       if (b.emp && C.allUsers().some(x => x.emp === b.emp)) return send(res, 400, { error: 'This employee already has a login' });
       if (role !== 'admin' && !b.emp) return send(res, 400, { error: 'Link the user to an employee' });
-      C.tx(() => { C.putUser(C.mkUser(u, b.emp || u, role, b.emp || '', C.INIT_PW.staff)); C.audit(U, `User created: ${u} (${role})`) });
+      const pw = tempPw(); C.tx(() => { C.putUser(C.mkUser(u, b.emp || u, role, b.emp || '', pw)); C.audit(U, `User created: ${u} (${role})`) });
       C.broadcast('users'); return send(res, 200, { ok: true });
     }
     const m = p.match(/^\/api\/users\/([a-z0-9._-]+)(\/reset)?$/);
     if (m) {
       const T = C.getUser(m[1]); if (!T) return send(res, 404, { error: 'No such user' });
-      if (m[2]) { C.tx(() => { C.setPw(T, C.INIT_PW.staff); T.mustChange = true; C.putUser(T); C.audit(U, 'Password reset for ' + T.u) }); if (T.u !== U.u) { SQ.delUser.run(T.u); dropStreams(T.u) } C.broadcast('users'); return send(res, 200, { ok: true }) }
+      if (m[2]) { const pw = tempPw(); C.tx(() => { C.setPw(T, pw); T.active = true; T.mustChange = true; C.putUser(T); C.audit(U, 'Password reset for ' + T.u) }); if (T.u !== U.u) { SQ.delUser.run(T.u); dropStreams(T.u) } C.broadcast('users'); return send(res, 200, { ok: true }) }
       const admins = C.allUsers().filter(x => x.role === 'admin' && x.active !== false);
       if (T.role === 'admin' && admins.length < 2 && ((b.role && b.role !== 'admin') || b.active === false)) return send(res, 400, { error: 'At least one active GN Master account is required' });
       if (T.u === U.u && b.active === false) return send(res, 400, { error: 'You cannot disable your own account' });
