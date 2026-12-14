@@ -164,6 +164,28 @@ async function main() {
   st = await gn.state(); assert.ok(st.recs.some(x => x.c === 'tasks' && x.id === tref)); ok('restore brings it back');
   r = await fathima.req('/api/me'); assert.equal(r.s, 401); r = await fathima.login('fathima', 'Fathima#2026'); assert.equal(r.s, 200); ok('others sign in again after restore');
 
+  { // password reset from outside the app (scripts/reset-password.ps1 drops a request file in DATA_DIR)
+    const reset = async req => {
+      const id = crypto.randomBytes(8).toString('hex'), done = path.join(DATA, 'reset-password.done.json');
+      fs.writeFileSync(path.join(DATA, 'reset-password.json'), JSON.stringify({ ...req, id }));
+      for (let i = 0; i < 100; i++) { await sleep(100); try { const d = JSON.parse(fs.readFileSync(done, 'utf8')); if (d.id === id) { assert.ok(!fs.existsSync(path.join(DATA, 'reset-password.json'))); return d } } catch (e) { } }
+      throw new Error('the server did not answer the password reset request');
+    };
+    for (let i = 0; i < 8; i++) await new Client().login('leogin', 'bad' + i);
+    r = await new Client().login('leogin', 'Leogin#2026'); assert.equal(r.s, 429);
+    const tmp = 'Tmp-TEST-PASS-WORD', salt = crypto.randomBytes(16).toString('hex');
+    let d = await reset({ u: 'leogin', alg: 'scrypt', salt, hash: crypto.scryptSync(tmp, salt, 64).toString('hex') }); assert.equal(d.ok, true); assert.equal(d.password, 'temporary');
+    r = await new Client().login('leogin', 'Leogin#2026'); assert.equal(r.s, 401);
+    r = await new Client().login('leogin', tmp); assert.equal(r.s, 200); assert.equal(r.j.me.mustChange, true); ok('server command: a temporary password (sent only as a hash) replaces the old one, must be changed, and lifts the sign-in block');
+    d = await reset({ u: 'gn' }); assert.equal(d.ok, true); assert.equal(d.password, 'INIT_ADMIN_PASSWORD');
+    r = await gn.req('/api/me'); assert.equal(r.s, 401);
+    r = await gn.login('gn', 'Admin@123'); assert.equal(r.s, 200); assert.equal(r.j.me.mustChange, true);
+    r = await gn.req('/api/password', { body: { pw: 'GnStrong#2026' } }); assert.equal(r.s, 200); ok('server command without a hash: GN Master gets the first-time password and is signed out everywhere');
+    d = await reset({ u: 'nobody-here' }); assert.equal(d.ok, false); assert.deepEqual(d.admins, ['gn']);
+    d = await reset({ u: 'fathima', alg: 'scrypt', salt, hash: 'not-a-hash' }); assert.equal(d.ok, false);
+    r = await fathima.req('/api/me'); assert.equal(r.s, 200); ok('server command: an unknown user or a bad hash changes nothing and names the GN Master accounts');
+  }
+
   for (let i = 0; i < 8; i++) await new Client().login('salah', 'bad' + i);
   r = await new Client().login('salah', STAFF_PW); assert.equal(r.s, 429); ok('repeated wrong passwords are blocked for 15 minutes');
   let blockedAt = 0;

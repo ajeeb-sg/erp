@@ -112,6 +112,16 @@ nodejs.org ൽ നിന്ന് Node.js 24 LTS install → repository download
 - ആദ്യ password-കൾ GitHub-ലും docs-ലും ഉള്ളതുകൊണ്ട്: സെർവർ തുടങ്ങിയ ഉടനെ `gn` ആയി sign in ചെയ്ത് password മാറ്റുക, staff-നോടും അന്നുതന്നെ sign in ചെയ്യാൻ പറയുക. ഉപയോഗിക്കാത്ത account-കൾ Settings & Masters → Users ൽ disable ചെയ്യുക. Azure-ൽ `INIT_ADMIN_PASSWORD`, `INIT_STAFF_PASSWORD` എന്നിവ നിർബന്ധമാണ് (ഇല്ലെങ്കിൽ സെർവർ തുടങ്ങില്ല), അതിനാൽ GitHub-ലെ പഴയ password-കൾ അവിടെ പ്രവർത്തിക്കില്ല.
 - "Download full backup" ഫയലിൽ password hash-കൾ ഉണ്ട് – സുരക്ഷിതമായി സൂക്ഷിക്കുക.
 
+### Password മറന്നാൽ (reset)
+
+- **ഒരു staff:** `gn` → Settings & Masters → Users & access → **Reset password**. Password `INIT_STAFF_PASSWORD` ആകും (Azure-ൽ: Web App → Environment variables; ServeGas@123 അല്ല). ആ വ്യക്തി sign in ചെയ്ത് ഉടനെ പുതിയ password സെറ്റ് ചെയ്യണം.
+- **`gn` (അല്ലെങ്കിൽ ആരെങ്കിലും) – ERP-ൽ കയറാതെ:** web app മാറ്റാൻ അനുവാദമുള്ള ആൾ (Azure CLI-ൽ `az login`, Node.js വേണം) repository ഫോൾഡറിൽ:
+  ```powershell
+  pwsh -File scripts/reset-password.ps1 gn
+  ```
+  Script ഒരു താൽക്കാലിക password ഉണ്ടാക്കി ഒരിക്കൽ മാത്രം കാണിക്കും; സെർവറിലേക്ക് അതിന്റെ hash മാത്രം പോകും. Sign in ചെയ്യുമ്പോൾ പുതിയ password സെറ്റ് ചെയ്യണം. ആ account-ന്റെ എല്ലാ session-ഉം അവസാനിക്കും, 15 മിനിറ്റ് block നീങ്ങും, audit log-ൽ രേഖപ്പെടുത്തും.
+- Script ഇല്ലാതെ: Azure portal → Web App → **SSH** (അല്ലെങ്കിൽ Advanced Tools → Bash) → `echo '{"u":"gn"}' > /home/data/reset-password.json`. കുറച്ച് സെക്കൻഡിനുള്ളിൽ password ആദ്യ password ആകും (`gn`-ന് `INIT_ADMIN_PASSWORD`, staff-ന് `INIT_STAFF_PASSWORD`); മറുപടി `/home/data/reset-password.done.json`-ൽ.
+
 ## Microsoft 365 mailbox (app registration)
 
 **എന്തുകൊണ്ട് സെർവർ വായിക്കുന്നു:** മുമ്പ് Fathima ബ്രൗസറിൽ Microsoft-ൽ sign in ചെയ്യണമായിരുന്നു, ആ tab തുറന്നിരിക്കുമ്പോൾ മാത്രം email വരുമായിരുന്നു. ഇപ്പോൾ ERP സെർവർ തന്നെ 10 മിനിറ്റിൽ ഒരിക്കൽ വായിക്കും – ആരും sign in ചെയ്തില്ലെങ്കിലും. വായിക്കാൻ മാത്രം (Mail.Read) – email അയക്കുകയോ മായ്ക്കുകയോ ഇല്ല.
