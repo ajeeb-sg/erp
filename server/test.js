@@ -67,6 +67,38 @@ async function managedIdentitySignIn() {
   ok('mail sign-in without a secret: managed identity token → federated client assertion → Graph token');
 }
 
+/* "Forgot password" with Microsoft 365 connected: a server whose Graph calls are faked (preloaded fetch stub) */
+async function forgotWithMail() {
+  const dir = tmpDir('sg-erp-forgot-'), outbox = path.join(dir, 'outbox.json'), stub = path.join(dir, 'fake-graph.js');
+  fs.writeFileSync(stub, `const fs = require('fs'), real = global.fetch;
+global.fetch = async (url, opt = {}) => { url = String(url);
+  if (url.startsWith('https://login.microsoftonline.com/')) return new Response(JSON.stringify({ access_token: 't', expires_in: 3600 }), { status: 200 });
+  if (url.startsWith('https://graph.microsoft.com/')) { const o = fs.existsSync(${JSON.stringify(outbox)}) ? JSON.parse(fs.readFileSync(${JSON.stringify(outbox)})) : []; o.push({ url, body: JSON.parse(opt.body || '{}') }); fs.writeFileSync(${JSON.stringify(outbox)}, JSON.stringify(o)); return new Response(null, { status: 202 }) }
+  return real(url, opt) };`);
+  const port = PORT + 5, base = `http://127.0.0.1:${port}`;
+  const s = spawn(process.execPath, ['--require', stub, ...SERVER], { env: { ...process.env, PORT: String(port), DATA_DIR: path.join(dir, 'data'), HOST: '127.0.0.1', LIVE_DB_DIR: '', INIT_ADMIN_PASSWORD: '', INIT_STAFF_PASSWORD: STAFF_PW, WEBSITE_SITE_NAME: '', NODE_ENV: '', RESET_LOGINS: '', M365_TENANT_ID: 'tenant', M365_CLIENT_ID: 'app', M365_CLIENT_SECRET: 'secret', COMPANY_MAILBOX: '', RESET_MAIL_TO: '' }, stdio: ['ignore', 'ignore', 'inherit'] });
+  PROCS.push(s);
+  try {
+    await waitReady(base);
+    const sal = new Client(); let r = await sal.req('/api/login', { body: { u: 'salah', p: STAFF_PW }, base }); assert.equal(r.s, 200);
+    r = await sal.req('/api/password', { body: { pw: 'Salah#Mine1' }, base }); assert.equal(r.s, 200);
+    r = await new Client().req('/api/forgot', { body: { who: 'Muhammad Salah' }, base }); assert.equal(r.s, 200);
+    const sent = JSON.parse(fs.readFileSync(outbox, 'utf8')); assert.equal(sent.length, 1);
+    assert.ok(sent[0].url.includes('/users/contact%40servegas.qa/sendMail')); const m = sent[0].body.message;
+    assert.equal(m.toRecipients[0].emailAddress.address, 'contact@servegas.qa'); assert.ok(/Username: salah/.test(m.body.content));
+    const temp = /Temporary password: (\S+)/.exec(m.body.content)[1];
+    r = await new Client().req('/api/login', { body: { u: 'salah', p: 'Salah#Mine1' }, base }); assert.equal(r.s, 200); // old one still works…
+    r = await new Client().req('/api/login', { body: { u: 'salah', p: temp }, base }); assert.equal(r.s, 401); // …and using it cancels the emailed one
+    r = await new Client().req('/api/forgot', { body: { who: 'salah' }, base }); assert.equal(r.s, 200);
+    const temp2 = /Temporary password: (\S+)/.exec(JSON.parse(fs.readFileSync(outbox, 'utf8'))[1].body.message.body.content)[1];
+    const c = new Client(); r = await c.req('/api/login', { body: { u: 'salah', p: temp2 }, base }); assert.equal(r.s, 200); assert.equal(r.j.me.mustChange, true);
+    r = await c.req('/api/password', { body: { pw: 'Salah#New22' }, base }); assert.equal(r.s, 200);
+    r = await new Client().req('/api/login', { body: { u: 'salah', p: 'Salah#New22' }, base }); assert.equal(r.s, 200);
+    r = await new Client().req('/api/login', { body: { u: 'salah', p: temp2 }, base }); assert.equal(r.s, 401);
+    ok('"Forgot password": username + temporary password emailed to contact@servegas.qa; it signs in once with a forced change; the old password works until then');
+  } finally { await stop(s) }
+}
+
 async function main() {
   console.log(LIVE ? 'Mode: Azure-style (live copy on local disk)' : 'Mode: normal');
   const bad = spawn(process.execPath, SERVER, { env: { ...process.env, PORT: String(PORT + 2), DATA_DIR: tmpDir('sg-erp-bad-'), WEBSITE_SITE_NAME: 'erp-test', INIT_ADMIN_PASSWORD: '', INIT_STAFF_PASSWORD: 'ServeGas@123' }, stdio: ['ignore', 'ignore', 'pipe'] });
@@ -232,6 +264,17 @@ async function main() {
     r = await new Client().login('jithu', STAFF_PW); assert.equal(r.s, 200);
     ok('GN Master resets a staff password to a temporary one they choose; the person signs in with it and sets their own');
   }
+  { // "Forgot password" without Microsoft 365 connected: nothing changes, the GN Master is told
+    const anon = new Client();
+    r = await anon.req('/api/forgot', { body: { who: 'nobody-here' } }); assert.equal(r.s, 200);
+    r = await anon.req('/api/forgot', { body: { who: 'Jithu Bhaskar' } }); assert.equal(r.s, 200); assert.equal(r.j.to, 'contact@servegas.qa');
+    st = await gn.state(); assert.ok(st.recs.some(x => x.c === 'notes' && /jithu\) used "Forgot password"/.test(x.d.text)));
+    r = await new Client().login('jithu', STAFF_PW); assert.equal(r.s, 200);
+    for (let i = 0; i < 3; i++) await anon.req('/api/forgot', { body: { who: 'x' + i } });
+    r = await anon.req('/api/forgot', { body: { who: 'jithu' } }); assert.equal(r.s, 429);
+    ok('"Forgot password" without mail: same answer for unknown names, GN Master notified, password unchanged, repeated requests blocked');
+  }
+  await forgotWithMail();
   console.log('\nAll server checks passed.');
 }
 main().then(async () => { await stop(srv); for (const d of TEMP) fs.rmSync(d, { recursive: true, force: true }) }, e => { console.error(e); for (const s of PROCS) try { s.kill() } catch (x) { } process.exit(1) });

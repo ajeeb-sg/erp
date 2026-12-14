@@ -193,4 +193,20 @@ async function tick() {
 }
 function start() { if (!enabled()) return; setTimeout(() => tick().catch(e => console.error('mail', e)), 15000); setInterval(() => tick().catch(e => console.error('mail', e)), 60000) }
 
-module.exports = { capFrom, enabled, mode, token, syncCompany, syncPersonal, start, personalAddr };
+/* The one thing the ERP sends: "Forgot password" mails, from and to the company mailbox only.
+   Needs Exchange "Application Mail.Send" for the app, scoped to that one mailbox (docs/Server-Setup.md). */
+async function sendMail(from, to, subject, text) {
+  for (let i = 0; i < 2; i++) {
+    const res = await fetch('https://graph.microsoft.com/v1.0/users/' + encodeURIComponent(from) + '/sendMail', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: { subject, body: { contentType: 'Text', content: text }, toRecipients: [{ emailAddress: { address: to } }] }, saveToSentItems: false }),
+      signal: AbortSignal.timeout(30000),
+    });
+    if (res.status === 401 && i === 0) { tok = { a: '', exp: 0 }; continue }
+    if (res.ok) return;
+    const j = await res.json().catch(() => ({}));
+    throw new Error((j.error && j.error.message) || ('Graph sendMail failed (' + res.status + ')'));
+  }
+}
+
+module.exports = { sendMail, capFrom, enabled, mode, token, syncCompany, syncPersonal, start, personalAddr };
