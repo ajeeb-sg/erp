@@ -91,6 +91,14 @@ const clearCookie = (req, res) => res.setHeader('Set-Cookie', `sg_sid=; Path=/; 
 const fails = new Map(), FAIL_WIN = 15 * 60e3, FAIL_USER = 8, FAIL_IP = 30;
 function blocked(k, max) { const f = fails.get(k); if (!f) return false; if (Date.now() - f.t > FAIL_WIN) { fails.delete(k); return false } return f.n >= max }
 function failed(k) { const f = fails.get(k); if (!f || Date.now() - f.t > FAIL_WIN) { if (fails.size > 50000) fails.clear(); fails.set(k, { n: 1, t: Date.now() }) } else f.n++ }
+const FORGOT_IP = 5, FORGOT_USER = 3; // per 15 minutes
+const RESET_FROM = process.env.COMPANY_MAILBOX || C.MAILBOX, RESET_TO = process.env.RESET_MAIL_TO || RESET_FROM;
+function tempPassword() { const L = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ', D = '23456789', pick = (a, n) => Array.from({ length: n }, () => a[crypto.randomInt(a.length)]).join(''); return pick(L, 5) + '-' + pick(D, 4) }
+function findLogin(who) { // username, employee name or the employee's email address (Employee master)
+  const us = C.allUsers().filter(x => x.active !== false), byU = us.find(x => x.u === who); if (byU) return byU;
+  const e = C.Q.recColl.all('emps').map(r => JSON.parse(r.data)).filter(e => String(e.name || '').trim().toLowerCase() === who || String(e.email || '').trim().toLowerCase() === who);
+  const hits = us.filter(x => x.emp && e.some(y => y.name === x.emp)); return hits.length === 1 ? hits[0] : null;
+}
 setInterval(() => { const n = Date.now(); for (const [k, f] of fails) if (n - f.t > FAIL_WIN) fails.delete(k) }, 600e3);
 
 /* ---------------- helpers ---------------- */
@@ -199,12 +207,42 @@ async function api(req, res, M, p, q) {
   if (p === '/api/login' && M === 'POST') {
     const b = await readJSON(req, 65536), un = String(b.u || '').trim().toLowerCase().slice(0, 60), ip = ipOf(req), k = ip + '|' + un, kIp = ip + '|*';
     if (blocked(k, FAIL_USER) || blocked(kIp, FAIL_IP)) return send(res, 429, { error: 'Too many failed attempts. Wait 15 minutes and try again.' });
-    const U0 = C.getUser(un), U = U0 && U0.active !== false ? U0 : null;
-    if (!(await C.checkPwAsync(U, b.p || ''))) { failed(k); failed(kIp); C.tx(() => C.audit(null, 'Failed sign-in attempt for "' + un.slice(0, 40) + '" from ' + ip)); return send(res, 401, { error: 'Incorrect username or password, or the account is disabled.' }) }
+    const U0 = C.getUser(un); let U = U0 && U0.active !== false ? U0 : null;
+    const viaReset = !!(U && U.reset && U.reset.exp > Date.now()) && !(await C.checkPwAsync(U, b.p || '')) && await C.checkPwAsync(U.reset, b.p || '');
+    if (!viaReset && !(await C.checkPwAsync(U, b.p || ''))) { failed(k); failed(kIp); C.tx(() => C.audit(null, 'Failed sign-in attempt for "' + un.slice(0, 40) + '" from ' + ip)); return send(res, 401, { error: 'Incorrect username or password, or the account is disabled.' }) }
     fails.delete(k);
+    if (viaReset) { C.tx(() => { const X = C.getUser(U.u); const { alg, salt, hash } = X.reset; Object.assign(X, { alg, salt, hash, mustChange: true }); delete X.reset; C.putUser(X); C.audit(X, 'Signed in with the emailed temporary password (forgot password)') }); U = C.getUser(un) }
+    else if (U.reset) C.tx(() => { const X = C.getUser(U.u); delete X.reset; C.putUser(X) }); // remembered the old password: the emailed one stops working
     if (U.alg !== 'scrypt') { const h = await C.hashPwAsync(b.p); C.tx(() => { const X = C.getUser(U.u); if (X) { Object.assign(X, h); C.putUser(X) } }) } // upgrade old hash format
     newSession(req, res, U.u); C.tx(() => C.audit(U, 'Signed in')); C.broadcast();
     return send(res, 200, { me: C.pubUser(U) });
+  }
+  if (p === '/api/forgot' && M === 'POST') { // "Forgot password or username?" on the sign-in page
+    const b = await readJSON(req, 4096), who = String(b.who || '').trim().toLowerCase().slice(0, 120), ip = ipOf(req), kIp = 'forgot|' + ip;
+    if (!who) return send(res, 400, { error: 'Type your username, full name or email address' });
+    if (blocked(kIp, FORGOT_IP)) return send(res, 429, { error: 'Too many requests. Wait 15 minutes and try again.' });
+    failed(kIp);
+    const done = { ok: true, to: RESET_TO }, T = findLogin(who); // same answer whether or not the account exists
+    if (!T) { C.tx(() => C.audit(null, `Forgot-password request for "${who.slice(0, 40)}" from ${ip}: no active login matches`)); return send(res, 200, done) }
+    if (blocked('forgot|u|' + T.u, FORGOT_USER)) return send(res, 200, done);
+    failed('forgot|u|' + T.u);
+    const temp = tempPassword(), h = await C.hashPwAsync(temp), name = T.emp || T.name || T.u;
+    try {
+      if (!mail.enabled()) throw new Error('Microsoft 365 is not connected on this server');
+      await mail.sendMail(RESET_FROM, RESET_TO, `ERP password reset – ${name} (${T.u})`, [
+        `${name} asked for a new ERP password on the sign-in page.`, '',
+        `Username: ${T.u}`, `Temporary password: ${temp}`, '',
+        'Give these to the person only after you have checked that it is really them (in person or by phone).',
+        'The temporary password works for 24 hours. At sign-in they must set their own new password.',
+        'If they did not ask for this, ignore this email: their current password keeps working.', '',
+        `Requested ${new Date().toLocaleString('en-GB', { timeZone: 'Asia/Qatar' })} (Qatar time) from ${ip}.`].join('\n'));
+      C.tx(() => { const X = C.getUser(T.u); X.reset = { ...h, exp: Date.now() + 24 * 3600e3 }; C.putUser(X); C.audit(null, `Forgot password: temporary password for ${T.u} emailed to ${RESET_TO} (request from ${ip})`) });
+    } catch (e) {
+      console.error(C.nowISO(), 'forgot-password email', e.message);
+      C.tx(() => { C.serverNote(C.nextRev(), 'admin', `${name} (login ${T.u}) used "Forgot password", but the email to ${RESET_TO} could not be sent (${e.message}). Check it is really them, then reset the password in Settings & Masters → Users.`); C.audit(null, `Forgot password for ${T.u}: email not sent (${e.message}); GN Master notified`) });
+      C.broadcast();
+    }
+    return send(res, 200, done);
   }
   const S = sessionOf(req), U = S && C.getUser(S.u);
   if (!U || U.active === false) { if (S) SQ.del.run(S.tok); return send(res, 401, { error: 'Not signed in' }) }
@@ -217,7 +255,7 @@ async function api(req, res, M, p, q) {
     if (a === C.INIT_PW.admin || a === C.INIT_PW.staff || a === 'Admin@123' || a === 'ServeGas@123') return send(res, 400, { error: 'Choose a password different from the initial one' });
     if (!U.mustChange && !(await C.checkPwAsync(U, b.cur || ''))) return send(res, 400, { error: 'Current password is incorrect' });
     const h = await C.hashPwAsync(a);
-    C.tx(() => { const X = C.getUser(U.u); Object.assign(X, h); X.mustChange = false; C.putUser(X); C.audit(X, 'Password changed') });
+    C.tx(() => { const X = C.getUser(U.u); Object.assign(X, h); X.mustChange = false; delete X.reset; C.putUser(X); C.audit(X, 'Password changed') });
     SQ.delUserExcept.run(U.u, S.tok);
     return send(res, 200, { me: C.pubUser(C.getUser(U.u)) });
   }
@@ -275,19 +313,21 @@ async function api(req, res, M, p, q) {
     if (p === '/api/admin/backups') return send(res, 200, { files: C.listBackups() });
     if (M !== 'POST' && M !== 'PATCH') return send(res, 405, { error: 'Method not allowed' });
     const b = await readJSON(req, p === '/api/admin/restore' ? 100 * 1048576 : 1048576);
+    // the GN Master types the temporary password (and tells the person); without one, INIT_STAFF_PASSWORD as before
+    const tempPw = () => { if (b.pw === undefined || b.pw === '') return C.INIT_PW.staff; const a = String(b.pw); if (a.length < 8 || !/\d/.test(a)) throw Object.assign(new Error('Temporary password must be at least 8 characters and include a number'), { code: 400 }); if (C.PROD && ['Admin@123', 'ServeGas@123'].includes(a)) throw Object.assign(new Error('This password is published in GitHub – choose another'), { code: 400 }); return a };
     if (p === '/api/users' && M === 'POST') {
       const u = String(b.u || '').trim().toLowerCase(), role = C.ROLES.includes(b.role) ? b.role : 'emp';
       if (!/^[a-z0-9._-]{3,30}$/.test(u)) return send(res, 400, { error: 'Username: 3–30 letters, numbers, dot, dash' });
       if (C.getUser(u)) return send(res, 400, { error: 'Username already exists' });
       if (b.emp && C.allUsers().some(x => x.emp === b.emp)) return send(res, 400, { error: 'This employee already has a login' });
       if (role !== 'admin' && !b.emp) return send(res, 400, { error: 'Link the user to an employee' });
-      C.tx(() => { C.putUser(C.mkUser(u, b.emp || u, role, b.emp || '', C.INIT_PW.staff)); C.audit(U, `User created: ${u} (${role})`) });
+      const pw = tempPw(); C.tx(() => { C.putUser(C.mkUser(u, b.emp || u, role, b.emp || '', pw)); C.audit(U, `User created: ${u} (${role})`) });
       C.broadcast('users'); return send(res, 200, { ok: true });
     }
     const m = p.match(/^\/api\/users\/([a-z0-9._-]+)(\/reset)?$/);
     if (m) {
       const T = C.getUser(m[1]); if (!T) return send(res, 404, { error: 'No such user' });
-      if (m[2]) { C.tx(() => { C.setPw(T, C.INIT_PW.staff); T.mustChange = true; C.putUser(T); C.audit(U, 'Password reset for ' + T.u) }); if (T.u !== U.u) { SQ.delUser.run(T.u); dropStreams(T.u) } C.broadcast('users'); return send(res, 200, { ok: true }) }
+      if (m[2]) { const pw = tempPw(); C.tx(() => { C.setPw(T, pw); delete T.reset; T.active = true; T.mustChange = true; C.putUser(T); C.audit(U, 'Password reset for ' + T.u) }); if (T.u !== U.u) { SQ.delUser.run(T.u); dropStreams(T.u) } C.broadcast('users'); return send(res, 200, { ok: true }) }
       const admins = C.allUsers().filter(x => x.role === 'admin' && x.active !== false);
       if (T.role === 'admin' && admins.length < 2 && ((b.role && b.role !== 'admin') || b.active === false)) return send(res, 400, { error: 'At least one active GN Master account is required' });
       if (T.u === U.u && b.active === false) return send(res, 400, { error: 'You cannot disable your own account' });

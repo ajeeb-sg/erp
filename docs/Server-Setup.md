@@ -95,6 +95,7 @@ nodejs.org ൽ നിന്ന് Node.js 24 LTS install → repository download
 | `M365_TENANT_ID`, `M365_CLIENT_ID` | ServeGas tenant ID, mail app-ന്റെ client ID (താഴെ) | – |
 | `M365_CLIENT_SECRET` | Azure-ൽ വേണ്ട (managed identity). Azure ഇല്ലാതെ ഓടിക്കുമ്പോൾ മാത്രം | – |
 | `M365_MI_CLIENT_ID` | user-assigned managed identity ആണെങ്കിൽ അതിന്റെ client ID (system-assigned-ന് വേണ്ട) | – |
+| `RESET_MAIL_TO` | "Forgot password" mail പോകുന്ന വിലാസം | `COMPANY_MAILBOX` (contact@servegas.qa) |
 | `SEED_DEMO=1` | ആദ്യ തുടക്കത്തിൽ DEMO emails ചേർക്കണോ | ഇല്ല |
 | `FILE_MAX_MB` | ഒരു attachment-ന്റെ പരമാവധി വലിപ്പം | 25 |
 | `MIN_FREE_MB` | disk-ൽ ഇത്രയും സ്ഥലം ബാക്കി ഇല്ലെങ്കിൽ പുതിയ attachment സ്വീകരിക്കില്ല | 300 |
@@ -112,9 +113,19 @@ nodejs.org ൽ നിന്ന് Node.js 24 LTS install → repository download
 - ആദ്യ password-കൾ GitHub-ലും docs-ലും ഉള്ളതുകൊണ്ട്: സെർവർ തുടങ്ങിയ ഉടനെ `gn` ആയി sign in ചെയ്ത് password മാറ്റുക, staff-നോടും അന്നുതന്നെ sign in ചെയ്യാൻ പറയുക. ഉപയോഗിക്കാത്ത account-കൾ Settings & Masters → Users ൽ disable ചെയ്യുക. Azure-ൽ `INIT_ADMIN_PASSWORD`, `INIT_STAFF_PASSWORD` എന്നിവ നിർബന്ധമാണ് (ഇല്ലെങ്കിൽ സെർവർ തുടങ്ങില്ല), അതിനാൽ GitHub-ലെ പഴയ password-കൾ അവിടെ പ്രവർത്തിക്കില്ല.
 - "Download full backup" ഫയലിൽ password hash-കൾ ഉണ്ട് – സുരക്ഷിതമായി സൂക്ഷിക്കുക.
 
+
+### "Forgot password or username?" (sign-in പേജ്)
+
+- Staff തന്റെ username, അല്ലെങ്കിൽ മുഴുവൻ പേര്, അല്ലെങ്കിൽ email ടൈപ്പ് ചെയ്യുന്നു.
+- ERP അവരുടെ **username-ഉം ഒരു താൽക്കാലിക password-ഉം** `contact@servegas.qa` ലേക്ക് email ചെയ്യും (`RESET_MAIL_TO` വെച്ച് മാറ്റാം). Staff-ന്റെ സ്വന്തം mail-ലേക്ക് അയക്കില്ല.
+- ആ mailbox നോക്കുന്നയാൾ ആൾ ശരിയാണെന്ന് ഉറപ്പാക്കി (നേരിട്ടോ ഫോണിലോ) അത് കൊടുക്കുക. 24 മണിക്കൂർ മാത്രം; sign in ചെയ്താൽ ഉടനെ പുതിയ password സെറ്റ് ചെയ്യണം.
+- അതുവരെ പഴയ password-ഉം പ്രവർത്തിക്കും. ആരെങ്കിലും വെറുതെ ചോദിച്ചാൽ ആരുടെയും login പൂട്ടില്ല.
+- Mail അയക്കാൻ പറ്റിയില്ലെങ്കിൽ (Microsoft 365 connect ചെയ്തിട്ടില്ല / Mail.Send കൊടുത്തിട്ടില്ല) GN Master-ന് ERP-യിൽ notification വരും; അവർ Users → Reset password ചെയ്യുക.
+- ഒരു IP-ൽ നിന്ന് 15 മിനിറ്റിൽ 5 request, ഒരാൾക്ക് 3 mail മാത്രം.
+
 ### Password മറന്നാൽ (reset)
 
-- **ഒരു staff:** `gn` → Settings & Masters → Users & access → **Reset password**. Password `INIT_STAFF_PASSWORD` ആകും (Azure-ൽ: Web App → Environment variables; ServeGas@123 അല്ല). ആ വ്യക്തി sign in ചെയ്ത് ഉടനെ പുതിയ password സെറ്റ് ചെയ്യണം.
+- **ഒരു staff:** `gn` → Settings & Masters → Users & access → **Reset password** → gn ഒരു താൽക്കാലിക password ടൈപ്പ് ചെയ്യുന്നു (8+ അക്ഷരം, ഒരു അക്കം). അത് ആ വ്യക്തിക്ക് കൊടുക്കുക; sign in ചെയ്ത് ഉടനെ പുതിയ password സെറ്റ് ചെയ്യണം. അല്ലെങ്കിൽ അവർ തന്നെ sign-in പേജിലെ **Forgot password** ഉപയോഗിക്കാം (മുകളിൽ).
 - **`gn` (അല്ലെങ്കിൽ ആരെങ്കിലും) – ERP-ൽ കയറാതെ:** web app മാറ്റാൻ അനുവാദമുള്ള ആൾ (Azure CLI-ൽ `az login`, Node.js വേണം) repository ഫോൾഡറിൽ:
   ```powershell
   pwsh -File scripts/reset-password.ps1 gn
@@ -124,7 +135,7 @@ nodejs.org ൽ നിന്ന് Node.js 24 LTS install → repository download
 
 ## Microsoft 365 mailbox (app registration)
 
-**എന്തുകൊണ്ട് സെർവർ വായിക്കുന്നു:** മുമ്പ് Fathima ബ്രൗസറിൽ Microsoft-ൽ sign in ചെയ്യണമായിരുന്നു, ആ tab തുറന്നിരിക്കുമ്പോൾ മാത്രം email വരുമായിരുന്നു. ഇപ്പോൾ ERP സെർവർ തന്നെ 10 മിനിറ്റിൽ ഒരിക്കൽ വായിക്കും – ആരും sign in ചെയ്തില്ലെങ്കിലും. വായിക്കാൻ മാത്രം (Mail.Read) – email അയക്കുകയോ മായ്ക്കുകയോ ഇല്ല.
+**എന്തുകൊണ്ട് സെർവർ വായിക്കുന്നു:** മുമ്പ് Fathima ബ്രൗസറിൽ Microsoft-ൽ sign in ചെയ്യണമായിരുന്നു, ആ tab തുറന്നിരിക്കുമ്പോൾ മാത്രം email വരുമായിരുന്നു. ഇപ്പോൾ ERP സെർവർ തന്നെ 10 മിനിറ്റിൽ ഒരിക്കൽ വായിക്കും – ആരും sign in ചെയ്തില്ലെങ്കിലും. വായിക്കാൻ മാത്രം (Mail.Read) – email മായ്ക്കുകയോ മാറ്റുകയോ ഇല്ല. അയക്കുന്നത് ഒന്നുമാത്രം: "Forgot password" mail, contact@ ൽ നിന്ന് contact@ ലേക്ക് (Mail.Send ആ ഒരു mailbox-ന് മാത്രം).
 
 **Secret ഇല്ല:** Azure-ൽ ERP web app-ന് ഒരു managed identity ഉണ്ട് (Gravity BP tenant). അത് Gravity BP-യുടെ multi-tenant app registration **ServeGas ERP Mail Reader** (`1199d742-bc8d-4f26-9ca1-acef31ec2fc7`)-ന് വേണ്ടി ഉറപ്പ് നൽകുന്നു (federated credential). അതിനാൽ password-ഓ secret-ഓ ഒരിടത്തും സൂക്ഷിക്കുന്നില്ല; കാലാവധി തീരുന്ന secret മാറ്റേണ്ടതുമില്ല. ServeGas admin ചെയ്യേണ്ടത് രണ്ട് കാര്യം: ഈ app ServeGas tenant-ൽ ചേർക്കുക, ഏത് mailbox മാത്രം വായിക്കാം എന്ന് Exchange-ൽ പരിമിതപ്പെടുത്തുക.
 
@@ -153,6 +164,10 @@ Set-Mailbox contact@servegas.qa -CustomAttribute10 "ServeGasERP"
 # Set-Mailbox asif@servegas.qa -CustomAttribute10 "ServeGasERP"
 New-ManagementScope -Name "ServeGas ERP mailboxes" -RecipientRestrictionFilter "CustomAttribute10 -eq 'ServeGasERP'"
 New-ManagementRoleAssignment -App $appId -Role "Application Mail.Read" -CustomResourceScope "ServeGas ERP mailboxes"
+# "Forgot password" mail അയക്കാൻ: contact@ ൽ നിന്ന് മാത്രം (മറ്റൊരു mailbox-ൽ നിന്നും അയക്കാൻ പറ്റില്ല)
+Set-Mailbox contact@servegas.qa -CustomAttribute11 "ServeGasERPSend"
+New-ManagementScope -Name "ServeGas ERP sender" -RecipientRestrictionFilter "CustomAttribute11 -eq 'ServeGasERPSend'"
+New-ManagementRoleAssignment -App $appId -Role "Application Mail.Send" -CustomResourceScope "ServeGas ERP sender"
 Test-ServicePrincipalAuthorization -Identity $appId -Resource contact@servegas.qa   # InScope: True
 ```
 

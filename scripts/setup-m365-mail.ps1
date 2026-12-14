@@ -7,7 +7,8 @@
     1. Signs in to the ServeGas Microsoft 365 tenant (a browser page, not the Windows account pop-up).
     2. Adds the app to the ServeGas tenant (an enterprise application / service principal).
        No Graph permission is granted in Entra: an application Mail.Read there would let it read EVERY mailbox.
-    3. In Exchange Online, lets the app read only the mailboxes tagged CustomAttribute10 = ServeGasERP
+    3. In Exchange Online, lets the app read only the mailboxes tagged CustomAttribute10 = ServeGasERP,
+       and send only from the company mailbox (CustomAttribute11 = ServeGasERPSend; "Forgot password" mails)
        (contact@servegas.qa, plus any -StaffMailboxes) - "RBAC for Applications".
     4. Puts M365_TENANT_ID and M365_CLIENT_ID on the Azure web app (removes an old M365_CLIENT_SECRET if one is there).
   Safe to run again: what exists is reused.
@@ -40,6 +41,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $env:AZURE_CORE_ENABLE_BROKER_ON_WINDOWS = 'false' # Azure CLI: browser page instead of the Windows account pop-up
 $Tag = 'ServeGasERP'; $ScopeName = 'ServeGas ERP mailboxes'; $Role = 'Application Mail.Read'
+$SendTag = 'ServeGasERPSend'; $SendScope = 'ServeGas ERP sender'; $SendRole = 'Application Mail.Send' # "Forgot password" mails: from and to $Mailbox only
 
 function Invoke-Az { # az with a clear error; the output as one string
   $out = & az @args --only-show-errors
@@ -100,6 +102,19 @@ try {
       Write-Host "     '$Role' assigned, limited to '$ScopeName'"
     }
     else { Write-Host "     '$Role' already assigned to this app" }
+    # "Forgot password" on the ERP sign-in page emails a temporary password to $Mailbox, sent from $Mailbox: send rights on that one mailbox only
+    $mb = Get-Mailbox -Identity $Mailbox
+    if ($mb.CustomAttribute11 -and $mb.CustomAttribute11 -ne $SendTag) { throw "$Mailbox already uses CustomAttribute11 for something else ('$($mb.CustomAttribute11)'). Nothing was changed on it - pick another custom attribute in this script." }
+    if ($mb.CustomAttribute11 -ne $SendTag) { Set-Mailbox -Identity $Mailbox -CustomAttribute11 $SendTag; Write-Host "     $Mailbox tagged for sending" }
+    if (-not $(try { Get-ManagementScope -Identity $SendScope -ErrorAction Stop } catch { $null })) {
+      New-ManagementScope -Name $SendScope -RecipientRestrictionFilter "CustomAttribute11 -eq '$SendTag'" | Out-Null
+      Write-Host "     scope '$SendScope' created"
+    }
+    if (-not (Get-ManagementRoleAssignment -Role $SendRole -ErrorAction SilentlyContinue | Where-Object { "$($_.RoleAssignee)" -eq $sp.id -and "$($_.CustomResourceScope)" -eq $SendScope })) {
+      New-ManagementRoleAssignment -App $AppId -Role $SendRole -CustomResourceScope $SendScope | Out-Null
+      Write-Host "     '$SendRole' assigned, limited to $Mailbox"
+    }
+    else { Write-Host "     '$SendRole' already assigned to this app" }
     Write-Host "     check for $Mailbox (InScope should be True):"
     $check = @(Test-ServicePrincipalAuthorization -Identity $AppId -Resource $Mailbox)
     $check | Format-Table RoleName, GrantedPermissions, InScope -AutoSize | Out-Host
