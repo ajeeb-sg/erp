@@ -377,7 +377,32 @@ server.keepAliveTimeout = 65000; // longer than the proxy in front, so it never 
 
 /* ---------------- background jobs ---------------- */
 async function dailyBackup() { try { const last = C.listBackups()[0]; if (!last || Date.now() - fs.statSync(path.join(C.BACKUP_DIR, last)).mtimeMs > 20 * 3600e3) console.log('Automatic backup:', await backupNow()); C.Q.audTrim.run() } catch (e) { console.error('backup', e) } }
+/* Password reset from outside the app, e.g. when nobody can sign in as GN Master. Whoever may change the web app
+   (scripts/reset-password.ps1, or by hand in the Kudu / SSH console) puts DATA_DIR/reset-password.json there:
+   {"u":"gn"} – or with "alg","salt","hash" (scrypt) of a temporary password made by the script, so the password
+   itself never reaches the server. Without a hash the first-time password is used (INIT_ADMIN_PASSWORD for a
+   GN Master, INIT_STAFF_PASSWORD for staff). The server holding the database picks it up within seconds and
+   answers in reset-password.done.json. The person must choose a new password at the next sign-in. */
+const RESET_REQ = path.join(C.DATA_DIR, 'reset-password.json'), RESET_DONE = path.join(C.DATA_DIR, 'reset-password.done.json');
+function resetFromFile() {
+  if (!fs.existsSync(RESET_REQ)) return;
+  let b = {}; try { b = JSON.parse(fs.readFileSync(RESET_REQ, 'utf8')) } catch (e) { }
+  fs.rmSync(RESET_REQ, { force: true });
+  const u = String(b.u || '').trim().toLowerCase(), T = C.getUser(u), r = { id: String(b.id || '').slice(0, 64), u, at: C.nowISO() };
+  const given = b.alg === 'scrypt' && /^[a-f0-9]{32}$/.test(b.salt || '') && /^[a-f0-9]{128}$/.test(b.hash || '');
+  if (!T) Object.assign(r, { ok: false, error: `There is no user "${u}"`, admins: C.allUsers().filter(x => x.role === 'admin').map(x => x.u) });
+  else if (b.hash && !given) Object.assign(r, { ok: false, error: 'The password hash in the request is not valid' });
+  else {
+    C.tx(() => { if (given) Object.assign(T, { alg: 'scrypt', salt: b.salt, hash: b.hash }); else C.setPw(T, T.role === 'admin' ? C.INIT_PW.admin : C.INIT_PW.staff); T.mustChange = true; C.putUser(T); C.audit(null, `Password reset for ${T.u} by a server command`) });
+    SQ.delUser.run(T.u); dropStreams(T.u); for (const k of fails.keys()) if (k.endsWith('|' + T.u)) fails.delete(k); // signed out everywhere; a 15-minute sign-in block is lifted
+    C.broadcast('users');
+    Object.assign(r, { ok: true, name: T.name, role: T.role, active: T.active !== false, password: given ? 'temporary' : T.role === 'admin' ? 'INIT_ADMIN_PASSWORD' : 'INIT_STAFF_PASSWORD' });
+  }
+  fs.writeFileSync(RESET_DONE + '.part', JSON.stringify(r)); fs.renameSync(RESET_DONE + '.part', RESET_DONE);
+  console.log(`${C.nowISO()} Password reset by a server command: ${r.ok ? r.u : r.error}`);
+}
 function startJobs() {
+  setInterval(() => { try { resetFromFile() } catch (e) { console.error('password reset request', e) } }, 3000);
   setInterval(() => C.deadlineJob(), 10 * 60e3); setTimeout(() => C.deadlineJob(), 5000);
   setTimeout(dailyBackup, 30000); setInterval(dailyBackup, 3600e3);
   setInterval(() => { try { const n = Date.now(); SQ.old.run(n - IDLE_H * 3600e3, n - MAX_D * 864e5) } catch (e) { console.error('session clean-up', e) } }, 3600e3);
