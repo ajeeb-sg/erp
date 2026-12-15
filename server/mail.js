@@ -81,6 +81,85 @@ async function gget(url) {
   throw new Error('Microsoft Graph is busy – will retry at the next sync');
 }
 
+/* ---- Replies and staff CC mails (2026-12) ----
+   • A mail in the same Outlook conversation as an email already in the ERP joins that email's thread
+     (its history and, when it was allocated, its task) instead of coming back as new unprocessed work.
+     The person who has the task is told; a completed task is reopened (REPLY_REOPEN).
+   • A mail our own staff send (company domain) with the company mailbox only in CC – e.g. a quotation
+     sent to a customer – is recorded on the task of its conversation, or filed in "Sent by our staff".
+     Forwards (FW:) and mails addressed To the company mailbox stay in Unprocessed: those ask for action.
+   index.html has the same rules for the browser test version (threadAuto / threadAttach). */
+const STAFF_FOLDER = 'Sent by our staff', LINKED = 'Linked to thread', FILED = 'Filed', UNP = 'New / Unprocessed';
+const REPLY_REOPEN = true;
+const STAGES = ['Estimation in progress', 'Estimation submitted', 'Quotation sent to customer', 'Waiting for customer reply', 'Task completed'], QUO_RE = /quot|offer|proposal|\bqtn\b/i;
+const dom = a => (String(a || '').toLowerCase().split('@')[1] || '').trim();
+const stamp = () => new Date().toLocaleString('en-GB', { timeZone: process.env.TZ || 'Asia/Qatar' });
+function staffEmp(addr) { const a = String(addr || '').toLowerCase(); if (!a) return null; return C.Q.recColl.all('emps').map(r => JSON.parse(r.data)).find(e => String(e.email || '').trim().toLowerCase() === a) || null }
+function threadRoot(r) { // the first email of the conversation that is not itself linked to another
+  if (!r.convId || (r.box || 'company') !== 'company') return null;
+  const L = C.Q.emlConv.all(r.convId, 'company').map(x => JSON.parse(x.data)).filter(x => x.ref !== r.ref && !x.noThread);
+  if (!L.length) return null;
+  const top = L.find(x => !x.parentRef) || L[0];
+  return top.parentRef ? (C.getRec('eml', top.parentRef) || top) : top;
+}
+function addFolder(rev, f) { const d = C.getRec('doc', 'mfold') || { v: [] }; if (!d.v.includes(f)) { d.v = d.v.concat(f); C.putRec('doc', 'mfold', d, rev) } }
+function threadAttach(rev, r, root, staffN) {
+  const now = C.nowISO(), st = stamp(), who = staffN || r.fromName || r.fromEmail, what = staffN ? `mail sent by ${staffN}` : `reply from ${who}`;
+  Object.assign(r, { parentRef: root.ref, linkKind: staffN ? 'staff' : 'reply', linkedBy: 'ERP (same email conversation)', linkedAt: now, category: root.category || r.category, dept: root.dept || r.dept, catAuto: false });
+  root.hist = root.hist || []; root.lastReplyAt = r.received;
+  if (root.status === FILED && root.folder) { // the conversation was filed (CV, FYI, sent by our staff…): file this one with it
+    Object.assign(r, { status: FILED, folder: root.folder, filedBy: 'ERP', filedAt: now, fileNote: 'same conversation as ' + root.ref });
+    r.hist.push(`${st} filed in folder “${root.folder}” automatically: ${what}, same conversation as ${root.ref}`);
+    root.hist.push(`${st} ${what} – ${r.ref}: ${r.subject} (filed with this email)`); C.putRec('eml', root.ref, root, rev);
+    const sender = root.linkKind === 'staff' || root.folder === STAFF_FOLDER ? staffEmp(root.fromEmail) : null;
+    if (!staffN && sender) C.serverNote(rev, sender.name, `Reply from ${who} on your mail “${root.subject}” (${r.ref}) – it was copied to ${root.mailbox || C.MAILBOX}`, r.ref);
+    return 'filed';
+  }
+  const t = root.taskRef && C.getRec('tasks', root.taskRef), live = t && t.status !== 'Cancelled';
+  Object.assign(r, { status: LINKED, assignee: live ? t.assignee : (root.assignee || ''), linkTask: live ? t.ref : '' });
+  r.hist.push(`${st} linked automatically to ${root.ref}${live ? ' / task ' + t.ref : ''} (same email conversation): ${what}`);
+  root.hist.push(`${st} ${what} – ${r.ref}: ${r.subject}`);
+  if (live) {
+    t.hist = t.hist || []; t.ev = t.ev || []; t.mails = (t.mails || []).concat(r.ref);
+    t.hist.push(`${st} ${staffN ? `mail sent by ${staffN} with ${r.mailbox || C.MAILBOX} in CC` : `reply received from ${who}`} – email ${r.ref}: ${r.subject}`);
+    t.ev.push({ t: now, u: staffN || who, un: 'system', a: staffN ? 'mailsent' : 'reply', s: t.status, note: `${r.ref}: ${r.subject}` });
+    if (staffN && QUO_RE.test([r.subject, (r.attachments || []).map(a => a.name).join(' ')].join(' ')) && !['Completed', 'Cancelled'].includes(t.status) && STAGES.indexOf(t.stage || '') < 2) { // a quotation going out: the work stage follows (index.html stageSet)
+      const o = t.stage || ''; Object.assign(t, { stage: STAGES[2], stageAt: now, stageBy: staffN });
+      t.ev.push({ t: now, u: staffN, un: 'system', a: 'stage', s: t.status, note: `${STAGES[2]} – mail ${r.ref} with ${r.mailbox || C.MAILBOX} in CC` });
+      t.hist.push(`${st} work stage${o ? ' ' + o + ' →' : ':'} ${STAGES[2]} (${staffN}: mail ${r.ref} with ${r.mailbox || C.MAILBOX} in CC)`);
+    }
+    if (!staffN) {
+      t.newReply = r.ref;
+      if (REPLY_REOPEN && t.status === 'Completed') {
+        const os = t.status; Object.assign(t, { status: 'Rejected / Reopened', review: 'Reopened', completedAt: '', ack: 'Acknowledged', reopenedAt: now, stage: '' });
+        t.ev.push({ t: now, u: 'ERP', un: 'system', a: 'reopen', s: t.status, from: os, note: `reply received from ${who} (${r.ref})` });
+        t.hist.push(`${st} ${os} → Rejected / Reopened automatically: reply received from ${who} (${r.ref})`);
+        if (root.status !== 'Assigned') { root.hist.push(`${st} ${root.status} → Assigned (task ${t.ref} reopened by a reply)`); root.status = 'Assigned'; root.taskStatus = t.status }
+      }
+      C.serverNote(rev, [...new Set([t.assignee, t.assignedByU].filter(Boolean))], `New reply on ${t.ref} from ${who}: ${r.subject}${t.status === 'Rejected / Reopened' && t.reopenedAt === now ? ' – the completed task was reopened' : ''}`, t.ref);
+    }
+    C.putRec('tasks', t.ref, t, rev);
+  } else if (!staffN) C.serverNote(rev, 'bse', `Reply from ${who} added to ${root.ref} (${root.status}): ${r.subject}`, root.ref);
+  C.putRec('eml', root.ref, root, rev);
+  return staffN ? 'staff' : 'reply';
+}
+/* decides what a newly captured company-mailbox email is: '' = new work (Unprocessed) */
+function threadAuto(rev, r, mbox) {
+  if ((r.box || 'company') !== 'company') return '';
+  const own = dom(mbox), from = String(r.fromEmail || '').toLowerCase(), staff = !!own && dom(from) === own && from !== String(mbox).toLowerCase();
+  const emp = staff ? staffEmp(from) : null, staffN = staff ? (emp ? emp.name : (r.fromName || from)) : '';
+  const root = threadRoot(r);
+  if (root) return threadAttach(rev, r, root, staffN);
+  const toUs = (r.to || []).some(a => String(a).toLowerCase() === String(mbox).toLowerCase()), fwd = /^\s*(fw|fwd)\s*:/i.test(r.subject || '');
+  if (staff && !toUs && !fwd) {
+    addFolder(rev, STAFF_FOLDER);
+    Object.assign(r, { status: FILED, folder: STAFF_FOLDER, filedBy: 'ERP', filedAt: C.nowISO(), fileNote: `sent by ${staffN} with ${mbox} in CC`, linkKind: 'staff' });
+    r.hist.push(`${stamp()} filed in folder “${STAFF_FOLDER}” automatically: sent by ${staffN} with ${mbox} in CC (not a new task)`);
+    return 'staffFiled';
+  }
+  return '';
+}
+
 /* Read new inbox messages of one mailbox into ERP email records. Returns the new records. */
 /* "Capture emails from" date (Email Synchronisation page): emails received before it – old backlog already handled outside the ERP – are never brought in. */
 function capFrom() { const d = ((C.getRec('doc', 'mailCap') || {}).v || {}).fromDate; if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return ''; const t = new Date(d + 'T00:00:00'); return isNaN(t) ? '' : t.toISOString() }
@@ -90,7 +169,7 @@ async function fetchBox(box, addr, initDays) {
   if (cf && Date.parse(cf) > Date.parse(since)) since = cf;
   const base = 'https://graph.microsoft.com/v1.0/users/' + encodeURIComponent(addr);
   // oldest first: when more than 20 pages are waiting, the next sync carries on from the newest one read instead of skipping the rest
-  let url = `${base}/mailFolders/inbox/messages?$select=id,conversationId,internetMessageId,subject,from,receivedDateTime,bodyPreview,body,hasAttachments,webLink&$filter=${encodeURIComponent('receivedDateTime ge ' + since)}&$orderby=${encodeURIComponent('receivedDateTime asc')}&$top=50`;
+  let url = `${base}/mailFolders/inbox/messages?$select=id,conversationId,internetMessageId,subject,from,toRecipients,ccRecipients,receivedDateTime,bodyPreview,body,hasAttachments,webLink&$filter=${encodeURIComponent('receivedDateTime ge ' + since)}&$orderby=${encodeURIComponent('receivedDateTime asc')}&$top=50`;
   const found = []; let pages = 0;
   while (url && pages < 20) {
     const j = await gget(url);
@@ -101,7 +180,8 @@ async function fetchBox(box, addr, initDays) {
       let att = [];
       if (m.hasAttachments) { try { const a = await gget(`${base}/messages/${encodeURIComponent(m.id)}/attachments?$select=name,size,contentType`); att = (a.value || []).map(z => ({ name: z.name, size: z.size, type: z.contentType })) } catch (e) { att = [{ name: '(attachment list unavailable: ' + e.message + ')' }] } }
       const fe = (m.from && m.from.emailAddress) || {};
-      found.push({ msgId: m.id, conv: m.conversationId || '', inet, subject: m.subject, fromName: fe.name || '', fromEmail: fe.address || '', received: m.receivedDateTime, preview: (m.body && m.body.content) || m.bodyPreview || '', webLink: m.webLink || '', att });
+      const adr = L => (L || []).map(x => String((x.emailAddress && x.emailAddress.address) || '').toLowerCase()).filter(Boolean).slice(0, 50);
+      found.push({ msgId: m.id, conv: m.conversationId || '', inet, subject: m.subject, fromName: fe.name || '', fromEmail: fe.address || '', to: adr(m.toRecipients), cc: adr(m.ccRecipients), received: m.receivedDateTime, preview: (m.body && m.body.content) || m.bodyPreview || '', webLink: m.webLink || '', att });
     }
     url = j['@odata.nextLink']; pages++;
   }
@@ -112,7 +192,8 @@ async function fetchBox(box, addr, initDays) {
     for (const m of found) {
       if (C.Q.emlKnown.get(box, String(m.msgId), m.inet, m.inet)) continue;
       const cat = classify((m.subject || '') + ' \n ' + String(m.preview || '').slice(0, 800)), d = new Date(m.received), ref = C.nextRef('eml');
-      const r = { ref, box, mailbox: addr, msgId: m.msgId, convId: m.conv, internetId: m.inet, subject: m.subject || '(no subject)', fromName: m.fromName, fromEmail: m.fromEmail, received: d.toISOString(), rdate: C.isoD(d), preview: String(m.preview).slice(0, 6000), attachments: m.att, webLink: m.webLink, source: 'Microsoft 365', category: cat, catAuto: true, dept: C.CAT_DEPT[cat] || '', assignee: '', status: 'New / Unprocessed', remarks: '', followUp: '', actions: '', created: C.isoD(d), hist: [], createdBy: 'system', updatedAt: C.nowISO(), updatedBy: 'system' };
+      const r = { ref, box, mailbox: addr, msgId: m.msgId, convId: m.conv, internetId: m.inet, subject: m.subject || '(no subject)', fromName: m.fromName, fromEmail: m.fromEmail, received: d.toISOString(), rdate: C.isoD(d), preview: String(m.preview).slice(0, 6000), to: m.to, cc: m.cc, attachments: m.att, webLink: m.webLink, source: 'Microsoft 365', category: cat, catAuto: true, dept: C.CAT_DEPT[cat] || '', assignee: '', status: UNP, remarks: '', followUp: '', actions: '', created: C.isoD(d), hist: [], createdBy: 'system', updatedAt: C.nowISO(), updatedBy: 'system' };
+      r.thread = box === 'company' ? threadAuto(rev, r, addr) : '';
       C.putRec('eml', ref, r, rev); added.push(r);
     }
   });
@@ -135,8 +216,10 @@ async function syncCompany(manual, who) {
       st.v = { ...st.v, status: 'Connected', account: addr + ' (ERP server app)', lastSync: C.nowISO(), lastError: '', connectedAt: st.v.connectedAt || C.nowISO() };
       C.putRec('doc', 'mailState', st, rev);
       mlog(rev, `${manual ? 'Manual' : 'Automatic'} sync – ${added.length} new email${added.length == 1 ? '' : 's'}${who ? ' (requested by ' + who + ')' : ''}`, added.length);
+      const fresh = added.filter(r => !r.thread), linked = added.length - fresh.length;
+      if (linked) mlog(rev, `${linked} of them joined an existing email conversation or were sent by our staff (contact@ in CC) – not added to Unprocessed`, linked);
+      if (fresh.length) C.serverNote(rev, 'bse', fresh.length == 1 ? `New email ${fresh[0].ref} from ${fresh[0].fromName || fresh[0].fromEmail}: ${fresh[0].subject}` : `${fresh.length} new emails received in ${addr}`, fresh.length == 1 ? fresh[0].ref : '');
       if (added.length) {
-        C.serverNote(rev, 'bse', added.length == 1 ? `New email ${added[0].ref} from ${added[0].fromName || added[0].fromEmail}: ${added[0].subject}` : `${added.length} new emails received in ${addr}`, added.length == 1 ? added[0].ref : '');
         C.audit(null, `Email sync: ${added.length} new`);
       }
     });
@@ -209,4 +292,4 @@ async function sendMail(from, to, subject, text) {
   }
 }
 
-module.exports = { sendMail, capFrom, enabled, mode, token, syncCompany, syncPersonal, start, personalAddr };
+module.exports = { threadAuto, sendMail, capFrom, enabled, mode, token, syncCompany, syncPersonal, start, personalAddr };

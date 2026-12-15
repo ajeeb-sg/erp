@@ -115,7 +115,8 @@ CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, name TEXT, type TEXT, siz
 CREATE TABLE IF NOT EXISTS sessions (tok TEXT PRIMARY KEY, u TEXT NOT NULL, created INTEGER, seen INTEGER, ip TEXT);`);
   try { // email duplicate checks run for every message of every mail sync – without these they read every email record
     db.exec(`CREATE INDEX IF NOT EXISTS rec_eml_msg ON rec(CAST(json_extract(data,'$.msgId') AS TEXT)) WHERE coll='eml' AND del=0;
-CREATE INDEX IF NOT EXISTS rec_eml_inet ON rec(json_extract(data,'$.internetId')) WHERE coll='eml' AND del=0;`);
+CREATE INDEX IF NOT EXISTS rec_eml_inet ON rec(json_extract(data,'$.internetId')) WHERE coll='eml' AND del=0;
+CREATE INDEX IF NOT EXISTS rec_eml_conv ON rec(json_extract(data,'$.convId')) WHERE coll='eml' AND del=0;`);
   } catch (e) { console.error('Email lookup indexes not created:', e.message) }
   const P = sql => db.prepare(sql);
   Object.assign(Q, {
@@ -131,6 +132,7 @@ CREATE INDEX IF NOT EXISTS rec_eml_inet ON rec(json_extract(data,'$.internetId')
     emlDup: P(`SELECT id FROM rec WHERE coll='eml' AND del=0 AND id<>? AND CAST(json_extract(data,'$.msgId') AS TEXT)=? AND COALESCE(json_extract(data,'$.box'),'company')=? LIMIT 1`),
     emlById: P(`SELECT id FROM rec WHERE coll='eml' AND del=0 AND CAST(json_extract(data,'$.msgId') AS TEXT)=? AND COALESCE(json_extract(data,'$.box'),'company')=? LIMIT 1`),
     emlByInet: P(`SELECT id FROM rec WHERE coll='eml' AND del=0 AND json_extract(data,'$.internetId')=? AND COALESCE(json_extract(data,'$.box'),'company')=? LIMIT 1`),
+    emlConv: P(`SELECT data FROM rec WHERE coll='eml' AND del=0 AND json_extract(data,'$.convId')=? AND COALESCE(json_extract(data,'$.box'),'company')=? ORDER BY json_extract(data,'$.received'), seq`),
     emlLast: P(`SELECT MAX(json_extract(data,'$.received')) m FROM rec WHERE coll='eml' AND del=0 AND COALESCE(json_extract(data,'$.box'),'company')=? AND json_extract(data,'$.source')='Microsoft 365'`),
     audIns: P('INSERT INTO audit(iso,u,un,x) VALUES(?,?,?,?)'),
     audTrim: P('DELETE FROM audit WHERE id <= (SELECT MAX(id) FROM audit) - 20000'),

@@ -99,6 +99,55 @@ global.fetch = async (url, opt = {}) => { url = String(url);
   } finally { await stop(s) }
 }
 
+/* Replies to allocated emails and staff mails with contact@ in CC (Graph inbox faked from a JSON file) */
+async function threadMail() {
+  const dir = tmpDir('sg-erp-thread-'), inbox = path.join(dir, 'inbox.json'), stub = path.join(dir, 'fake-graph.js');
+  fs.writeFileSync(inbox, '[]');
+  fs.writeFileSync(stub, `const fs = require('fs'), real = global.fetch;
+global.fetch = async (url, opt = {}) => { url = String(url);
+  if (url.startsWith('https://login.microsoftonline.com/')) return new Response(JSON.stringify({ access_token: 't', expires_in: 3600 }), { status: 200 });
+  if (url.startsWith('https://graph.microsoft.com/')) return new Response(JSON.stringify({ value: JSON.parse(fs.readFileSync(${JSON.stringify(inbox)}, 'utf8')) }), { status: 200 });
+  return real(url, opt) };`);
+  const port = PORT + 6, base = `http://127.0.0.1:${port}`, at = n => new Date(Date.now() - (10 - n) * 60000).toISOString();
+  const msg = (n, conv, from, name, subject, to, cc) => ({ id: 'm' + n, conversationId: conv, internetMessageId: `<m${n}@x>`, subject, from: { emailAddress: { address: from, name } }, toRecipients: to.map(a => ({ emailAddress: { address: a } })), ccRecipients: (cc || []).map(a => ({ emailAddress: { address: a } })), receivedDateTime: at(n), body: { content: subject + ' body' }, hasAttachments: false, webLink: '' });
+  const put = L => fs.writeFileSync(inbox, JSON.stringify(L));
+  const s = spawn(process.execPath, ['--require', stub, ...SERVER], { env: { ...process.env, PORT: String(port), DATA_DIR: path.join(dir, 'data'), HOST: '127.0.0.1', LIVE_DB_DIR: '', INIT_ADMIN_PASSWORD: '', INIT_STAFF_PASSWORD: STAFF_PW, WEBSITE_SITE_NAME: '', NODE_ENV: '', RESET_LOGINS: '', M365_TENANT_ID: 'tenant', M365_CLIENT_ID: 'app', M365_CLIENT_SECRET: 'secret', COMPANY_MAILBOX: '' }, stdio: ['ignore', 'ignore', 'inherit'] });
+  PROCS.push(s);
+  try {
+    await waitReady(base);
+    const login = async (u, pw) => { const c = new Client(); let r = await c.req('/api/login', { body: { u, p: STAFF_PW }, base }); assert.equal(r.s, 200); r = await c.req('/api/password', { body: { pw }, base }); assert.equal(r.s, 200); return c };
+    const fa = await login('fathima', 'Fathima#Mine1'), as = await login('asif', 'Asif#Mine12');
+    const st = async c => (await c.req('/api/state?since=0', { base })).j, E = (S, id) => (S.recs.find(x => x.c === 'eml' && x.d.msgId === id) || {}).d;
+    const m1 = msg(1, 'A', 'buyer@customer.example', 'Buyer', 'RFQ gas detectors', ['contact@servegas.qa']);
+    put([m1]); let r = await fa.req('/api/mail/sync', { body: {}, base }); assert.equal(r.s, 200); assert.equal(r.j.added, 1);
+    let S = await st(fa); const root = E(S, 'm1'); assert.equal(root.status, 'New / Unprocessed');
+    const tk = (await fa.req('/api/seq/tasks', { method: 'POST', base })).j.ref;
+    r = await fa.req('/api/sync', { body: { ops: [{ c: 'tasks', id: tk, set: { kind: 'wf', title: root.subject, assignee: 'Asif Ahamed', status: 'Completed', review: 'Approved', completedAt: at(1), emlRef: root.ref, hist: [], ev: [] } }, { c: 'eml', id: root.ref, set: { taskRef: tk, assignee: 'Asif Ahamed', status: 'Completed', allocByU: 'fathima' } }], audit: [] }, base });
+    assert.equal(r.j.applied, 2, JSON.stringify(r.j));
+    put([m1, msg(2, 'A', 'buyer@customer.example', 'Buyer', 'RE: RFQ gas detectors', ['contact@servegas.qa']),
+      msg(3, 'B', 'asif@servegas.qa', 'Asif Ahamed', 'Quotation QUO-0009', ['buyer2@other.example'], ['contact@servegas.qa']),
+      msg(4, 'C', 'asif@servegas.qa', 'Asif Ahamed', 'Please allocate this to Leogin', ['contact@servegas.qa']),
+      msg(5, 'B', 'buyer2@other.example', 'Buyer Two', 'RE: Quotation QUO-0009', ['asif@servegas.qa'], ['contact@servegas.qa']),
+      msg(6, 'A', 'asif@servegas.qa', 'Asif Ahamed', 'RE: RFQ gas detectors – our offer', ['buyer@customer.example'], ['contact@servegas.qa']),
+      msg(7, 'D', 'asif@servegas.qa', 'Asif Ahamed', 'FW: enquiry from a friend', ['jithu@servegas.qa'], ['contact@servegas.qa']),
+      msg(8, 'E', 'new@lead.example', 'New Lead', 'Enquiry nitrogen generator', ['contact@servegas.qa'])]);
+    r = await fa.req('/api/mail/sync', { body: {}, base }); assert.equal(r.j.added, 7);
+    S = await st(fa); const t = S.recs.find(x => x.id === tk).d, e = n => E(S, 'm' + n);
+    assert.equal(e(2).status, 'Linked to thread'); assert.equal(e(2).parentRef, root.ref); assert.equal(e(2).assignee, 'Asif Ahamed'); assert.equal(e(2).linkTask, tk);
+    assert.equal(t.status, 'Rejected / Reopened'); assert.equal(t.newReply, e(2).ref); assert.ok(t.hist.some(h => /reply received from Buyer/.test(h)));
+    assert.equal(E(S, 'm1').status, 'Assigned');
+    ok('a reply to an allocated email joins its task (not Unprocessed); the completed task is reopened');
+    assert.equal(e(6).status, 'Linked to thread'); assert.equal(e(6).linkKind, 'staff'); assert.ok(t.hist.some(h => /mail sent by Asif Ahamed/.test(h))); assert.equal(t.stage, 'Quotation sent to customer');
+    assert.equal(e(3).status, 'Filed'); assert.equal(e(3).folder, 'Sent by our staff'); assert.ok(S.recs.find(x => x.id === 'mfold').d.v.includes('Sent by our staff'));
+    assert.equal(e(5).status, 'Filed'); assert.equal(e(5).folder, 'Sent by our staff'); assert.equal(e(5).parentRef, e(3).ref);
+    ok('staff mails with contact@ in CC: recorded on the task of their conversation (an offer sets “Quotation sent to customer”), otherwise filed in “Sent by our staff” (with replies to them)');
+    assert.equal(e(4).status, 'New / Unprocessed'); assert.equal(e(7).status, 'New / Unprocessed'); assert.equal(e(8).status, 'New / Unprocessed');
+    ok('new customer mails, staff mails addressed To contact@ and forwards still come to Unprocessed');
+    const N = (await st(as)).recs.filter(x => x.c === 'notes').map(x => x.d.text).join('\n');
+    assert.match(N, /New reply on .* from Buyer/);
+  } finally { await stop(s) }
+}
+
 async function main() {
   console.log(LIVE ? 'Mode: Azure-style (live copy on local disk)' : 'Mode: normal');
   const bad = spawn(process.execPath, SERVER, { env: { ...process.env, PORT: String(PORT + 2), DATA_DIR: tmpDir('sg-erp-bad-'), WEBSITE_SITE_NAME: 'erp-test', INIT_ADMIN_PASSWORD: '', INIT_STAFF_PASSWORD: 'ServeGas@123' }, stdio: ['ignore', 'ignore', 'pipe'] });
@@ -275,6 +324,7 @@ async function main() {
     ok('"Forgot password" without mail: same answer for unknown names, GN Master notified, password unchanged, repeated requests blocked');
   }
   await forgotWithMail();
+  await threadMail();
   console.log('\nAll server checks passed.');
 }
 main().then(async () => { await stop(srv); for (const d of TEMP) fs.rmSync(d, { recursive: true, force: true }) }, e => { console.error(e); for (const s of PROCS) try { s.kill() } catch (x) { } process.exit(1) });
