@@ -16,7 +16,14 @@
 - Department table: "Unprocessed" now counts mails still unprocessed at the end of the period; mails without a department get their own row.
 - Pending activities: **Received / created** date and **Days pending** columns.
 
-## 4. Go-live (1 January 2027): Clear trial data
+## 4. Fathima's home and My Tasks
+- Fathima's home no longer shows the long "Assigned by me – live status" table (other roles keep it).
+- Fathima's **My Tasks** opens with small cards (New, Accepted & ongoing, Waiting, Submitted for review, Overdue, Rejected, Completed, Assigned by me, To review, Management tasks, All). Click a card to list those tasks.
+
+## 5. Period filter
+- Overview page: Month now shows a month and a year dropdown (works in every browser).
+
+## 6. Go-live (1 January 2027): Clear trial data
 Only GN Master sees this. Do it once, just before going live.
 1. Sign in as **gn** → Settings & Masters → **System**.
 2. Card **Go-live: clear trial data** → check the go-live date (default 1 Jan 2027).
