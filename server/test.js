@@ -325,6 +325,15 @@ async function main() {
   }
   await forgotWithMail();
   await threadMail();
+  { // go-live: GN Master clears trial data; staff and logins stay
+    r = await asif.req('/api/admin/clear-trial', { body: { confirm: 'CLEAR', fromDate: '2027-01-01' } }); assert.ok([401, 403].includes(r.s));
+    r = await gn.req('/api/admin/clear-trial', { body: { fromDate: '2027-01-01' } }); assert.equal(r.s, 400);
+    r = await gn.req('/api/admin/clear-trial', { body: { confirm: 'CLEAR', fromDate: '2027-01-01' } }); assert.equal(r.s, 200, JSON.stringify(r.j)); assert.match(r.j.backup, /^erp-.*\.sqlite$/);
+    st = await gn.state(); assert.ok(!st.recs.some(x => ['eml', 'enq', 'quo', 'meet', 'ops', 'tasks', 'notes'].includes(x.c) && !x.del));
+    assert.ok(st.recs.some(x => x.c === 'emps')); assert.equal(st.recs.find(x => x.c === 'doc' && x.id === 'mailCap').d.v.fromDate, '2027-01-01');
+    r = await new Client().login('jithu', STAFF_PW); assert.equal(r.s, 200);
+    ok('Clear trial data: GN Master only, backup first, business records gone, staff/logins kept, emails from the go-live date');
+  }
   console.log('\nAll server checks passed.');
 }
 main().then(async () => { await stop(srv); for (const d of TEMP) fs.rmSync(d, { recursive: true, force: true }) }, e => { console.error(e); for (const s of PROCS) try { s.kill() } catch (x) { } process.exit(1) });

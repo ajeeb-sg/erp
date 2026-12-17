@@ -336,6 +336,11 @@ async function api(req, res, M, p, q) {
       C.broadcast('users'); return send(res, 200, { ok: true });
     }
     if (p === '/api/admin/backup-now') { const f = await backupNow(); C.tx(() => C.audit(U, 'Server backup created: ' + f)); return send(res, 200, { file: f }) }
+    if (p === '/api/admin/clear-trial') {
+      const fd = String(b.fromDate || ''); if (b.confirm !== 'CLEAR') return send(res, 400, { error: 'Confirmation missing' }); if (fd && !/^\d{4}-\d{2}-\d{2}$/.test(fd)) return send(res, 400, { error: 'Invalid go-live date' });
+      const f = await backupNow(); const n = C.tx(() => C.clearTrial(fd)); const tot = Object.values(n).reduce((a, x) => a + x, 0);
+      C.tx(() => C.audit(U, `Trial data cleared before go-live (${tot} records: ${Object.entries(n).map(([k, v]) => k + ' ' + v).join(', ')}); backup ${f}; emails from ${fd || '(no date)'}`)); C.broadcast(); return send(res, 200, { removed: n, backup: f });
+    }
     if (p === '/api/admin/demo') { const n = C.tx(() => C.seedDemo(C.nextRev())); C.tx(() => C.audit(U, `DEMO DATA emails re-seeded (${n} added)`)); C.broadcast(); return send(res, 200, { added: n }) }
     if (p === '/api/admin/emp-rename') {
       const er = C.Q.recColl.all('emps').find(r => r.id === String(b.id || '')); if (!er) return send(res, 404, { error: 'No such employee' });
