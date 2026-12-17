@@ -329,7 +329,8 @@ const DEMO = [
   ['Order confirmation – LPO 4471 for pressure regulators', 'Stores Department', 'stores@demo-facilities.example', 'Purchase Order', 'Dear Sir,\n\nWe confirm our LPO 4471 for the pressure regulators as per your offer. Delivery to our main store.\n\nStores', [['LPO_4471.pdf', 64000]]],
   ['Technical clarification – drawings for gas train assembly', 'Design Office', 'design@demo-epc.example', 'Others', 'Hello,\n\nPlease review the attached GA drawings for the gas train assembly and send your technical comments.\n\nDesign Office', [['GA_Gas_Train_Rev0.pdf', 1450000]]],
   ['Courier pickup – documents for vendor registration', 'Courier Desk', 'pickup@demo-courier.example', 'Admin', 'Dear Customer,\n\nYour courier pickup for vendor registration documents is booked for tomorrow 10:00.\n\nCourier Desk', []]];
-const CAT_DEPT = { 'New Enquiry': 'Sales', 'RFQ / Request for Quotation': 'Sales', 'Customer Follow-up': 'Sales', 'Supplier Enquiry': 'Operations', 'Purchase Order': 'Sales', 'Accounts & Finance': 'Accounts & Finance', 'HR': 'HR', 'Admin': 'Admin', 'General Correspondence': 'Admin', 'Others': '' };
+const CAT_NEW = { 'New Enquiry':'Client Enquiry / RFQ','RFQ / Request for Quotation':'Client Enquiry / RFQ','Customer Follow-up':'Client Follow-up / PO','Purchase Order':'Client Follow-up / PO','Supplier Enquiry':'Supplier','Accounts & Finance':'Internal / Admin','HR':'Internal / Admin','Admin':'Internal / Admin','General Correspondence':'Info / Others','Others':'Info / Others' };
+const CAT_DEPT = { 'Client Enquiry / RFQ': 'Sales', 'Client Follow-up / PO': 'Sales', 'Supplier': 'Operations', 'Internal / Admin': 'Admin', 'Info / Others': '', 'New Enquiry': 'Sales', 'RFQ / Request for Quotation': 'Sales', 'Customer Follow-up': 'Sales', 'Supplier Enquiry': 'Operations', 'Purchase Order': 'Sales', 'Accounts & Finance': 'Accounts & Finance', 'HR': 'HR', 'Admin': 'Admin', 'General Correspondence': 'Admin', 'Others': '' };
 function seedDemo(rev) {
   let n = 0; const base = Date.now();
   const have = new Set(Q.recColl.all('eml').map(r => JSON.parse(r.data).msgId));
@@ -337,7 +338,7 @@ function seedDemo(rev) {
     const msgId = 'demo-' + (i + 1); if (have.has(msgId)) return;
     const d = new Date(base - (i * 4 + 1) * 3600e3 - i * 997e3);
     const ref = nextRef('eml');
-    putRec('eml', ref, { ref, demo: true, box: 'company', mailbox: MAILBOX, msgId, convId: 'DEMO-THREAD-' + (i + 1), internetId: '<' + msgId + '@demo.example>', subject: m[0], fromName: m[1], fromEmail: m[2], received: d.toISOString(), rdate: isoD(d), preview: m[4] + '\n\n— DEMO DATA: sample email for allocation testing. No real customer is involved and no email is ever sent from this record.', attachments: m[5].map(([name, size]) => ({ name, size, demo: true })), webLink: '', source: 'DEMO DATA', category: m[3], catAuto: true, dept: CAT_DEPT[m[3]] || '', assignee: '', status: 'New / Unprocessed', remarks: '', followUp: '', actions: '', created: isoD(d), hist: [] }, rev);
+    putRec('eml', ref, { ref, demo: true, box: 'company', mailbox: MAILBOX, msgId, convId: 'DEMO-THREAD-' + (i + 1), internetId: '<' + msgId + '@demo.example>', subject: m[0], fromName: m[1], fromEmail: m[2], received: d.toISOString(), rdate: isoD(d), preview: m[4] + '\n\n— DEMO DATA: sample email for allocation testing. No real customer is involved and no email is ever sent from this record.', attachments: m[5].map(([name, size]) => ({ name, size, demo: true })), webLink: '', source: 'DEMO DATA', category: CAT_NEW[m[3]] || m[3], catAuto: true, dept: CAT_DEPT[m[3]] || '', assignee: '', status: 'New / Unprocessed', remarks: '', followUp: '', actions: '', created: isoD(d), hist: [] }, rev);
     n++
   });
   return n
@@ -388,8 +389,15 @@ function migrateStaff() { // 2026-12: Aman Sayooj renamed Amal Raj (login amal);
     const st = getRec('doc', 'settings'); if (st && st.v && Array.isArray(st.v.quoTeam) && !st.v.quoTeam.includes('Sidharth')) { st.v.quoTeam = st.v.quoTeam.concat('Sidharth'); putRec('doc', 'settings', st, rev) }
     audit(null, 'Employee Sidharth (Proposal) and login sidharth added'); setkv('mig:sid1', true) });
 }
+function migrateCats() { // 2026-12 (v23): 10 email categories reduced to 5; department stays as it was
+  if (kv('mig:cat5', false)) return;
+  tx(() => { const rev = nextRev(); let n = 0;
+    for (const r of Q.recColl.all('eml')) { const e = JSON.parse(r.data); const c = CAT_NEW[e.category]; if (c && c !== e.category) { e.category = c; putRec('eml', e.ref, e, rev); n++ } }
+    if (n) audit(null, `Email categories reduced to 5: ${n} emails moved to the new categories`);
+    setkv('mig:cat5', true) });
+}
 function migrate() { // upgrade older databases: Asif's designation, quotation workflow settings and statuses
-  migratePM(); migrateStaff();
+  migratePM(); migrateStaff(); migrateCats();
   if (!getRec('doc', 'mfold')) tx(() => putRec('doc', 'mfold', { v: MFOLD.slice() }, nextRev()));
   if (kv('mig:quo2', false)) return;
   tx(() => { const rev = nextRev(); const st = getRec('doc', 'settings');
@@ -588,7 +596,7 @@ function init() {
     if (!allUsers().length) { putUser(mkUser('gn', 'GN Master Management', 'admin', '', INIT_PW.admin)); EMPS.forEach(([name, , , u, role]) => putUser(mkUser(u, name, role, name, INIT_PW.staff))) }
     if (process.env.SEED_DEMO === '1') seedDemo(rev);
     // these one-time upgrades describe changes already built into EMPS above
-    setkv('mig:pm1', true); setkv('mig:amal1', true); setkv('mig:sid1', true); setkv('mig:quo2', true);
+    setkv('mig:pm1', true); setkv('mig:amal1', true); setkv('mig:sid1', true); setkv('mig:quo2', true); setkv('mig:cat5', true);
     setkv('init', true);
     audit(null, `Server database initialised (${EMPS.length} employee accounts and GN Master; every account must set a new password at first sign-in)`);
   });
@@ -604,7 +612,7 @@ module.exports = {
   get db() { return db }, Q, tx, uid, kv, setkv, nowISO, isoD, nextRev, getRec, putRec, delRec, audit, findRef, nextRef, serverNote,
   getUser, putUser, allUsers, pubUser, mkUser, checkPw, setPw, checkPwAsync, hashPwAsync, ctx, canSee, stateFor, applySync, importLegacy, deadlineJob,
   seedDemo, renameEmpCore, ensure, wipe, init, migrate, open, configProblems, acquireLease, releaseLease, listBackups,
-  COMPANY, MAILBOX, ROLES, BUS, INIT_PW, INIT_PW_PUBLIC, CAT_DEPT, DATA_DIR, FILES_DIR, BACKUP_DIR, DB_FILE, LIVE_FILE, LIVE: !!LIVE_DIR, ON_AZURE, PROD,
+  COMPANY, MAILBOX, ROLES, BUS, INIT_PW, INIT_PW_PUBLIC, CAT_DEPT, CAT_NEW, DATA_DIR, FILES_DIR, BACKUP_DIR, DB_FILE, LIVE_FILE, LIVE: !!LIVE_DIR, ON_AZURE, PROD,
   snapshotTo, snapshotToAsync, persist,
   setBroadcast: f => { broadcastHook = f }, broadcast,
 };
