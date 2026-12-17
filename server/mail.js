@@ -42,7 +42,8 @@ const CLS_RULES = [ // same rules as the browser (index.html classify)
   ['Supplier Enquiry', /(supplier|vendor|our offer|price list|catalogue|catalog|distributor|introduc(e|ing) our|our products)/i],
   ['New Enquiry', /(enquiry|inquiry|requirement|interested in|looking for|request for information|we need|we require)/i],
   ['Admin', /(\badmin\b|office|renewal|licen[cs]e|\bcourier\b|registration|visa)/i]];
-const classify = s => { for (const [c, re] of CLS_RULES) if (re.test(s)) return c; return 'General Correspondence' };
+const clsSub = s => { for (const [c, re] of CLS_RULES) if (re.test(s)) return c; return 'General Correspondence' };
+const classify = s => C.CAT_NEW[clsSub(s)] || clsSub(s); // one of the 5 email categories
 
 let tok = { a: '', exp: 0 };
 async function assertion() { // a token from the managed identity, for the audience the federated credential trusts
@@ -191,8 +192,8 @@ async function fetchBox(box, addr, initDays) {
     const rev = C.nextRev();
     for (const m of found) {
       if (C.Q.emlKnown.get(box, String(m.msgId), m.inet, m.inet)) continue;
-      const cat = classify((m.subject || '') + ' \n ' + String(m.preview || '').slice(0, 800)), d = new Date(m.received), ref = C.nextRef('eml');
-      const r = { ref, box, mailbox: addr, msgId: m.msgId, convId: m.conv, internetId: m.inet, subject: m.subject || '(no subject)', fromName: m.fromName, fromEmail: m.fromEmail, received: d.toISOString(), rdate: C.isoD(d), preview: String(m.preview).slice(0, 6000), to: m.to, cc: m.cc, attachments: m.att, webLink: m.webLink, source: 'Microsoft 365', category: cat, catAuto: true, dept: C.CAT_DEPT[cat] || '', assignee: '', status: UNP, remarks: '', followUp: '', actions: '', created: C.isoD(d), hist: [], createdBy: 'system', updatedAt: C.nowISO(), updatedBy: 'system' };
+      const csub = clsSub((m.subject || '') + ' \n ' + String(m.preview || '').slice(0, 800)), cat = C.CAT_NEW[csub] || csub, d = new Date(m.received), ref = C.nextRef('eml');
+      const r = { ref, box, mailbox: addr, msgId: m.msgId, convId: m.conv, internetId: m.inet, subject: m.subject || '(no subject)', fromName: m.fromName, fromEmail: m.fromEmail, received: d.toISOString(), rdate: C.isoD(d), preview: String(m.preview).slice(0, 6000), to: m.to, cc: m.cc, attachments: m.att, webLink: m.webLink, source: 'Microsoft 365', category: cat, catAuto: true, dept: C.CAT_DEPT[csub] || '', assignee: '', status: UNP, remarks: '', followUp: '', actions: '', created: C.isoD(d), hist: [], createdBy: 'system', updatedAt: C.nowISO(), updatedBy: 'system' };
       r.thread = box === 'company' ? threadAuto(rev, r, addr) : '';
       C.putRec('eml', ref, r, rev); added.push(r);
     }

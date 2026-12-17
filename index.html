@@ -345,7 +345,8 @@ const DEMO = [
   ['Order confirmation – LPO 4471 for pressure regulators', 'Stores Department', 'stores@demo-facilities.example', 'Purchase Order', 'Dear Sir,\n\nWe confirm our LPO 4471 for the pressure regulators as per your offer. Delivery to our main store.\n\nStores', [['LPO_4471.pdf', 64000]]],
   ['Technical clarification – drawings for gas train assembly', 'Design Office', 'design@demo-epc.example', 'Others', 'Hello,\n\nPlease review the attached GA drawings for the gas train assembly and send your technical comments.\n\nDesign Office', [['GA_Gas_Train_Rev0.pdf', 1450000]]],
   ['Courier pickup – documents for vendor registration', 'Courier Desk', 'pickup@demo-courier.example', 'Admin', 'Dear Customer,\n\nYour courier pickup for vendor registration documents is booked for tomorrow 10:00.\n\nCourier Desk', []]];
-const CAT_DEPT = { 'New Enquiry': 'Sales', 'RFQ / Request for Quotation': 'Sales', 'Customer Follow-up': 'Sales', 'Supplier Enquiry': 'Operations', 'Purchase Order': 'Sales', 'Accounts & Finance': 'Accounts & Finance', 'HR': 'HR', 'Admin': 'Admin', 'General Correspondence': 'Admin', 'Others': '' };
+const CAT_NEW = { 'New Enquiry':'Client Enquiry / RFQ','RFQ / Request for Quotation':'Client Enquiry / RFQ','Customer Follow-up':'Client Follow-up / PO','Purchase Order':'Client Follow-up / PO','Supplier Enquiry':'Supplier','Accounts & Finance':'Internal / Admin','HR':'Internal / Admin','Admin':'Internal / Admin','General Correspondence':'Info / Others','Others':'Info / Others' };
+const CAT_DEPT = { 'Client Enquiry / RFQ': 'Sales', 'Client Follow-up / PO': 'Sales', 'Supplier': 'Operations', 'Internal / Admin': 'Admin', 'Info / Others': '', 'New Enquiry': 'Sales', 'RFQ / Request for Quotation': 'Sales', 'Customer Follow-up': 'Sales', 'Supplier Enquiry': 'Operations', 'Purchase Order': 'Sales', 'Accounts & Finance': 'Accounts & Finance', 'HR': 'HR', 'Admin': 'Admin', 'General Correspondence': 'Admin', 'Others': '' };
 function seedDemo(rev) {
   let n = 0; const base = Date.now();
   const have = new Set(Q.recColl.all('eml').map(r => JSON.parse(r.data).msgId));
@@ -353,7 +354,7 @@ function seedDemo(rev) {
     const msgId = 'demo-' + (i + 1); if (have.has(msgId)) return;
     const d = new Date(base - (i * 4 + 1) * 3600e3 - i * 997e3);
     const ref = nextRef('eml');
-    putRec('eml', ref, { ref, demo: true, box: 'company', mailbox: MAILBOX, msgId, convId: 'DEMO-THREAD-' + (i + 1), internetId: '<' + msgId + '@demo.example>', subject: m[0], fromName: m[1], fromEmail: m[2], received: d.toISOString(), rdate: isoD(d), preview: m[4] + '\n\n— DEMO DATA: sample email for allocation testing. No real customer is involved and no email is ever sent from this record.', attachments: m[5].map(([name, size]) => ({ name, size, demo: true })), webLink: '', source: 'DEMO DATA', category: m[3], catAuto: true, dept: CAT_DEPT[m[3]] || '', assignee: '', status: 'New / Unprocessed', remarks: '', followUp: '', actions: '', created: isoD(d), hist: [] }, rev);
+    putRec('eml', ref, { ref, demo: true, box: 'company', mailbox: MAILBOX, msgId, convId: 'DEMO-THREAD-' + (i + 1), internetId: '<' + msgId + '@demo.example>', subject: m[0], fromName: m[1], fromEmail: m[2], received: d.toISOString(), rdate: isoD(d), preview: m[4] + '\n\n— DEMO DATA: sample email for allocation testing. No real customer is involved and no email is ever sent from this record.', attachments: m[5].map(([name, size]) => ({ name, size, demo: true })), webLink: '', source: 'DEMO DATA', category: CAT_NEW[m[3]] || m[3], catAuto: true, dept: CAT_DEPT[m[3]] || '', assignee: '', status: 'New / Unprocessed', remarks: '', followUp: '', actions: '', created: isoD(d), hist: [] }, rev);
     n++
   });
   return n
@@ -404,8 +405,15 @@ function migrateStaff() { // 2026-12: Aman Sayooj renamed Amal Raj (login amal);
     const st = getRec('doc', 'settings'); if (st && st.v && Array.isArray(st.v.quoTeam) && !st.v.quoTeam.includes('Sidharth')) { st.v.quoTeam = st.v.quoTeam.concat('Sidharth'); putRec('doc', 'settings', st, rev) }
     audit(null, 'Employee Sidharth (Proposal) and login sidharth added'); setkv('mig:sid1', true) });
 }
+function migrateCats() { // 2026-12 (v23): 10 email categories reduced to 5; department stays as it was
+  if (kv('mig:cat5', false)) return;
+  tx(() => { const rev = nextRev(); let n = 0;
+    for (const r of Q.recColl.all('eml')) { const e = JSON.parse(r.data); const c = CAT_NEW[e.category]; if (c && c !== e.category) { e.category = c; putRec('eml', e.ref, e, rev); n++ } }
+    if (n) audit(null, `Email categories reduced to 5: ${n} emails moved to the new categories`);
+    setkv('mig:cat5', true) });
+}
 function migrate() { // upgrade older databases: Asif's designation, quotation workflow settings and statuses
-  migratePM(); migrateStaff();
+  migratePM(); migrateStaff(); migrateCats();
   if (!getRec('doc', 'mfold')) tx(() => putRec('doc', 'mfold', { v: MFOLD.slice() }, nextRev()));
   if (kv('mig:quo2', false)) return;
   tx(() => { const rev = nextRev(); const st = getRec('doc', 'settings');
@@ -740,8 +748,9 @@ const TS=['Assigned – Awaiting Acknowledgement','Acknowledged','In Progress','
 const UNP='New / Unprocessed',FILED='Filed',LINKED='Linked to thread',STAFF_F='Sent by our staff',EMS=[UNP,'Under Review','Assigned','In Progress','Completed','On Hold',FILED,LINKED];
 const MFOLD0=['CV / Job applications (HR)','Company introductions / Vendors','Info only (FYI)','Spam / Not needed'];
 const emDone=r=>r.status=='Completed'||r.status==FILED||r.status=='Linked to thread';
-const ECATS=['New Enquiry','RFQ / Request for Quotation','Customer Follow-up','Supplier Enquiry','Purchase Order','Accounts & Finance','HR','Admin','General Correspondence','Others'];
-const CAT_DEPT={'New Enquiry':'Sales','RFQ / Request for Quotation':'Sales','Customer Follow-up':'Sales','Supplier Enquiry':'Operations','Purchase Order':'Sales','Accounts & Finance':'Accounts & Finance','HR':'HR','Admin':'Admin','General Correspondence':'Admin','Others':''};
+const ECATS=['Client Enquiry / RFQ','Client Follow-up / PO','Supplier','Internal / Admin','Info / Others'];
+const CAT_NEW={'New Enquiry':'Client Enquiry / RFQ','RFQ / Request for Quotation':'Client Enquiry / RFQ','Customer Follow-up':'Client Follow-up / PO','Purchase Order':'Client Follow-up / PO','Supplier Enquiry':'Supplier','Accounts & Finance':'Internal / Admin','HR':'Internal / Admin','Admin':'Internal / Admin','General Correspondence':'Info / Others','Others':'Info / Others'},catNew=c=>CAT_NEW[c]||c,PO_RE=/(purchase order|\bp\.?o\.?\s*(no|number|#|ref)|\blpo\b|order confirmation|confirmed order)/i,isPO=r=>!!r&&catNew(r.category)=='Client Follow-up / PO'&&PO_RE.test((r.subject||'')+' '+String(r.preview||'').slice(0,800));
+const CAT_DEPT={'Client Enquiry / RFQ':'Sales','Client Follow-up / PO':'Sales','Supplier':'Operations','Internal / Admin':'Admin','Info / Others':'','New Enquiry':'Sales','RFQ / Request for Quotation':'Sales','Customer Follow-up':'Sales','Supplier Enquiry':'Operations','Purchase Order':'Sales','Accounts & Finance':'Accounts & Finance','HR':'HR','Admin':'Admin','General Correspondence':'Admin','Others':''};
 const CLS_RULES=[
  ['Purchase Order',/(purchase order|\bp\.?o\.?\s*(no|number|#|ref)|\blpo\b|order confirmation|confirmed order)/i],
  ['RFQ / Request for Quotation',/(\brfq\b|request for quot|quotation request|request for proposal|\brfp\b|tender|bid invitation|invitation to bid|please quote|kindly quote|price quote|quote for|best price)/i],
@@ -751,7 +760,7 @@ const CLS_RULES=[
  ['Supplier Enquiry',/(supplier|vendor|our offer|price list|catalogue|catalog|distributor|introduc(e|ing) our|our products)/i],
  ['New Enquiry',/(enquiry|inquiry|requirement|interested in|looking for|request for information|we need|we require)/i],
  ['Admin',/(\badmin\b|office|renewal|licen[cs]e|\bcourier\b|registration|visa)/i]];
-const classify=s=>{for(const [c,re] of CLS_RULES)if(re.test(s))return c;return 'General Correspondence'};
+const clsSub=s=>{for(const [c,re] of CLS_RULES)if(re.test(s))return c;return 'General Correspondence'},classify=s=>catNew(clsSub(s)); // detailed rule → one of the 5 categories (ECATS)
 const CATS=['Freight Forwarding Quotation Collection','Shipping / Logistics Coordination','Supplier Quotation Collection','Material Availability Follow-up','Delivery Coordination','Customer Documentation','Vendor Registration','Purchase / Supplier Coordination','Other Administrative Activities'];
 const SUBM=['Submitted','Under Customer Review','Won','Lost'];
 const PREP=['Draft','Submitted for Approval','Pending Approval – Asif Ahamed','Returned for Correction','Approved and Ready for Submission'];
@@ -962,7 +971,7 @@ function kpi(i){const [name,L]=KL[i];modal(`${esc(name)} – ${L.length}`,`<div 
 
 /* ---------- generic module lists ---------- */
 let srch='',sflt='';
-const DESC={enq:'All customer enquiries in one list. Enquiries that come by email (category New Enquiry or RFQ) are added here automatically when the email is allocated – no retyping. Use + New only for phone, WhatsApp or walk-in enquiries.',quo:'Quotation preparation, submission, follow-up and outcome.',meet:'Customer meetings, technical meetings and site visits.',ops:'Sales and administrative support activities.',tasks:'Tasks assigned by management, with review and approval.'};
+const DESC={enq:'All customer enquiries in one list. Enquiries that come by email (category Client Enquiry / RFQ) are added here automatically when the email is allocated – no retyping. Use + New only for phone, WhatsApp or walk-in enquiries.',quo:'Quotation preparation, submission, follow-up and outcome.',meet:'Customer meetings, technical meetings and site visits.',ops:'Sales and administrative support activities.',tasks:'Tasks assigned by management, with review and approval.'};
 function rowsOf(k){const q=srch.toLowerCase();return vis(k).filter(r=>(!sflt||r.status==sflt)&&(!q||JSON.stringify(r).toLowerCase().includes(q)))}
 function list(k){const e=E[k],canAdd=k=='tasks'?isMgr():true;
  return `<div class="top"><div><h2>${e.t}</h2><p>${DESC[k]||''}</p></div><div class="row"><input placeholder="Search…" value="${esc(srch)}" oninput="srch=this.value;lb('${k}')">${sel('',e.f.find(x=>x[0]=='status')[2],sflt,`sflt=this.value;lb('${k}')`,'All status')}${canAdd?`<button onclick="edit('${k}')">${k=='tasks'&&!isBse()?'+ Create additional task':'+ New'}</button>`:''}${priv()?`<button class="s" onclick="imp('${k}')">Import CSV</button>`:''}<button class="s" onclick="xMod('${k}','xlsx')">Excel</button><button class="s" onclick="xMod('${k}','pdf')">PDF</button><button class="s" onclick="csv('${k}')">CSV</button></div></div><div class="card tw" id="lb">${lbody(k)}</div><p class="muted sm">Red rows = overdue · Amber rows = follow-up due</p>`}
@@ -1187,7 +1196,7 @@ function emlSave(ref,quiet){const r=db.eml.find(x=>x.ref==ref),o={...r},n=collec
  "New enquiry" in Updates, becomes an Enquiry record by itself: customer, contact, subject and text come from the email, the person it is
  allocated to becomes the enquiry's owner, and email, task and enquiry point to each other. One enquiry per email (never twice).
  "+ New" on the Enquiries page stays for phone, WhatsApp and walk-in enquiries. */
-const ENQ_CATS=['New Enquiry','RFQ / Request for Quotation'],FREE_DOM=/^(gmail|googlemail|yahoo|hotmail|outlook|live|icloud|aol|proton|protonmail|gmx|zoho|yandex|msn)$/i;
+const ENQ_CATS=['Client Enquiry / RFQ','New Enquiry','RFQ / Request for Quotation'],FREE_DOM=/^(gmail|googlemail|yahoo|hotmail|outlook|live|icloud|aol|proton|protonmail|gmx|zoho|yandex|msn)$/i;
 const isEnqMail=r=>!!r&&(r.box||'company')=='company'&&!r.parentRef&&![LINKED,FILED].includes(r.status)&&(r.mtype?r.mtype=='enq':ENQ_CATS.includes(r.category));
 function enqFromEmail(r,asg){if(!me||!priv()||!isEnqMail(r))return null;const t=r.taskRef&&db.tasks.find(x=>x.ref==r.taskRef),st=stamp();
  let q=(r.enqRef&&db.enq.find(x=>x.ref==r.enqRef))||db.enq.find(x=>x.emailRef==r.ref);
@@ -1226,8 +1235,8 @@ const capFrom=()=>{const d=(db.mailCap||{}).fromDate;if(!/^\d{4}-\d{2}-\d{2}$/.t
 const capSince=x=>{const c=capFrom();return c&&Date.parse(c)>Date.parse(x)?c:x};
 const canCap=()=>!!me&&(isAdm()||isBse()||me.role=='gm');
 function lastRecv(){const src=db.settings.mail.provider=='relay'?'Relay':'Microsoft 365';return db.eml.filter(r=>(r.box||'company')=='company'&&!r.demo).filter(r=>r.source==src||(src=='Relay'&&r.source=='IMAP relay')).reduce((m,r)=>r.received>m?r.received:m,'')}
-function capture(m,box,addr){if(capFrom()&&Date.parse(m.received)<Date.parse(capFrom()))return null;const cat=classify((m.subject||'')+' \n '+String(m.preview||'').slice(0,800));const d=new Date(m.received);
- const c=mk('eml',{box:box||'company',mailbox:addr||MAILBOX,msgId:m.id,convId:m.conv||'',internetId:m.inet||'',subject:m.subject||'(no subject)',fromName:m.fromName||'',fromEmail:m.fromEmail||'',received:d.toISOString(),rdate:isoD(d),preview:String(m.preview||'').slice(0,6000),attachments:m.att||[],to:m.to||[],cc:m.cc||[],webLink:m.webLink||'',source:m.src,category:cat,catAuto:true,dept:CAT_DEPT[cat]||'',assignee:'',status:UNP,remarks:'',followUp:'',actions:'',created:isoD(d)});c.thread=threadAuto(c,addr||MAILBOX);return c}
+function capture(m,box,addr){if(capFrom()&&Date.parse(m.received)<Date.parse(capFrom()))return null;const csub=clsSub((m.subject||'')+' \n '+String(m.preview||'').slice(0,800)),cat=catNew(csub);const d=new Date(m.received);
+ const c=mk('eml',{box:box||'company',mailbox:addr||MAILBOX,msgId:m.id,convId:m.conv||'',internetId:m.inet||'',subject:m.subject||'(no subject)',fromName:m.fromName||'',fromEmail:m.fromEmail||'',received:d.toISOString(),rdate:isoD(d),preview:String(m.preview||'').slice(0,6000),attachments:m.att||[],to:m.to||[],cc:m.cc||[],webLink:m.webLink||'',source:m.src,category:cat,catAuto:true,dept:CAT_DEPT[csub]||'',assignee:'',status:UNP,remarks:'',followUp:'',actions:'',created:isoD(d)});c.thread=threadAuto(c,addr||MAILBOX);return c}
 const adrs=L=>(L||[]).map(x=>String((x.emailAddress&&x.emailAddress.address)||'').toLowerCase()).filter(Boolean).slice(0,50);
 const known=(m,box)=>db.eml.some(x=>(x.box||'company')==(box||'company')&&(x.msgId==m.id||(m.inet&&x.internetId==m.inet)));
 async function mailSync(manual){if(syncing)return;const s=db.settings.mail;if(!hasMailTok()){if(manual)toast('Sign in to the mailbox first');return}
@@ -1371,8 +1380,8 @@ function MET(f,t,emp,dept){const ok=(k,r)=>(!emp||own(k,r).includes(emp))&&(!dep
  const m={f,t,EM,EN,QU,MT,OP,TK:TK_,emR,emUn:emR.filter(r=>r.status==UNP),emUnNow:EM.filter(r=>r.status==UNP),
   enqNew:EN.filter(r=>inR(r.created,f,t)),enqAlloc:EN.filter(r=>r.assignee&&inR(r.allocatedAt||r.created,f,t)),enqPend:EN.filter(r=>!E.enq.done.includes(r.status)&&String(r.created)<=t),
   quoPrep:QU.filter(r=>inR(r.created,f,t)),quoSub:QU.filter(r=>inR(r.submitted,f,t)),quoAppr:QU.filter(r=>qPend(r.status)&&String(r.created)<=t),
-  fuAct,emFu:emR.filter(r=>r.category=='Customer Follow-up'),fuDue:QU.filter(q=>!E.quo.done.includes(q.status)&&q.nextFU&&q.nextFU<=t&&!qPrep(q.status)),
-  poEm:emR.filter(r=>r.category=='Purchase Order'),won:QU.filter(q=>q.status=='Won'&&inR(q.wonAt,f,t)),
+  fuAct,emFu:emR.filter(r=>catNew(r.category)=='Client Follow-up / PO'&&!isPO(r)),fuDue:QU.filter(q=>!E.quo.done.includes(q.status)&&q.nextFU&&q.nextFU<=t&&!qPrep(q.status)),
+  poEm:emR.filter(isPO),won:QU.filter(q=>q.status=='Won'&&inR(q.wonAt,f,t)),
   opsAct:OP.filter(r=>inR(r.created,f,t)||inR(r.completed,f,t)),opsDone:OP.filter(r=>r.status=='Completed'&&inR(r.completed,f,t)),tkDone:TK_.filter(r=>r.status=='Completed'&&inR(r.completedAt,f,t)),meet:MT.filter(r=>inR(r.date,f,t))};
  const P=[],today=td(),add=(k,r,due,extra)=>P.push({k,r,ref:r.ref,mod:E[k].t,det:itemDet(k,r),owners:own(k,r),owner:own(k,r).join(', ')||'Unallocated',depts:deptsOf(k,r),due,st:r.status,ov:!!(due&&due<today)||!!extra});
  EM.filter(r=>!emDone(r)&&String(r.rdate)<=t&&(r.status==UNP||!r.assignee||(r.followUp&&r.followUp<=t))).forEach(r=>add('eml',r,r.followUp||'',slaLate(r)));
@@ -1738,7 +1747,7 @@ function perf(n,f,t){const T=tasksOf(n),u=(userOf(n)||{}).u,h=(a,b)=>(Date.parse
  return{asg:asg.length,mgmt:asg.filter(isMg).length,acc:acc.length,done:done.length,onT:done.length?Math.round(onT.length/done.length*100):null,ackH:avg(ackH),doneD:avg(dd),
   ret:T.reduce((s,x)=>s+(x.ev||[]).filter(e=>e.a=='return'&&inR(dOf(e.t),f,t)).length,0),open:open.length,od:open.filter(tOd).length,nw:open.filter(x=>x.status==TS[0]).length,pend:open.filter(x=>x.status=='Pending Review').length,
   emR:db.eml.filter(e=>((u&&e.box==u)||(n==BSE_NAME&&(e.box||'company')=='company'))&&inR(e.rdate,f,t)).length,emA:db.eml.filter(e=>e.allocByU&&e.allocByU==u&&inR(dOf(e.assignedAt),f,t)).length,
-  fu:db.quo.reduce((s,q)=>s+(q.fuLog||[]).filter(x=>x.by==n&&inR(x.d,f,t)).length,0)+db.eml.filter(e=>e.assignee==n&&e.category=='Customer Follow-up'&&inR(e.rdate,f,t)).length,
+  fu:db.quo.reduce((s,q)=>s+(q.fuLog||[]).filter(x=>x.by==n&&inR(x.d,f,t)).length,0)+db.eml.filter(e=>e.assignee==n&&catNew(e.category)=='Client Follow-up / PO'&&!isPO(e)&&inR(e.rdate,f,t)).length,
   qp:db.quo.filter(q=>q.by==n&&inR(q.created,f,t)).length,qs:db.quo.filter(q=>q.by==n&&inR(q.submitted,f,t)).length,
   proj:db.meet.filter(m=>m.pm==n&&inR(m.date,f,t)).length+T.filter(x=>x.dept=='Projects'&&(x.ev||[]).some(e=>e.u==n&&inR(dOf(e.t),f,t))).length,
   ops:db.ops.filter(o=>o.assignee==n&&(inR(o.created,f,t)||inR(o.completed,f,t))).length,appr:db.tasks.filter(x=>x.status=='Pending Review'&&x.assignedByU&&x.assignedByU==u&&x.assignee!=n).length,
