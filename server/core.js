@@ -331,6 +331,13 @@ const DEMO = [
   ['Courier pickup – documents for vendor registration', 'Courier Desk', 'pickup@demo-courier.example', 'Admin', 'Dear Customer,\n\nYour courier pickup for vendor registration documents is booked for tomorrow 10:00.\n\nCourier Desk', []]];
 const CAT_NEW = { 'New Enquiry':'Client Enquiry / RFQ','RFQ / Request for Quotation':'Client Enquiry / RFQ','Customer Follow-up':'Client Follow-up / PO','Purchase Order':'Client Follow-up / PO','Supplier Enquiry':'Supplier','Accounts & Finance':'Internal / Admin','HR':'Internal / Admin','Admin':'Internal / Admin','General Correspondence':'Info / Others','Others':'Info / Others' };
 const CAT_DEPT = { 'Client Enquiry / RFQ': 'Sales', 'Client Follow-up / PO': 'Sales', 'Supplier': 'Operations', 'Internal / Admin': 'Admin', 'Info / Others': '', 'New Enquiry': 'Sales', 'RFQ / Request for Quotation': 'Sales', 'Customer Follow-up': 'Sales', 'Supplier Enquiry': 'Operations', 'Purchase Order': 'Sales', 'Accounts & Finance': 'Accounts & Finance', 'HR': 'HR', 'Admin': 'Admin', 'General Correspondence': 'Admin', 'Others': '' };
+function clearTrial(fromDate) { // go-live: remove all trial business data; staff, logins, folders, settings and mailbox connections stay
+  const rev = nextRev(), n = {};
+  for (const c of [...BUS, 'notes', 'daily', 'mailLog', 'zohoLog']) { const L = Q.recColl.all(c); n[c] = L.length; for (const r of L) delRec(c, r.id, rev) }
+  for (const k of Object.keys(PFX)) setkv('n:' + k, 0);
+  if (fromDate) putRec('doc', 'mailCap', { v: { fromDate, by: 'GN Master (clear trial data)', at: nowISO() } }, rev);
+  return n;
+}
 function seedDemo(rev) {
   let n = 0; const base = Date.now();
   const have = new Set(Q.recColl.all('eml').map(r => JSON.parse(r.data).msgId));
@@ -609,7 +616,7 @@ function wipe() { // GN Master "Reset all data": business data, counters and fil
 }
 
 module.exports = {
-  get db() { return db }, Q, tx, uid, kv, setkv, nowISO, isoD, nextRev, getRec, putRec, delRec, audit, findRef, nextRef, serverNote,
+  get db() { return db }, Q, tx, uid, kv, setkv, nowISO, isoD, nextRev, getRec, putRec, delRec, audit, findRef, nextRef, serverNote, clearTrial,
   getUser, putUser, allUsers, pubUser, mkUser, checkPw, setPw, checkPwAsync, hashPwAsync, ctx, canSee, stateFor, applySync, importLegacy, deadlineJob,
   seedDemo, renameEmpCore, ensure, wipe, init, migrate, open, configProblems, acquireLease, releaseLease, listBackups,
   COMPANY, MAILBOX, ROLES, BUS, INIT_PW, INIT_PW_PUBLIC, CAT_DEPT, CAT_NEW, DATA_DIR, FILES_DIR, BACKUP_DIR, DB_FILE, LIVE_FILE, LIVE: !!LIVE_DIR, ON_AZURE, PROD,
