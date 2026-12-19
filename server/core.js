@@ -220,7 +220,7 @@ const EMPS = [ // name, department, designation, username, role
   ['Muhammed Absar', 'Projects', 'Projects', 'absar', 'emp'],
   ['Leogin Joshi', 'Projects', 'Projects', 'leogin', 'emp'],
   ['Jithu Bhaskar', 'Proposal', 'Proposal', 'jithu', 'emp'],
-  ['Fathima Mir', 'Sales', 'Sales / Business Support Executive', 'fathima', 'bse'],
+  ['Fatima Mir', 'Sales', 'Sales / Business Support Executive', 'fathima', 'bse'],
   ['Amal Raj', 'Proposal', 'Proposal', 'amal', 'emp'],
   ['Sidharth', 'Proposal', 'Proposal', 'sidharth', 'emp'],
   ['Ajeeb Palliyali', 'Accounts & Finance', 'Manager – Accounts and Operations', 'ajeeb', 'am']];
@@ -390,6 +390,10 @@ function migrateStaff() { // 2026-12: Aman Sayooj renamed Amal Raj (login amal);
     const has = n => Q.recColl.all('emps').some(r => JSON.parse(r.data).name === n);
     if (has('Aman Sayooj') && !has('Amal Raj')) { const nu = getUser('aman') && !getUser('amal') ? 'amal' : null; const c = renameEmpCore('Aman Sayooj', 'Amal Raj', nu ? 'aman' : null, nu); audit(null, `Employee renamed: Aman Sayooj → Amal Raj${nu ? ' (login aman → amal)' : ''}; ${c} records updated`) }
     setkv('mig:amal1', true) });
+  if (!kv('mig:fatima1', false)) tx(() => { // v25: name spelt Fatima; login "fathima" and password unchanged
+    const has = n => Q.recColl.all('emps').some(r => JSON.parse(r.data).name === n);
+    if (has('Fathima Mir') && !has('Fatima Mir')) { const c = renameEmpCore('Fathima Mir', 'Fatima Mir', null, null); audit(null, `Employee renamed: Fathima Mir → Fatima Mir (login fathima unchanged); ${c} records updated`) }
+    setkv('mig:fatima1', true) });
   if (!kv('mig:sid1', false)) tx(() => { const rev = nextRev();
     if (!Q.recColl.all('emps').some(r => /^sidharth\b/i.test(JSON.parse(r.data).name))) { const id = uid(); putRec('emps', id, { id, name: 'Sidharth', dept: 'Proposal', desig: 'Proposal', email: '', active: true }, rev) }
     if (!getUser('sidharth') && !allUsers().some(u => u.emp === 'Sidharth')) putUser(mkUser('sidharth', 'Sidharth', 'emp', 'Sidharth', INIT_PW.staff));
@@ -533,7 +537,7 @@ function applySync(U, ops, audits) {
   return { rev: kv('rev', 0), rejected, applied: applied.length };
 }
 
-const NAME_MAP = { Aman: 'Amal Raj', Amal: 'Amal Raj', 'Aman Sayooj': 'Amal Raj', Sidharth: 'Sidharth', Jithu: 'Jithu Bhaskar', Absar: 'Muhammed Absar', Leo: 'Leogin Joshi', Asif: 'Asif Ahamed', Saffdar: 'Abdul Saffdar', Fathima: 'Fathima Mir', 'JITHU BHASKAR': 'Jithu Bhaskar' };
+const NAME_MAP = { Aman: 'Amal Raj', Amal: 'Amal Raj', 'Aman Sayooj': 'Amal Raj', Sidharth: 'Sidharth', Jithu: 'Jithu Bhaskar', Absar: 'Muhammed Absar', Leo: 'Leogin Joshi', Asif: 'Asif Ahamed', Saffdar: 'Abdul Saffdar', Fathima: 'Fatima Mir', Fatima: 'Fatima Mir', 'Fathima Mir': 'Fatima Mir', 'JITHU BHASKAR': 'Jithu Bhaskar' };
 function importLegacy(U, o) {
   if (!o || typeof o !== 'object' || !Array.isArray(o.enq)) throw Object.assign(new Error('Not a dashboard backup file'), { code: 400 });
   const mp = s => s ? String(s).split(', ').map(x => NAME_MAP[x] || x).join(', ') : s;
@@ -603,7 +607,7 @@ function init() {
     if (!allUsers().length) { putUser(mkUser('gn', 'GN Master Management', 'admin', '', INIT_PW.admin)); EMPS.forEach(([name, , , u, role]) => putUser(mkUser(u, name, role, name, INIT_PW.staff))) }
     if (process.env.SEED_DEMO === '1') seedDemo(rev);
     // these one-time upgrades describe changes already built into EMPS above
-    setkv('mig:pm1', true); setkv('mig:amal1', true); setkv('mig:sid1', true); setkv('mig:quo2', true); setkv('mig:cat5', true);
+    setkv('mig:pm1', true); setkv('mig:amal1', true); setkv('mig:sid1', true); setkv('mig:fatima1', true); setkv('mig:quo2', true); setkv('mig:cat5', true);
     setkv('init', true);
     audit(null, `Server database initialised (${EMPS.length} employee accounts and GN Master; every account must set a new password at first sign-in)`);
   });
