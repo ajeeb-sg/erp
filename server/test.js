@@ -186,7 +186,7 @@ async function main() {
   st = await fathima.state(); t = st.recs.find(x => x.id === tref).d; assert.equal(t.status, 'In Progress'); assert.equal(t.priority, 'High'); assert.deepEqual(t.hist, ['started']); ok('Asif’s status flows back to Fathima; locked fields (priority) stay');
   { // every staff member can assign work to every other staff member, both directions
     const ajeeb = await new Client().ready('ajeeb', STAFF_PW, 'Ajeeb#2026');
-    const pairs = [[asif, 'asif', 'Ajeeb Palliyali', ajeeb, 'mgmt'], [absar, 'absar', 'Asif Ahamed', asif, 'wf'], [ajeeb, 'ajeeb', 'Muhammed Absar', absar, 'mgmt'], [absar, 'absar', 'Fathima Mir', fathima, 'wf']];
+    const pairs = [[asif, 'asif', 'Ajeeb Palliyali', ajeeb, 'mgmt'], [absar, 'absar', 'Asif Ahamed', asif, 'wf'], [ajeeb, 'ajeeb', 'Muhammed Absar', absar, 'mgmt'], [absar, 'absar', 'Fatima Mir', fathima, 'wf']];
     for (const [from, fu, to, toC, kind] of pairs) {
       const ref = await from.ref('tasks');
       r = await from.sync([{ c: 'tasks', id: ref, set: { ref, kind, title: 'Cross-team job ' + ref, assignee: to, status: 'Assigned – Awaiting Acknowledgement', priority: 'Medium', deadline: '2030-01-01', hist: [] } }]);
@@ -201,7 +201,7 @@ async function main() {
     st = await fathima.state(); const fold = st.recs.find(x => x.c === 'doc' && x.id === 'mfold'); assert.ok(fold && fold.d.v.length >= 4, 'default email folders'); ok('default email folders exist (CV, company introductions, info only, spam)');
     r = await fathima.sync([{ c: 'doc', id: 'mfold', set: { v: [...fold.d.v, 'Tenders'] } }]); assert.equal(r.applied, 1); r = await absar.sync([{ c: 'doc', id: 'mfold', set: { v: [] } }]); assert.equal(r.applied, 0); ok('Fathima can add a folder; staff cannot change folders');
     r = await asif.sync([{ c: 'doc', id: 'mailCap', set: { v: { fromDate: '2026-12-01' } } }]); assert.equal(r.applied, 0);
-    r = await fathima.sync([{ c: 'doc', id: 'mailCap', set: { v: { fromDate: '2026-12-10', by: 'Fathima Mir' } } }]); assert.equal(r.applied, 1, JSON.stringify(r));
+    r = await fathima.sync([{ c: 'doc', id: 'mailCap', set: { v: { fromDate: '2026-12-10', by: 'Fatima Mir' } } }]); assert.equal(r.applied, 1, JSON.stringify(r));
     st = await absar.state(); assert.equal(st.recs.find(x => x.c === 'doc' && x.id === 'mailCap').d.v.fromDate, '2026-12-10'); ok('only GN Master / GM / Fathima set the "capture emails from" date');
     const eref = await fathima.ref('eml'), tk = await fathima.ref('tasks');
     r = await fathima.sync([{ c: 'eml', id: eref, set: { ref: eref, box: 'company', msgId: 'fold-test-1', subject: 'Site visit request', status: 'Assigned', assignee: 'Muhammed Absar', allocByU: 'fathima', taskRef: tk, hist: [] } }, { c: 'tasks', id: tk, set: { ref: tk, kind: 'wf', emlRef: eref, title: 'Site visit request', assignee: 'Muhammed Absar', status: 'Assigned – Awaiting Acknowledgement', hist: [] } }]); assert.equal(r.applied, 2, JSON.stringify(r));
@@ -285,7 +285,7 @@ async function main() {
     r = await waitUp(BASE2); assert.equal(r.ready, false);
     r = await gn.req('/api/me', { base: BASE2 }); assert.equal(r.s, 503); ok('a second server waits while the first one holds the database');
     const t2 = await gn.ref('tasks');
-    r = await gn.sync([{ c: 'tasks', id: t2, set: { ref: t2, kind: 'mgmt', title: 'Hand-over check', assignee: 'Fathima Mir', status: 'Assigned – Awaiting Acknowledgement', hist: [] } }]); assert.equal(r.applied, 1);
+    r = await gn.sync([{ c: 'tasks', id: t2, set: { ref: t2, kind: 'mgmt', title: 'Hand-over check', assignee: 'Fatima Mir', status: 'Assigned – Awaiting Acknowledgement', hist: [] } }]); assert.equal(r.applied, 1);
     if (process.platform === 'win32') await sleep(1500); // Windows cannot send SIGTERM, so the old server gets no final save – wait for the regular one
     await stop(srv); srv = srv2; BASE = BASE2;
     await waitReady();
