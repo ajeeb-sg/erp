@@ -92,7 +92,7 @@ async function gget(url) {
    index.html has the same rules for the browser test version (threadAuto / threadAttach). */
 const STAFF_FOLDER = 'Sent by our staff', LINKED = 'Linked to thread', FILED = 'Filed', UNP = 'New / Unprocessed';
 const REPLY_REOPEN = true;
-const STAGES = ['Estimation in progress', 'Quotation sent to customer', 'Waiting for customer reply'], QUO_RE = /quot|offer|proposal|\bqtn\b/i;
+const QUO_RE = /quot|offer|proposal|\bqtn\b/i;
 const dom = a => (String(a || '').toLowerCase().split('@')[1] || '').trim();
 const stamp = () => new Date().toLocaleString('en-GB', { timeZone: process.env.TZ || 'Asia/Qatar' });
 function staffEmp(addr) { const a = String(addr || '').toLowerCase(); if (!a) return null; return C.Q.recColl.all('emps').map(r => JSON.parse(r.data)).find(e => String(e.email || '').trim().toLowerCase() === a) || null }
@@ -124,10 +124,13 @@ function threadAttach(rev, r, root, staffN) {
     t.hist = t.hist || []; t.ev = t.ev || []; t.mails = (t.mails || []).concat(r.ref);
     t.hist.push(`${st} ${staffN ? `mail sent by ${staffN} with ${r.mailbox || C.MAILBOX} in CC` : `reply received from ${who}`} – email ${r.ref}: ${r.subject}`);
     t.ev.push({ t: now, u: staffN || who, un: 'system', a: staffN ? 'mailsent' : 'reply', s: t.status, note: `${r.ref}: ${r.subject}` });
-    if (staffN && QUO_RE.test([r.subject, (r.attachments || []).map(a => a.name).join(' ')].join(' ')) && !['Completed', 'Cancelled'].includes(t.status) && STAGES.indexOf(t.stage || '') < 1) { // a quotation going out: the work stage follows (index.html stageSet)
-      const o = t.stage || ''; Object.assign(t, { stage: STAGES[1], stageAt: now, stageBy: staffN });
-      t.ev.push({ t: now, u: staffN, un: 'system', a: 'stage', s: t.status, note: `${STAGES[1]} – mail ${r.ref} with ${r.mailbox || C.MAILBOX} in CC` });
-      t.hist.push(`${st} work stage${o ? ' ' + o + ' →' : ':'} ${STAGES[1]} (${staffN}: mail ${r.ref} with ${r.mailbox || C.MAILBOX} in CC)`);
+    const q = t.quoRef && !['Completed', 'Cancelled'].includes(t.status) && C.getRec('quo', t.quoRef);
+    if (staffN && (r.attachments || []).length && QUO_RE.test([r.subject, ...r.attachments.map(a => a.name)].join(' ')) && q && q.status === 'Approved and Ready for Submission') { // the approved quotation going out: quotation and task move on (index.html quoSentByMail)
+      Object.assign(q, { status: 'Submitted', submitted: C.isoD(new Date(r.received)), method: 'Email', subDetails: `Mail ${r.ref}: ${r.subject}`, submittedBy: staffN, custSubmittedAt: now });
+      q.hist = (q.hist || []).concat(`${st} Approved and Ready for Submission → Submitted: mail ${r.ref} sent by ${staffN} with ${r.mailbox || C.MAILBOX} in CC`);
+      q.reviews = (q.reviews || []).concat({ t: now, by: staffN, a: 'customer-submit', text: `Mail ${r.ref}`, v: q.version || 1 });
+      C.putRec('quo', q.ref, q, rev); C.linkQuo(t, q); C.moveTask(t, q, 'Approved and Ready for Submission', staffN, 'system');
+      C.serverNote(rev, [...new Set([t.assignee, t.assignedByU].filter(Boolean))], `${t.ref}: quotation ${q.ref} marked as sent to the customer (mail ${r.ref} by ${staffN})`, t.ref);
     }
     if (!staffN) {
       t.newReply = r.ref;

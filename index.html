@@ -197,6 +197,22 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px}
 .gd-pills button.on{background:var(--navy);color:#fff}
 .gd-flt label{display:flex;align-items:center;gap:6px;margin:0;color:var(--mut);font-size:13px}.gd-flt select{min-height:40px}
 .gd-live{margin-left:auto;color:var(--mut);font-size:12.5px;padding-right:6px}
+.stp{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.stp.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stp li{border:1px solid var(--bd);border-radius:12px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;background:#fff;min-width:0}
+.stp li>i{font-style:normal;font-weight:700;font-size:13px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#e6e9f5;color:#4a5272}
+.stp li>span{font-size:12.5px;font-weight:600;line-height:1.3;flex:1}.stp li small{font-size:11.5px;color:var(--mut)}.stp li button{width:100%;white-space:normal}
+.stp .dn{background:#f0f8e8;border-color:#bfe09a}.stp .dn>i{background:#3a7f00;color:#fff}.stp .cu{background:#eef1fb;border-color:#a9b6ea}.stp .cu>i{background:#2740a8;color:#fff}
+.stp .nx{border:2px solid #2740a8;padding:9px 7px}.stp .nx>i{background:#2740a8;color:#fff}.stp .lk{background:#f7f8fb}.stp .lk>span{color:#6b7394;font-weight:500}
+.stp-wl{display:flex;gap:6px;width:100%;flex:0 0 auto!important}.stp-wl button{flex:1}.stp-p{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+@media(max-width:700px){.stp,.stp.s3{grid-template-columns:1fr;gap:6px}.stp li{flex-direction:row;text-align:left;padding:8px 10px}.stp .nx{padding:7px 9px}.stp li button{width:auto}.stp-wl{width:auto}}
+#ddb td:last-child,#ddb th:last-child{position:sticky;right:0;background:#fff;box-shadow:-8px 0 8px -8px rgba(10,17,80,.25)}
+.kpis.e8{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.kpis.e8.q3{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis.e8.q1{grid-template-columns:1fr}.e8 .kpi b{font-size:30px}.e8 .kpi{min-height:98px}.e8.q1 .kpi{min-height:0}
+.e8l{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 16px;font-size:13.5px}.e8l a{cursor:pointer;color:var(--blue);font-weight:600;padding:4px 0}.e8l a:hover{text-decoration:underline}
+.e8p>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:12px}.e8p span{display:block}.e8p small{display:block;color:var(--mut);font-size:12px}.e8p span b{font-size:16px;color:#0a1150}
+.rp-link{white-space:normal;display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--bd);border-radius:14px;padding:12px 16px;margin:14px 0;cursor:pointer}.rp-link:hover{background:#f5f7fd}.rp-link span{flex:1;min-width:0}.rp-link small{display:block;color:var(--mut);font-weight:400;font-size:12.5px}.rp-link em{font-style:normal;font-weight:600;color:var(--blue);white-space:nowrap}
+.rp-ns{display:flex;flex-wrap:wrap;white-space:normal;justify-content:space-between;gap:2px 10px;width:100%;margin-top:12px;padding:10px 0 0;background:none;border:0;border-top:1px dashed #c9d0e6;border-radius:0;color:var(--mut);font-size:12.5px;font-weight:500;text-align:left;cursor:pointer;box-shadow:none}.rp-ns:hover{background:none;text-decoration:underline}.rp-ns b{color:#0a1150;white-space:nowrap}
+.rp-dl{margin:28px 0 12px;font-size:19px;color:#0a1150}
+@media(max-width:700px){.kpis.e8,.kpis.e8.q3{grid-template-columns:repeat(2,minmax(0,1fr))}.e8 .kpi{min-height:0}}
 .gd-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:14px}
 .gd button.gd-kpi{color:#fff}
 .gd-kpi{background:linear-gradient(135deg,var(--c),var(--c2));border:0;border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:8px;cursor:pointer;box-shadow:0 8px 20px color-mix(in srgb,var(--c) 26%,transparent);transition:filter .15s}
@@ -233,7 +249,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px}
 .gd-pl{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;border-top:1px solid var(--bd);background:none;padding:8px 2px;cursor:pointer;font-size:13.5px}
 .gd-pl span{display:inline-flex;align-items:center;gap:8px}.gd-pl i{width:10px;height:10px;border-radius:3px}.gd-pl:hover{background:var(--lt)}
 .gd-tr{display:flex;gap:8px;border-bottom:1px solid var(--bd);padding-bottom:4px;overflow-x:auto}
-.gd-tr>div{flex:1;min-width:44px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.gd-tr>div{flex:1;min-width:34px;display:flex;flex-direction:column;align-items:center;gap:6px}
 .gd-tc{height:178px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:5px}
 .gd-tc span{width:36%;max-width:26px;display:flex;flex-direction:column;align-items:center;gap:3px}.gd-tc small{font-size:11.5px;font-weight:700;color:var(--navy)}
 .gd-tc i{width:100%;min-height:2px;border-radius:5px 5px 2px 2px}
@@ -333,7 +349,7 @@ function quoGuard(U, old, set, X, op) {
     const finalOnly = op.app && op.app.attachments && op.app.attachments.every(a => a && a.final === true) && os === 'Approved and Ready for Submission' && ns === 'Submitted';
     if (ch.length || (op.app && op.app.attachments && !finalOnly)) return `Quotation is locked (${os}) – use Revise; any change needs a fresh approval`;
   }
-  const owner = me === old.by || old.createdBy === U.u || ['admin', 'gm', 'bse'].includes(U.role);
+  const owner = me === old.by || holdsQuo(U, old) || old.createdBy === U.u || ['admin', 'gm', 'bse'].includes(U.role);
   if (ns !== os) {
     if (['Submitted for Approval', 'Submitted', 'Draft'].includes(ns) && !owner) return 'Only the quotation preparer (or management) can do this';
     if (ns === 'Submitted for Approval') {
@@ -483,10 +499,123 @@ function migrateStages() { // 2026-12 (v26): work stage "Estimation submitted" m
     if (n) audit(null, `Work stages simplified: ${n} tasks moved to the new stages`);
     setkv('mig:stage26', true) });
 }
+/* ---- task steps (v29) ----
+   One order for quotation work: Estimation in progress → Submit for review → Approved → Quotation sent to customer → Waiting for customer
+   reply → Won / Lost. The quotation is the one source: whenever its status changes, the tasks linked to it move with it, so the approver
+   approves once. This block is the same text in server/core.js and in the browser test backend of index.html (npm test compares them). */
+const STEP = ['Estimation in progress', 'Approved', 'Quotation sent to customer', 'Waiting for customer reply'];
+const stepOfQuo = s => s === 'Approved and Ready for Submission' ? STEP[1] : s === 'Submitted' ? STEP[2] : s === 'Under Customer Review' ? STEP[3] : '';
+const taskOpen_ = t => !t.draft && t.status !== 'Completed' && t.status !== 'Cancelled';
+const withCustomer = t => !!t.sentOld || t.stage === STEP[2] || t.stage === STEP[3]; // the quotation has gone out: the task is not counted overdue
+const enqOfTask = t => t.enqRef || (t.emlRef && (getRec('eml', t.emlRef) || {}).enqRef) || '';
+function tasksOfQuo(q) { // open tasks this quotation belongs to; one made from the enquiry itself belongs to its preparer's task for that enquiry
+  const L = Q.recColl.all('tasks').map(r => JSON.parse(r.data)).filter(taskOpen_);
+  let R = L.filter(t => t.quoRef === q.ref);
+  if (!R.length && q.taskRef) R = L.filter(t => t.ref === q.taskRef && !t.quoRef);
+  if (!R.length && q.enqRef && q.status !== 'Cancelled') R = L.filter(t => t.assignee === q.by && !t.quoRef && enqOfTask(t) === q.enqRef).slice(-1);
+  return R;
+}
+const holdsQuo = (U, q) => !!U.emp && Q.recColl.all('tasks').some(r => { const t = JSON.parse(r.data); return t.quoRef === q.ref && t.assignee === U.emp && taskOpen_(t) });
+function linkQuo(t, q) { Object.assign(t, { quoRef: q.ref, quoVal: +q.value || 0, quoCur: q.currency || 'QAR', quoSt: q.status || 'Draft', quoAppr: q.approver || '' }) }
+function moveTask(t, q, os, who, un) { // the quotation went from os to q.status: put the task on the matching step; returns what happened, '' = nothing
+  const ns = q.status, was = t.status, held = was === TS0, now = nowISO(), st = new Date().toLocaleString('en-GB', { timeZone: 'Asia/Qatar' });
+  let a = '', what = '', note = '';
+  t.ev = t.ev || []; t.hist = t.hist || [];
+  if (qPendS(ns)) {
+    if (qPendS(os)) return '';
+    a = 'submit'; what = 'submitted for review'; t.status = 'Pending Review'; t.review = 'Pending Review'; t.submittedAt = now; t.stage = '';
+    if (t.assignee === q.by && t.ack !== 'Acknowledged') { t.ack = 'Acknowledged'; t.ackAt = t.ackAt || now }
+  } else if (ns === 'Returned for Correction') {
+    a = 'return'; what = 'returned for correction'; note = q.returnNote || ''; if (!held) t.status = 'Rejected / Reopened'; t.review = 'Returned'; t.stage = '';
+    if (note) t.comments = (t.comments || []).concat({ t: now, by: who, text: note });
+  } else if (ns === 'Draft') {
+    if (!os || os === 'Returned for Correction') return '';
+    a = 'revise'; what = 'quotation taken back for changes'; if (!held) t.status = 'In Progress'; t.review = 'Not submitted'; t.stage = STEP[0];
+  } else if (ns === 'Cancelled') {
+    a = 'quocancel'; what = 'quotation cancelled'; if (!held) t.status = 'In Progress'; t.review = 'Not submitted'; t.stage = STEP[0];
+    for (const k of ['quoRef', 'quoVal', 'quoCur', 'quoSt', 'quoAppr']) delete t[k];
+  } else if (ns === 'Won' || ns === 'Lost') {
+    a = ns.toLowerCase(); what = `quotation ${a} – task completed`; note = (ns === 'Won' ? q.po && 'PO ' + q.po : q.reason) || '';
+    Object.assign(t, { status: 'Completed', review: 'Approved', completedAt: now, progress: 100, outcome: ns, stage: '', approvedBy: q.approvedBy || t.approvedBy || '' });
+  } else if (stepOfQuo(ns)) {
+    a = ns === 'Approved and Ready for Submission' ? 'approveq' : 'stage'; t.stage = stepOfQuo(ns); note = a === 'stage' ? t.stage : ''; what = a === 'stage' ? t.stage : 'approved – send the quotation to the customer';
+    if (!held) t.status = 'In Progress'; t.review = 'Approved'; t.approvedBy = q.approvedBy || who; t.stageAt = now; t.stageBy = who;
+  } else return '';
+  if (Q_AFTER.includes(ns) && !t.sentAt) t.sentAt = q.submitted || now;
+  t.ev.push({ t: now, u: who, un, a, s: t.status, from: was, note });
+  t.hist.push(`${st} ${what} (${q.ref}) by ${who}${note && a !== 'stage' ? ': ' + note : ''}`);
+  return what;
+}
+function mirrorMail(t, rev, who) { // the email the task came from shows the same position (index.html mirrorEml)
+  const e = t.emlRef && getRec('eml', t.emlRef); if (!e || e.status === 'Filed') return;
+  const m = { 'In Progress': 'In Progress', 'Waiting for Information': 'On Hold', 'On Hold': 'On Hold', 'Pending Review': 'In Progress', 'Completed': 'Completed' }[t.status] || 'Assigned';
+  if (e.status === m && e.taskStatus === t.status) return;
+  e.taskRef = t.ref; e.taskStatus = t.status; e.hist = e.hist || [];
+  if (e.status !== m) { e.hist.push(`${new Date().toLocaleString('en-GB', { timeZone: 'Asia/Qatar' })} ${e.status} → ${m} (task ${t.ref}: ${t.status}, ${who})`); e.status = m; if (m === 'Completed') e.completedAt = nowISO() }
+  putRec('eml', e.ref, e, rev);
+}
+function quoMoveTasks(U, q, old, rev, ops) { // after a quotation was saved
+  const os = old ? old.status || '' : '', who = U.emp || U.name;
+  if (old && os === q.status && old.value === q.value && old.approver === q.approver) return;
+  for (const t of tasksOfQuo(q)) {
+    linkQuo(t, q);
+    const own = ops.some(o => o && o.c === 'tasks' && String(o.id) === t.ref && o.set && 'status' in o.set); // the page moves this task itself in the same save
+    const what = own || os === q.status ? '' : moveTask(t, q, os, who, U.u);
+    putRec('tasks', t.ref, t, rev);
+    if (!what) continue;
+    mirrorMail(t, rev, who);
+    serverNote(rev, [...new Set([t.assignee, t.assignedByU, ...(t.watchers || [])])].filter(x => x && x !== U.u && x !== U.emp && x !== q.by && x !== q.approver), `${t.ref} – ${what} (${who}): ${t.title || ''}`, t.ref);
+  }
+}
+function stepGuard(old, set) { // no step can be skipped, whatever page or older version sends it
+  const q = old.quoRef ? getRec('quo', old.quoRef) : null, s = q ? q.status : '', step = stepOfQuo(s);
+  if (STEP.indexOf(set.stage) > 0 && set.stage !== old.stage && set.stage !== step) return `“${set.stage}” opens only after the earlier steps are done (price approved by the manager first). Please reload the page.`;
+  if (!step && !qPendS(s)) return null;
+  if (set.status === 'Completed' && old.status !== 'Completed') return qPendS(s) ? `quotation ${q.ref} is waiting for approval by ${q.approver || 'the approver'} – approve the quotation, the task moves with it. Please reload the page.` : `quotation ${q.ref} is still open – the task is completed when it is marked Won or Lost. Please reload the page.`;
+  if (set.status === 'Pending Review' && old.status !== 'Pending Review' && step) return `quotation ${q.ref} is already approved – continue with the next step. Please reload the page.`;
+  if (set.status === 'Rejected / Reopened' && set.review === 'Returned' && qPendS(s)) return `quotation ${q.ref} is with ${q.approver || 'the approver'} – only the approver can return it`;
+  return null;
+}
+function migrateSteps() { // 2026-12 (v29): put every open task on the new step order. Nothing is deleted or completed without a decided quotation; notes stay in the task history
+  if (kv('mig:step29', false)) return;
+  tx(() => {
+    const rev = nextRev(), n = { moved: 0, sent: 0, noPrice: 0 }, st = new Date().toLocaleString('en-GB', { timeZone: 'Asia/Qatar' });
+    const quos = Q.recColl.all('quo').map(r => JSON.parse(r.data)).filter(q => q.status !== 'Cancelled');
+    for (const r of Q.recColl.all('tasks')) {
+      const t = JSON.parse(r.data); if (!taskOpen_(t)) continue;
+      const before = JSON.stringify(t), sent = t.stage === STEP[2] || t.stage === STEP[3], was = t.stage, er = enqOfTask(t);
+      const hard = quos.find(q => q.ref === t.quoRef) || (!t.quoRef && quos.find(q => q.taskRef === t.ref));
+      const q = hard || (!t.quoRef && er && quos.filter(x => x.enqRef === er && x.by === t.assignee && x.status !== 'Lost' && x.status !== 'Won').pop()) || null;
+      const say = x => { t.hist = (t.hist || []).concat(`${st} new step order: ${x}`) };
+      if (!q) { // sent without a price or an approval: it stays where it is and shows what is missing
+        if (sent && !t.sentOld) { t.sentOld = { at: t.stageAt || '', by: t.stageBy || '' }; n.noPrice++; say(`“${was}” was set before prices and approvals were recorded – add the price to bring it into the sales pipeline`) }
+      } else {
+        if (sent && q.status === 'Approved and Ready for Submission') { // approved, and the task says it was sent: the quotation follows
+          q.status = was === STEP[3] ? 'Under Customer Review' : 'Submitted'; q.submitted = q.submitted || isoD(new Date(t.stageAt || nowISO())); q.submittedBy = q.submittedBy || t.stageBy || ''; q.custSubmittedAt = q.custSubmittedAt || t.stageAt || nowISO();
+          q.method = q.method || 'Email'; q.subDetails = q.subDetails || `Marked as sent on task ${t.ref}`; q.hist = (q.hist || []).concat(`${st} Approved and Ready for Submission → ${q.status}: task ${t.ref} already said “${was}”`); putRec('quo', q.ref, q, rev); n.sent++;
+        } else if (sent && !Q_AFTER.includes(q.status)) t.sentOld = { at: t.stageAt || '', by: t.stageBy || '' };
+        linkQuo(t, q);
+        const s = q.status, step = stepOfQuo(s), pause = [TS0, 'Waiting for Information', 'On Hold'].includes(t.status);
+        if (qPendS(s)) { if (t.status !== TS0) t.status = 'Pending Review'; t.review = 'Pending Review'; t.submittedAt = t.submittedAt || q.submittedForApprovalAt || nowISO(); t.stage = '' }
+        else if (step) { t.stage = step; if (!pause && !(t.status === 'Rejected / Reopened' && t.review === 'Returned')) { t.status = 'In Progress'; t.review = 'Approved' } t.approvedBy = q.approvedBy || t.approvedBy || ''; if (step !== STEP[1] && !t.sentAt) t.sentAt = q.submitted || nowISO() }
+        else if (s === 'Won' || s === 'Lost') { t.stage = ''; if (hard && t.status !== 'Rejected / Reopened') Object.assign(t, { status: 'Completed', review: 'Approved', completedAt: s === 'Won' && q.wonAt || nowISO(), progress: 100, outcome: s, sentAt: q.submitted || '' }) }
+        else { t.stage = t.status === 'In Progress' ? STEP[0] : ''; if (t.status === 'Pending Review') { t.status = s === 'Returned for Correction' ? 'Rejected / Reopened' : 'In Progress'; t.review = s === 'Returned for Correction' ? 'Returned' : 'Not submitted'; if (t.status === 'In Progress') t.stage = STEP[0] } }
+        const o = JSON.parse(before); if (o.status !== t.status || (o.stage || '') !== (t.stage || '')) say(`${[o.status, o.stage].filter(Boolean).join(' / ')} → ${[t.status, t.stage].filter(Boolean).join(' / ')} (quotation ${q.ref}: ${s})`);
+      }
+      if (JSON.stringify(t) !== before) { putRec('tasks', t.ref, t, rev); mirrorMail(t, rev, 'new step order'); n.moved++ }
+    }
+    if (n.moved) audit(null, `Tasks put on the new step order: ${n.moved} open tasks updated, ${n.sent} approved quotations marked as sent because their task said so, ${n.noPrice} tasks marked as sent earlier without a price`);
+    setkv('mig:step29', true);
+  });
+}
+/* ---- end of task steps ---- */
 function migrate() { // upgrade older databases: Asif's designation, quotation workflow settings and statuses
   migratePM(); migrateStaff(); migrateCats(); migrateStages();
   if (!getRec('doc', 'mfold')) tx(() => putRec('doc', 'mfold', { v: MFOLD.slice() }, nextRev()));
-  if (kv('mig:quo2', false)) return;
+  if (!kv('mig:quo2', false)) migrateQuo();
+  migrateSteps();
+}
+function migrateQuo() {
   tx(() => { const rev = nextRev(); const st = getRec('doc', 'settings');
     if (st) { delete st.v.quoApprovers; st.v = { ...QUO_DEFAULTS, ...st.v }; putRec('doc', 'settings', st, rev) }
     for (const r of Q.recColl.all('emps')) { const e = JSON.parse(r.data); if (e.name === 'Asif Ahamed' && e.desig === 'Projects') { e.desig = 'Projects / Quotation Approver'; putRec('emps', e.id, e, rev) } }
@@ -560,6 +689,7 @@ function guard(U, c, id, old, op, X) {
     const pass = !mgr && !!U.emp && old.assignee === U.emp && old.kind === 'wf' && !!old.emlRef && typeof set.assignee === 'string' && set.assignee !== U.emp && X.emps.some(e => e.name === set.assignee && e.active !== false);
     if (!mgr) { TASK_LOCK.forEach(k => { if (pass && (k === 'assignee' || k === 'dept')) return; delete set[k] }); if (op.app && !pass) delete op.app.watchers; if (set.status === 'Completed' && old.status !== 'Completed') set.status = 'Pending Review'; if (set.review === 'Approved') delete set.review }
     if ('deadline' in set && set.deadline !== old.deadline) { set.dueN = ''; set.odN = '' }
+    const w = stepGuard(old, set); if (w) return w;
   }
   return null
 }
@@ -603,6 +733,7 @@ function applySync(U, ops, audits) {
       }
       d.updatedAt = nowISO(); d.updatedBy = U.u;
       putRec(c, id, d, rev); applied.push({ c, id });
+      if (c === 'quo') quoMoveTasks(U, d, old, rev, ops);
     }
     for (const a of (audits || []).slice(0, 500)) if (a && a.x) audit(U, a.x);
   });
@@ -644,7 +775,7 @@ function deadlineJob() {
     tx(() => {
       let rev = 0; const R = () => rev || (rev = nextRev());
       for (const row of Q.recColl.all('tasks')) {
-        const x = JSON.parse(row.data); if (!x.deadline || ['Completed'].includes(x.status)) continue;
+        const x = JSON.parse(row.data); if (!x.deadline || x.status === 'Completed' || withCustomer(x)) continue;
         const to = [x.assignee, x.assignedByU].filter(Boolean);
         if (x.deadline < t && x.odN !== x.deadline) { x.odN = x.deadline; serverNote(R(), to, `Overdue: ${x.ref} – ${x.title} (due ${x.deadline})`, x.ref); putRec('tasks', x.ref, x, R()); changed = true }
         else if (x.deadline >= t && x.deadline <= soon && x.dueN !== x.deadline) { x.dueN = x.deadline; serverNote(R(), x.assignee, `Deadline approaching: ${x.ref} – ${x.title} (due ${x.deadline})`, x.ref); putRec('tasks', x.ref, x, R()); changed = true }
@@ -938,13 +1069,16 @@ const modsOf=u=>{const to={tasks:tasksTo(u.role),msync:'mbox'};if(u.role=='pm')t
 const modChoice=role=>MODS.filter(([k])=>(k!='ops'||hasOps(role))&&(k!='team'||role!='pm'));
 const can=m=>me&&modsOf(me).includes(m);
 const priv=()=>me.role!='emp',isAdm=()=>me.role=='admin',isMgr=()=>['admin','gm','tm','am','pm'].includes(me.role),isBse=()=>me.role=='bse';
+/* v29: Asif and the proposal team (Settings → quotation workflow team) have the shorter menu, 8 cards per person and lists that open from the cards */
+const lite=()=>!!me&&['pm','emp'].includes(me.role)&&inQuoTeam(me.emp);
+const LITE_HID=['enq','quo','meet']; // pages opened from the dashboard instead of the menu
 const own=(k,r)=>String(r[E[k].own]||'').split(', ').filter(Boolean);
 const empOf=n=>db.emps.find(e=>e.name==n);
 const emps=(keep)=>{const a=db.emps.filter(e=>e.active!==false).map(e=>e.name);[].concat(keep||[]).filter(Boolean).forEach(n=>{if(!a.includes(n))a.push(n)});return a};
 const deptsOf=(k,r)=>{const s=new Set();if(r.dept)s.add(r.dept);own(k,r).forEach(n=>{const e=empOf(n);if(e&&e.dept)s.add(e.dept)});return[...s]};
 const mine=(k,r)=>!!me.emp&&own(k,r).includes(me.emp);
 const vis=k=>db[k].filter(r=>(priv()||mine(k,r)||r.createdBy==me.u||r.assignedByU==me.u||(r.box&&r.box==me.u))&&(k!='tasks'||r.kind!='wf'||(isBse()&&mine(k,r))));
-const od=(k,r)=>!E[k].done.includes(r.status)&&!!r[E[k].dk]&&r[E[k].dk]<td();
+const od=(k,r)=>k=='tasks'?tOd(r):!E[k].done.includes(r.status)&&!!r[E[k].dk]&&r[E[k].dk]<td();
 const ageH=r=>(Date.now()-Date.parse(r.received))/36e5;
 const slaLate=r=>r.status==UNP&&ageH(r)>(+db.settings.mail.sla||4);
 const log=x=>{SY.out.push({x:String(x)});kick()};
@@ -1017,7 +1151,7 @@ function shell(){const {un,nn,nt}=counts(),L=isBse();
  if(me.role=='pm')rt[0]='PROPOSAL MANAGER DASHBOARD';
  const tl=L?'SERVEGAS SOLUTIONS – BUSINESS SUPPORT EXECUTIVE DASHBOARD':'SERVEGAS SOLUTIONS – '+esc(rt[0]),ts=L?'SERVEGAS – BSE DASHBOARD':'SERVEGAS – '+esc(rt[1]),sub=L?`Assigned Employee: ${BSE_NAME}`:`${esc(me.emp?'Employee: '+me.name:me.name)}${me.desig?' · '+esc(me.desig):''}${me.role=='pm'?' · Team Size: '+PTEAM().length+' Members':''}`;
  const ub=k=>L?(k=='eml'):(k=='mbox');
- $('#root').innerHTML=`<div id="app"><nav id="nav"><div class="brand"><img src="${LOGO_W}" alt="ServeGas Solutions"><span>${bs}</span></div>${nav.map(([g,items])=>{const it=items.filter(([k])=>can(k));return it.length?`<div class="grp">${g}</div>`+it.map(([k,l])=>`<a class="${(view=='msync'?'mbox':view)==k?'on':''}" onclick="go('${k}')"><span>${l}</span>${ub(k)?`<span class="cnt" id="bu" ${un?'':'hidden'}>${un}</span>`:k=='notes'?`<span class="cnt" id="bn" ${nn?'':'hidden'}>${nn}</span>`:(!L&&k=='mytasks')?`<span class="cnt" id="bt" ${nt?'':'hidden'}>${nt}</span>`:''}</a>`).join(''):''}).join('')}<div class="grp">Account</div><a onclick="pwV(true)">Change password</a><a onclick="signOut()">Sign out</a></nav><div id="scrim" onclick="navT(0)"></div>
+ $('#root').innerHTML=`<div id="app"><nav id="nav"><div class="brand"><img src="${LOGO_W}" alt="ServeGas Solutions"><span>${bs}</span></div>${nav.map(([g,items])=>{const it=items.filter(([k])=>can(k)&&!(LITE_HID.includes(k)&&lite()));return it.length?`<div class="grp">${g}</div>`+it.map(([k,l])=>`<a class="${(view=='msync'?'mbox':view)==k?'on':''}" onclick="go('${k}')"><span>${l}</span>${ub(k)?`<span class="cnt" id="bu" ${un?'':'hidden'}>${un}</span>`:k=='notes'?`<span class="cnt" id="bn" ${nn?'':'hidden'}>${nn}</span>`:(!L&&k=='mytasks')?`<span class="cnt" id="bt" ${nt?'':'hidden'}>${nt}</span>`:''}</a>`).join(''):''}).join('')}<div class="grp">Account</div><a onclick="pwV(true)">Change password</a><a onclick="signOut()">Sign out</a></nav><div id="scrim" onclick="navT(0)"></div>
  <div class="main"><header class="topbar"><button id="burger" onclick="navT(1)" aria-label="Open menu">☰</button><div class="t"><b><span class="lg">${tl}</span><span class="shrt">${ts}</span></b><span>${sub}</span></div><div class="user"><div class="nm">${esc(me.name)}<br><span>${ROLES[me.role]}</span></div><div class="av" title="${esc(me.name)}">${esc(initials(me.name))}</div></div></header><div id="content"></div></div></div>`;draw()}
 function badges(){const {un,nn,nt}=counts();const a=$('#bu'),b=$('#bn'),c=$('#bt');if(a){a.textContent=un;a.hidden=!un}if(b){b.textContent=nn;b.hidden=!nn}if(c){c.textContent=nt;c.hidden=!nt}}
 const navT=o=>{const n=$('#nav'),s=$('#scrim');if(n){n.classList.toggle('open',!!o);s.classList.toggle('open',!!o)}};
@@ -1048,13 +1182,17 @@ function repSlicer(){const P=dashP();const yrs=[...new Set([...db.enq.map(r=>Str
 /* v25: Business reports on every home page. Each person sees only the people they look after (same reporting lines
  as the dashboard above: GN Master, GM and Fatima everybody; Asif his Proposal team; Abdul Saffdar the Projects
  team; Ajeeb Accounts & Operations; staff their own work). Department / staff filters above apply here too. */
-function homeRep(){if(!me)return'';const S=gdScope(),SS=new Set(S),all=gdAll()&&!gd.dept&&!gd.emp;
+function homeRep(ctl){if(!me)return'';const S=gdScope(),SS=new Set(S),all=gdAll()&&!gd.dept&&!gd.emp;
  const G=k=>F(k).filter(r=>(all||own(k,r).some(n=>SS.has(n)))&&pmIn(gdDay(k,r)));
  const em=G('eml'),en=G('enq'),qu=G('quo'),won=qu.filter(q=>q.status=='Won'),lost=qu.filter(q=>q.status=='Lost');
- return repDash(em,en,qu,won,lost,sum(won,q=>+q.orderValue||+q.value),a=>sum(a,q=>q.value),repTrend,true)}
-function repDash(em,en,qu,won,lost,ov,val,trend,withSlicer){const P=dashP(),wr=won.length+lost.length?Math.round(won.length/(won.length+lost.length)*100):0;
+ return repDash(em,en,qu,won,lost,sum(won,q=>+q.orderValue||+q.value),a=>sum(a,q=>q.value),repTrend,true,ctl)}
+/* v29: only quotations sent to the customer count as quoted value, pipeline, results and quotations by employee; the rest is one "Not yet
+ sent" line that opens its list. Cancelled quotations are in neither. */
+const qSentC=q=>SUBM.includes(q.status),qNotSent=q=>qPrep(q.status);
+const nysLine=(title,L)=>L.length?`<button class="rp-ns" onclick="${gdDr(title,()=>L.map(q=>['quo',q]))}"><span>Not yet sent to customer</span><b>${L.length} · QAR ${int(sum(L,q=>q.value))}</b></button>`:'';
+function repDash(em,en,quAll,won,lost,ov,val,trend,withSlicer,ctl){const qu=quAll.filter(qSentC),nys=quAll.filter(qNotSent),nysB=nysLine('Quotations – not yet sent to customer',nys);const P=dashP(),wr=won.length+lost.length?Math.round(won.length/(won.length+lost.length)*100):0;
  const qd=(t,a)=>gdDr(t,()=>a.map(r=>['quo',r]));
- const T=[['Quoted value','QAR '+int(val(qu)),qu.length+' quotation'+gdN(qu.length)+' · quoted amount','#0a1150','#2740a8','quo',qd('Quotations – quoted value',qu)],['Won value (PO / order)','QAR '+int(ov),`${won.length} won · quoted QAR ${int(val(won))}`,'#3f8a00','#6fc21a','chart',qd('Won quotations',won)],['Lost value','QAR '+int(val(lost)),lost.length+' lost · quoted amount','#c2410c','#f08a3e','warn',qd('Lost quotations',lost)],['Win rate',wr+'%','won out of decided quotations','#1e2f8a','#5a74d6','check',qd('Decided quotations – won and lost',[...won,...lost])]];
+ const T=[['Quoted value','QAR '+int(val(qu)),qu.length+' sent to customers'+(nys.length?` · ${nys.length} not yet sent (QAR ${int(val(nys))})`:''),'#0a1150','#2740a8','quo',qd('Quotations sent to customers',qu)],['Won value (PO / order)','QAR '+int(ov),`${won.length} won · quoted QAR ${int(val(won))}`,'#3f8a00','#6fc21a','chart',qd('Won quotations',won)],['Lost value','QAR '+int(val(lost)),lost.length+' lost · quoted amount','#c2410c','#f08a3e','warn',qd('Lost quotations',lost)],['Win rate',wr+'%','won out of decided quotations','#1e2f8a','#5a74d6','check',qd('Decided quotations – won and lost',[...won,...lost])]];
  const tiles=`<div class="rp-tiles">${T.map(([l,v,s,c1,c2,ic,ck])=>`<div class="rp-t" role="button" tabindex="0" title="Open the list" onclick="${ck}" style="--a:${c1};--b:${c2};cursor:pointer"><span class="rp-ti">${gIco(ic,20,'#fff')}</span><small>${esc(l)}</small><b>${esc(v)}</b><span>${esc(s)}</span></div>`).join('')}</div>`;
  const te=trend(em,'rdate'),tq=trend(en,'created');let intake='';
  if(te){const mx=Math.max(1,...te.map(x=>x[1]),...tq.map(x=>x[1]));
@@ -1067,10 +1205,10 @@ function repDash(em,en,qu,won,lost,ov,val,trend,withSlicer){const P=dashP(),wr=w
  const PAL=['#2740a8','#3a55c4','#4d6ad6','#6380e0','#7b96e8','#93abef','#a9b6ea','#b9c4ef','#c8d1f3','#d5dcf6'];
  const open=r=>!E.enq.done.includes(r.status);
  const enqEmp=`<div class="gd-card"><div class="gd-h"><div><h3 class="rp-h">Enquiries by employee</h3><small class="muted">${en.length} enquiries · ${en.filter(open).length} open</small></div></div>${rpBars(cnt(en.flatMap(r=>own('enq',r)),n=>n),(k,i)=>PAL[i]||'#a9b6ea',k=>gdDr('Enquiries – '+k,()=>en.filter(r=>own('enq',r).includes(k)).map(r=>['enq',r])))}</div>`;
- const decided=`<div class="gd-card"><div class="gd-h"><div><h3 class="rp-h">Quotation results</h3><small class="muted">${qu.length} quotations</small></div></div>${rpDonut([['Won',won.length,'#57a801'],['Lost',lost.length,'#e8590c'],['Open',qu.length-won.length-lost.length,'#2740a8']],'quotations',[qd('Won quotations',won),qd('Lost quotations',lost),qd('Open quotations',qu.filter(q=>!['Won','Lost'].includes(q.status)))])}</div>`;
- const pipe=`<div class="gd-card"><div class="gd-h"><div><h3 class="rp-h">Sales pipeline – quoted value</h3><small class="muted">Quoted amount by status, QAR · the order (PO) value of won jobs is on the Won tile</small></div></div>${rpBars(qu.reduce((o,q)=>(o[q.status]=(o[q.status]||0)+(+q.value||0),o),{}),qCol,k=>qd('Quotations – '+k,qu.filter(q=>q.status==k)))}</div>`;
- const prep=`<div class="gd-card"><div class="gd-h"><div><h3 class="rp-h">Quotations by employee</h3><small class="muted">Prepared in this period</small></div></div>${rpBars(cnt(qu,r=>r.by),'linear-gradient(90deg,#0e9aa7,#2bc0b4)',k=>qd('Quotations – '+k,qu.filter(q=>q.by==k)))}</div>`;
- return `<div class="rp-sec"><div class="rp-st"><h2>Business reports</h2><span>${P?esc(P.label):'All dates'}</span>${withSlicer?`<div class="row rp-sl">${repSlicer()}</div>`:''}</div>${tiles}
+ const decided=`<div class="gd-card"><div class="gd-h"><div><h3 class="rp-h">Quotation results</h3><small class="muted">${qu.length} sent to customers</small></div></div>${rpDonut([['Won',won.length,'#57a801'],['Lost',lost.length,'#e8590c'],['Waiting for reply',qu.length-won.length-lost.length,'#2740a8']],'sent',[qd('Won quotations',won),qd('Lost quotations',lost),qd('Waiting for the customer reply',qu.filter(q=>!['Won','Lost'].includes(q.status)))])}${nysB}</div>`;
+ const pipe=`<div class="gd-card"><div class="gd-h"><div><h3 class="rp-h">Sales pipeline – quoted value</h3><small class="muted">Sent to customers, by status, QAR · the order (PO) value of won jobs is on the Won tile</small></div></div>${rpBars(qu.reduce((o,q)=>(o[q.status]=(o[q.status]||0)+(+q.value||0),o),{}),qCol,k=>qd('Quotations – '+k,qu.filter(q=>q.status==k)))}${nysB}</div>`;
+ const prep=`<div class="gd-card"><div class="gd-h"><div><h3 class="rp-h">Quotations by employee</h3><small class="muted">Sent to customers</small></div></div>${rpBars(cnt(qu,r=>r.by),'linear-gradient(90deg,#0e9aa7,#2bc0b4)',k=>qd('Quotations – '+k,qu.filter(q=>q.by==k)))}${nysB}</div>`;
+ return `<div class="rp-sec"><div class="rp-st"><h2>Business reports</h2><span>${P?esc(P.label):'All dates'}</span>${withSlicer?`<div class="row rp-sl">${ctl||''}${repSlicer()}</div>`:''}</div>${tiles}
  <div class="gd-g2 mt">${intake||''}${cats}</div><div class="rp-g3 mt">${enqEmp}${decided}${pipe}${prep}</div></div>`}
 function dash(){const em=F('eml'),en=F('enq'),qu=F('quo'),mt=F('meet'),op=F('ops'),tk=F('tasks'),t=td();
  const M=(k,a)=>a.map(r=>[k,r]);
@@ -1090,7 +1228,7 @@ function dash(){const em=F('eml'),en=F('enq'),qu=F('quo'),mt=F('meet'),op=F('ops
  <details class="gd-more"><summary>More figures – emails, enquiries, quotations</summary><div class="kpis">${L.map((k,i)=>`<div class="kpi c ${k[2]||''}" title="Click for breakup" onclick="kpi(${i})"><b>${k[1].length}</b><span>${k[0]} ›</span></div>`).join('')}</div></details>
  ${priv()&&!mailOk?`<div class="note w mb">Email synchronisation is ${db.mailState.connectedAt?'awaiting sign-in on this device':'not connected'} — ${db.eml.some(r=>r.demo)?'Unprocessed Emails currently include DEMO DATA sample emails for allocation testing; real emails are counted once captured from':'Unprocessed Emails will only count real emails captured from'} ${MAILBOX}. ${can('sync')?`<a onclick="go('sync')" style="cursor:pointer">Open Email Synchronisation →</a>`:''}</div>`:''}
 
- ${repDash(em,en,qu,won,lost,ov,val,trend,true)}`}
+ ${repOnPage()?repLink():repDash(em,en,qu,won,lost,ov,val,trend,true)}`}
 function itemDet(k,r){return k=='eml'?[r.fromName||r.fromEmail,r.subject].filter(Boolean).join(' – '):[r.customer||r.title,r.subject||r.desc||r.type].filter(Boolean).join(' – ')}
 function openItem(k,ref){closeM();k=='eml'?emlOpen(ref):k=='tasks'?edit('tasks',ref):edit(k,ref)}
 function kpi(i){const [name,L]=KL[i];modal(`${esc(name)} – ${L.length}`,`<div class="grid"><div class="card"><h3>By status</h3>${B(cnt(L,x=>x[1].status))}</div><div class="card"><h3>By employee</h3>${B(cnt(L.flatMap(([k,r])=>own(k,r)),n=>n))}</div></div><div class="tw mt">${tbl([['Ref'],['Module'],['Details'],['Owner'],['Due'],['Status'],['','','act']],L.map(([k,r])=>({cls:od(k,r)?'od':'',c:[esc(r.ref),E[k].t,esc(itemDet(k,r)),esc(own(k,r).join(', ')||'Unallocated'),fmtD(r[E[k].dk]),bdg(r.status),`<button class="s sm" onclick="openItem('${k}','${r.ref}')">Open</button>`]})))}</div>`,900)}
@@ -1100,7 +1238,7 @@ let srch='',sflt='';
 const DESC={enq:'All customer enquiries in one list. Enquiries that come by email (category Client Enquiry / RFQ) are added here automatically when the email is allocated – no retyping. Use + New only for phone, WhatsApp or walk-in enquiries.',quo:'Quotation preparation, submission, follow-up and outcome.',meet:'Customer meetings, technical meetings and site visits.',ops:'Sales and administrative support activities.',tasks:'Tasks assigned by management, with review and approval.'};
 function rowsOf(k){const q=srch.toLowerCase();return vis(k).filter(r=>(!sflt||r.status==sflt)&&(!q||JSON.stringify(r).toLowerCase().includes(q)))}
 function list(k){const e=E[k],canAdd=k=='tasks'?isMgr():true;
- return `<div class="top"><div><h2>${e.t}</h2><p>${DESC[k]||''}</p></div><div class="row"><input placeholder="Search…" value="${esc(srch)}" oninput="srch=this.value;lb('${k}')">${sel('',e.f.find(x=>x[0]=='status')[2],sflt,`sflt=this.value;lb('${k}')`,'All status')}${canAdd?`<button onclick="edit('${k}')">${k=='tasks'&&!isBse()?'+ Create additional task':'+ New'}</button>`:''}${priv()?`<button class="s" onclick="imp('${k}')">Import CSV</button>`:''}<button class="s" onclick="xMod('${k}','xlsx')">Excel</button><button class="s" onclick="xMod('${k}','pdf')">PDF</button><button class="s" onclick="csv('${k}')">CSV</button></div></div><div class="card tw" id="lb">${lbody(k)}</div><p class="muted sm">Red rows = overdue · Amber rows = follow-up due</p>`}
+ return `<div class="top"><div><h2>${e.t}</h2><p>${DESC[k]||''}</p></div><div class="row">${lite()&&LITE_HID.includes(k)?`<button class="s" onclick="go('my')">‹ Dashboard</button>`:''}<input placeholder="Search…" value="${esc(srch)}" oninput="srch=this.value;lb('${k}')">${sel('',e.f.find(x=>x[0]=='status')[2],sflt,`sflt=this.value;lb('${k}')`,'All status')}${canAdd?`<button onclick="edit('${k}')">${k=='tasks'&&!isBse()?'+ Create additional task':'+ New'}</button>`:''}${priv()?`<button class="s" onclick="imp('${k}')">Import CSV</button>`:''}<button class="s" onclick="xMod('${k}','xlsx')">Excel</button><button class="s" onclick="xMod('${k}','pdf')">PDF</button><button class="s" onclick="csv('${k}')">CSV</button></div></div><div class="card tw" id="lb">${lbody(k)}</div><p class="muted sm">Red rows = overdue · Amber rows = follow-up due</p>`}
 const lb=k=>{$('#lb').innerHTML=lbody(k)};
 const ftype=(k,c)=>{const f=E[k].f.find(x=>x[0]==c);return f?f[2]:''};
 function cellv(k,c,r){const v=r[c],t=ftype(k,c);if(c=='status'||c=='priority')return bdg(v);if(c=='progress')return(v||0)+'%';if(c=='value'||c=='orderValue')return v===''||v==null?'':int(v);if(t=='date')return fmtD(v);return esc(v||'')}
@@ -1158,8 +1296,8 @@ async function sv(k,ref){const e=E[k];let r=ref?db[k].find(x=>x.ref==ref):null;c
  if(k=='tasks'&&n.status=='Completed'&&!r.completedAt)n.completedAt=td();
  if(k=='tasks'&&!ref&&n.assignee){note(n.assignee,`New management task: ${n.title}`,r.ref);r.assignedBy=me.name;r.assignedByU=me.u;r.kind=r.kind||'mgmt'}
  delete n.ref;Object.assign(r,n);if(k=='tasks')taskAfterLegacy(r,old);if(k=='enq')enqAllocTasks(r,old);if(k=='quo')quoAfter(r,old);save();closeM();shell();toast('Saved '+r.ref)}
-async function fup(ref){const q=db.quo.find(x=>x.ref==ref),s=await uiAsk('Discussion summary / customer feedback:');if(s==null)return;const nx=await uiAsk('Next follow-up date (YYYY-MM-DD), blank for none:',ad(7));
- if(nx&&!/^\d{4}-\d{2}-\d{2}$/.test(nx))return toast('Date must be YYYY-MM-DD');
+async function fup(ref){let q=db.quo.find(x=>x.ref==ref);const s=await uiAsk('Discussion summary / customer feedback:');if(s==null)return;const nx=await uiAsk('Next follow-up date (YYYY-MM-DD), blank for none:',ad(7));
+ if(nx&&!/^\d{4}-\d{2}-\d{2}$/.test(nx))return toast('Date must be YYYY-MM-DD');if(!(q=fresh('quo',q)))return;
  q.fuLog=q.fuLog||[];q.fuLog.push({d:td(),by:me.name,s});q.hist.push(`${td()} follow-up by ${me.name}: ${s}`);q.lastFU=td();q.nextFU=nx||'';q.feedback=s;if(q.status=='Submitted'){q.status='Under Customer Review';q.reviews=q.reviews||[];q.reviews.push({t:nowISO(),by:me.name,a:'outcome',text:'Under Customer Review: '+s,v:q.version||1})}log('Follow-up on '+ref);save();shell()}
 
 /* ---------- emails (unprocessed emails / monitoring / allocation) ---------- */
@@ -1273,7 +1411,7 @@ function threadAttach(r,root,staffN,by){const now=nowISO(),st=stamp(),who=staffN
  if(live){t.hist=t.hist||[];t.ev=t.ev||[];t.mails=[...new Set([...(t.mails||[]),r.ref])];
   t.hist.push(`${st} ${staffN?`mail sent by ${staffN} with ${r.mailbox||MAILBOX} in CC`:`reply received from ${who}`} – email ${r.ref}: ${r.subject}`);
   t.ev.push({t:now,u:who,un:'system',a:staffN?'mailsent':'reply',s:t.status,note:`${r.ref}: ${r.subject}`});
-  if(staffN&&isQuo(r)&&tkOpen(t)&&STG.indexOf(t.stage||'')<1)stageSet(t,'Quotation sent to customer',staffN,`mail ${r.ref} with ${r.mailbox||MAILBOX} in CC`);
+  if(staffN)quoSentByMail(t,staffN,r);
   if(!staffN){t.newReply=r.ref;let reo=false;
    if(t.status=='Completed'){const os=t.status;Object.assign(t,{status:'Rejected / Reopened',review:'Reopened',completedAt:'',ack:'Acknowledged',reopenedAt:now,stage:''});reo=true;
     t.ev.push({t:now,u:by||'ERP',un:me?me.u:'system',a:'reopen',s:t.status,from:os,note:`reply received from ${who} (${r.ref})`});t.hist.push(`${st} ${os} → Rejected / Reopened automatically: reply received from ${who} (${r.ref})`);
@@ -1281,6 +1419,9 @@ function threadAttach(r,root,staffN,by){const now=nowISO(),st=stamp(),who=staffN
    note([t.assignee,t.assignedByU],`New reply on ${t.ref} from ${who}: ${r.subject}${reo?' – the completed task was reopened':''}`,t.ref)}}
  else if(!staffN&&!by)note('bse',`Reply from ${who} added to ${root.ref} (${root.status}): ${r.subject}`,root.ref);
  return staffN?'staff':'reply'}
+/* our staff mailed the approved quotation with the company mailbox in CC: it counts as sent (same rule as server/mail.js) */
+function quoSentByMail(t,staffN,r){const q=tkOpen(t)&&quoOfTask(t);if(!q||q.status!=Q_APP||!(r.attachments||[]).length||!isQuo(r)||!(['admin','gm','bse'].includes(me.role)||q.by==me.emp))return;
+ Object.assign(q,{submitted:dOf(r.received)||td(),method:'Email',subDetails:`Mail ${r.ref}: ${r.subject}`,submittedBy:staffN,custSubmittedAt:nowISO()});qRev(q,'customer-submit',`Mail ${r.ref} by ${staffN}`);qStatus(q,Q_CS,`mail ${r.ref} sent by ${staffN}`)}
 function threadAuto(r,mbox){if((r.box||'company')!='company')return'';mbox=String(mbox||MAILBOX).toLowerCase();
  const from=String(r.fromEmail||'').toLowerCase(),staff=!!mdom(mbox)&&mdom(from)==mdom(mbox)&&from!=mbox,e=staff?staffOf(from):null,staffN=staff?(e?e.name:(r.fromName||from)):'';
  const root=threadRootC(r);if(root)return threadAttach(r,root,staffN);
@@ -1539,7 +1680,7 @@ function MET(f,t,emp,dept){const ok=(k,r)=>(!emp||own(k,r).includes(emp))&&(!dep
  EN.filter(r=>!E.enq.done.includes(r.status)&&r.due&&r.due<=t).forEach(r=>add('enq',r,r.due));
  m.fuDue.forEach(r=>add('quo',r,r.nextFU));
  OP.filter(r=>r.status!='Completed'&&r.deadline&&r.deadline<=t).forEach(r=>add('ops',r,r.deadline));
- TK_.filter(r=>r.status!='Completed'&&r.deadline&&r.deadline<=t).forEach(r=>add('tasks',r,r.deadline));
+ TK_.filter(r=>tkOpen(r)&&!tSent(r)&&r.deadline&&r.deadline<=t).forEach(r=>add('tasks',r,r.deadline));
  MT.filter(r=>!E.meet.done.includes(r.status)&&r.date&&r.date<=t&&r.date<today).forEach(r=>add('meet',r,r.date));
  m.pending=P.sort((a,b)=>String(a.due||'0').localeCompare(String(b.due||'0')));return m}
 function kpiList(m){return[['Total emails received',m.emR.length,'n'],['Unprocessed emails',m.emUn.length,'r',`${m.emUnNow.length} unprocessed in total`],['New enquiries received',m.enqNew.length,''],['Enquiries allocated',m.enqAlloc.length,''],['Enquiries pending action',m.enqPend.length,'w','open as at period end'],['Quotations prepared',m.quoPrep.length,''],['Quotations submitted',m.quoSub.length,'g'],['Quotations pending approval',m.quoAppr.length,'w'],['Client follow-ups',m.fuAct.length+m.emFu.length,'',`${m.fuAct.length} done · ${m.emFu.length} follow-up emails`],['Purchase orders received',m.poEm.length+m.won.length,'g',`${m.poEm.length} PO emails · ${m.won.length} orders won`],['Sales & admin support activities',m.opsAct.length+m.tkDone.length,'',`${m.opsDone.length} operational completed`],['Meetings & site visits',m.meet.length,''],['Pending & follow-up items',m.pending.length,'r',`${m.pending.filter(p=>p.ov).length} overdue`]]}
@@ -1604,10 +1745,18 @@ function buildRep(id){if(TREPS.some(x=>x[0]==id))return taskRep(id);const emp=pr
  if(id=='unp'){const R=m.EM.filter(r=>r.status==UNP).sort((a,b)=>a.received.localeCompare(b.received));return{...base,period:'As at '+fmtDT(nowISO()),title:'Unprocessed Email Report',sections:[emailSection('Unprocessed emails',R),{name:'Ageing',cols:[{h:'Age'},{h:'Emails',t:'int'}],rows:[['Within '+db.settings.mail.sla+' h',R.filter(r=>!slaLate(r)).length],['Over '+db.settings.mail.sla+' h',R.filter(r=>slaLate(r)&&ageH(r)<=48).length],['Over 48 h',R.filter(r=>ageH(r)>48).length]],total:true}]}}
  if(id=='enq'){const R=m.enqNew;return{...base,title:'Enquiry Report',sections:[{name:'Summary by status',cols:[{h:'Status'},{h:'Enquiries',t:'int'}],rows:ES.map(s=>[s,R.filter(r=>r.status==s).length]).filter(r=>r[1]),total:true},{name:'Enquiries',cols:[{h:'Ref'},{h:'Received'},{h:'Customer'},{h:'Subject'},{h:'Category'},{h:'Priority'},{h:'Department'},{h:'Assigned to'},{h:'Due'},{h:'Status'},{h:'Source email'}],rows:R.map(r=>[r.ref,fmtD(r.created),r.customer,r.subject,r.category,r.priority,deptsOf('enq',r).join(', '),r.assignee,fmtD(r.due),r.status,r.emailRef||''])}]}}
  if(id=='pend'){const mm=MET(p.f,td()>p.t?td():p.t,emp,rp.dept);return{...base,period:'As at '+fmtD(td()),title:'Pending Activity Report',sections:[{name:'Summary by module',cols:[{h:'Module'},{h:'Pending',t:'int'},{h:'Overdue',t:'int'}],rows:Object.entries(cnt(mm.pending,x=>x.mod)).map(([k,v])=>[k,v,mm.pending.filter(x=>x.mod==k&&x.ov).length]),total:true},{name:'Pending activities',cols:PENC,rows:penRows(mm.pending)}]}}
- if(id=='sum'){const q=m.QU,won=q.filter(x=>x.status=='Won'),lost=q.filter(x=>x.status=='Lost');return{...base,title:'Overall Dashboard Summary',sections:[summarySec(m),{name:'Overall position',cols:[{h:'Measure'},{h:'Value',t:'money'}],rows:[['Total quotation value (QAR)',sum(q,x=>x.value)],['Won value (QAR)',sum(won,x=>+x.orderValue||+x.value)],['Lost value (QAR)',sum(lost,x=>x.value)],['Win rate (%)',won.length+lost.length?Math.round(won.length/(won.length+lost.length)*100):0],['Open enquiries',m.EN.filter(r=>!E.enq.done.includes(r.status)).length],['Unprocessed emails (now)',m.emUnNow.length],['Operational activities pending',m.OP.filter(r=>r.status!='Completed').length],['Management tasks pending',m.TK.filter(r=>r.status!='Completed').length]]},{name:'Quotation pipeline',cols:[{h:'Status'},{h:'Quotations',t:'int'},{h:'Value (QAR)',t:'money'}],rows:QS.map(s=>[s,q.filter(x=>x.status==s).length,sum(q.filter(x=>x.status==s),x=>x.value)]).filter(r=>r[1]),total:true},{name:'Emails by status',cols:[{h:'Status'},{h:'Emails',t:'int'}],rows:EMS.map(s=>[s,m.EM.filter(r=>r.status==s).length]),total:true},{name:'Department-wise',cols:DEPC,rows:deptRows(m,rp.dept),total:true}]}}}
+ if(id=='sum'){const q=m.QU,won=q.filter(x=>x.status=='Won'),lost=q.filter(x=>x.status=='Lost');return{...base,title:'Overall Dashboard Summary',sections:[summarySec(m),{name:'Overall position',cols:[{h:'Measure'},{h:'Value',t:'money'}],rows:[['Quoted value – sent to customers (QAR)',sum(q.filter(qSentC),x=>x.value)],['Not yet sent to customers (QAR)',sum(q.filter(qNotSent),x=>x.value)],['Won value (QAR)',sum(won,x=>+x.orderValue||+x.value)],['Lost value (QAR)',sum(lost,x=>x.value)],['Win rate (%)',won.length+lost.length?Math.round(won.length/(won.length+lost.length)*100):0],['Open enquiries',m.EN.filter(r=>!E.enq.done.includes(r.status)).length],['Unprocessed emails (now)',m.emUnNow.length],['Operational activities pending',m.OP.filter(r=>r.status!='Completed').length],['Management tasks pending',m.TK.filter(r=>r.status!='Completed').length]]},...[['Sales pipeline (sent)',SUBM],['Not yet sent to customers',QS.filter(qPrep)]].map(([name,S])=>({name,cols:[{h:'Status'},{h:'Quotations',t:'int'},{h:'Value (QAR)',t:'money'}],rows:S.map(s=>[s,q.filter(x=>x.status==s).length,sum(q.filter(x=>x.status==s),x=>x.value)]).filter(r=>r[1]),total:true})),{name:'Emails by status',cols:[{h:'Status'},{h:'Emails',t:'int'}],rows:EMS.map(s=>[s,m.EM.filter(r=>r.status==s).length]),total:true},{name:'Department-wise',cols:DEPC,rows:deptRows(m,rp.dept),total:true}]}}}
 const REPS=[['day','Daily report','All activity for the selected day, with daily remarks.'],['week','Weekly report','Sunday–Saturday week containing the selected date, day by day.'],['month','Monthly report','Calendar month of the selected date, day by day.'],['year','Yearly report','Calendar year of the selected date, month by month.'],['emp','Employee-wise report','Emails, enquiries, quotations, follow-ups and pending items per employee.'],['dept','Department-wise report','Activity and pending items per department.'],['email','Email report','All emails received in the period, by status and category.'],['unp','Unprocessed email report','Emails not yet reviewed, with ageing.'],['enq','Enquiry report','Enquiries received in the period.'],['pend','Pending activity report','All open and overdue items across modules.'],['sum','Overall dashboard summary','Headline KPIs, values, pipeline and department view.']];
+/* v29: Business reports live on the Reports page for the proposal team and Fatima; their dashboards only link to it. Other homes keep them. */
+const repOnPage=()=>(isBse()||lite())&&can('rep');
+const repLink=()=>`<button class="rp-link" onclick="go('rep')">${gIco('chart',20,'#2740a8')}<span><b>Business reports</b><small>Quoted value, won and lost, sales pipeline, enquiries and emails</small></span><em>Open Reports ›</em></button>`;
+function bizRep(){const p=P=>sel('',P,gd.emp,"gdSetEmp(this.value)",'All staff');
+ if(!isBse())return homeRep(me.role=='pm'?p(gdBase()):'');
+ const qu=F('quo'),won=qu.filter(q=>q.status=='Won'),lost=qu.filter(q=>q.status=='Lost');
+ return repDash(F('eml'),F('enq'),qu,won,lost,sum(won,q=>+q.orderValue||+q.value),a=>sum(a,q=>q.value),repTrend,true,sel('',emps(),flt.e,"gdSetEmp(this.value)",'All employees')+sel('',db.depts,flt.dep,"gdSetDep(this.value)",'All departments'))}
 function repV(){const p=period(rp.mode,rp.date,rp.from,rp.to),RL=isBse()?REPS:[...TREPS,...REPS];
- return `<div class="top"><div><h2>Reports</h2><p>Excel (.xlsx) and PDF reports with company name, title, period, generated date and totals. Data respects your access permissions.</p></div></div>
+ return `<div class="top"><div><h2>Reports</h2><p>${repOnPage()?'Business reports first, Excel and PDF downloads below.':'Excel (.xlsx) and PDF reports with company name, title, period, generated date and totals. Data respects your access permissions.'}</p></div></div>
+ ${repOnPage()?bizRep()+'<h2 class="rp-dl">Download reports (Excel / PDF)</h2>':''}
  <div class="card mb"><div class="row"><span class="sm muted">Period</span>${sel('',[['day','Day'],['week','Week'],['month','Month'],['year','Year'],['custom','Custom range']],rp.mode,"rp.mode=this.value;draw()")}${rp.mode!='custom'?`<input type="date" value="${rp.date}" onchange="rp.date=this.value;draw()">`:`<input type="date" value="${rp.from}" onchange="rp.from=this.value;draw()"><span class="muted sm">to</span><input type="date" value="${rp.to}" onchange="rp.to=this.value;draw()">`}${priv()?sel('',emps(),rp.emp,"rp.emp=this.value;draw()",'All employees'):''}${sel('',db.depts,rp.dept,"rp.dept=this.value;draw()",'All departments')}${isBse()?'':sel('',TS,rp.st||'',"rp.st=this.value;draw()",'All task status')+sel('',PR,rp.pr||'',"rp.pr=this.value;draw()",'All priorities')}<span class="b bl">${esc(p.label)}</span></div><p class="muted sm" style="margin:8px 0 0">Daily, weekly, monthly and yearly reports use the selected date; the other reports use the selected period.</p></div>
  <div class="grid">${RL.map(([id,t,d])=>`<div class="card"><b>${t}</b><p class="muted sm" style="margin:4px 0 10px">${d}</p><div class="row"><button class="sm" onclick="exportRep(buildRep('${id}'),'xlsx')">Excel</button><button class="s sm" onclick="exportRep(buildRep('${id}'),'pdf')">PDF</button></div></div>`).join('')}</div>
  <div class="card mt"><h3>Module registers</h3><div class="row">${['enq','quo','meet','ops','tasks'].filter(k=>k=='tasks'||can(k)).map(k=>`<span class="sm" style="margin-right:4px">${E[k].t}:</span><button class="s sm" onclick="xMod('${k}','xlsx')">Excel</button><button class="s sm" onclick="xMod('${k}','pdf')">PDF</button><button class="s sm" onclick="csv('${k}')">CSV</button><span style="width:12px"></span>`).join('')}</div></div>`}
@@ -1762,8 +1911,11 @@ const stamp=()=>new Date().toLocaleString('en-GB');
 const dOf=s=>s?(String(s).length>10?isoD(new Date(s)):String(s).slice(0,10)):'';
 const tkOpen=t=>t.status!='Completed'&&t.status!='Cancelled';
 const isWf=t=>t.kind=='wf',isMg=t=>t.kind!='wf';
-const tOd=t=>tkOpen(t)&&!!t.deadline&&t.deadline<td();
-const tSoon=t=>tkOpen(t)&&!!t.deadline&&t.deadline>=td()&&t.deadline<=ad(2);
+const STG=['Estimation in progress','Approved','Quotation sent to customer','Waiting for customer reply'];
+const tSent=t=>!!t.sentOld||t.stage==STG[2]||t.stage==STG[3]; // with the customer: waiting for their reply is not our delay
+const tOd=t=>tkOpen(t)&&!!t.deadline&&t.deadline<td()&&!tSent(t);
+const tDoneOn=t=>dOf(t.sentAt||t.completedAt); // on time or late: a quotation task is measured on the day the quotation went out, not on the day the customer decided
+const tSoon=t=>tkOpen(t)&&!tSent(t)&&!!t.deadline&&t.deadline>=td()&&t.deadline<=ad(2);
 const TEAM=()=>db.emps.filter(e=>e.dept=='Projects'&&e.active!==false).map(e=>e.name);
 const AMT=()=>db.emps.filter(e=>AM_DEPTS.includes(e.dept)&&e.active!==false).map(e=>e.name);
 const userOf=n=>db.users.find(u=>u.emp==n);
@@ -1776,8 +1928,15 @@ function canReviewAs(t,n){const U=userOf(n);if(!U||!t||t.assignee==n)return fals
 function canReview(t){if(!me||!t)return false;if(isAdm()||me.role=='gm')return true;if(t.assignedByU&&t.assignedByU==me.u)return true;
  if(me.role=='tm'&&(TEAM().includes(t.assignee)||t.dept=='Projects'))return true;if(me.role=='pm'&&PTEAM().includes(t.assignee)&&t.assignee!=me.emp)return true;if(me.role=='am'&&!isWf(t)&&AMT().includes(t.assignee))return true;
  return !!me.emp&&(t.watchers||[]).includes(me.emp)&&t.assignee!=me.emp}
+/* v29: one approval. While the task's quotation waits for approval, only its approver decides, by approving or returning the quotation;
+ any other submitted task is decided by whoever may review it. */
+const tQS=t=>{const q=quoOfTask(t);return q?q.status||Q_DRAFT:t.quoRef?t.quoSt||'':''};
+const qRun=s=>qPend(s)||s==Q_APP||qCust(s);
+const tAppr=t=>{const q=quoOfTask(t);return(q?q.approver:t.quoAppr)||quoCfg().primary};
+const canDecide=t=>t.status=='Pending Review'&&(qPend(tQS(t))?canApproveQuo(quoOfTask(t)):canReview(t));
+const canDecideAs=(t,n)=>t.status=='Pending Review'&&t.assignee!=n&&(qPend(tQS(t))?tAppr(t)==n:canReviewAs(t,n));
 const ACT={ack:'Acknowledged',reject:'Rejected / Reopened',start:'In Progress',wait:'Waiting for Information',hold:'On Hold',submit:'Pending Review',approve:'Completed',return:'Rejected / Reopened',reopen:'Rejected / Reopened'};
-const ACTL={draft:'saved as draft',assign:'assigned',reassign:'reassigned',ack:'acknowledged',reject:'rejected',start:'started (In Progress)',wait:'marked Waiting for Information',hold:'put On Hold',submit:'submitted for review',approve:'approved & completed',return:'returned for correction',reopen:'reopened',cancel:'cancelled (email filed / returned)',status:'status changed',comment:'commented',attach:'attached a document',progress:'updated progress',meta:'updated priority/deadline',reply:'replied by email',stage:'work stage',mailsent:'sent a mail with the company mailbox in CC',todo:'action needed (from an email)',tododone:'action done'};
+const ACTL={draft:'saved as draft',assign:'assigned',reassign:'reassigned',ack:'acknowledged',reject:'rejected',start:'started (In Progress)',wait:'marked Waiting for Information',hold:'put On Hold',submit:'submitted for review',approve:'approved & completed',return:'returned for correction',reopen:'reopened',cancel:'cancelled (email filed / returned)',status:'status changed',comment:'commented',attach:'attached a document',progress:'updated progress',meta:'updated priority/deadline',reply:'replied by email',stage:'work stage',approveq:'approved the quotation of',revise:'took back the quotation of',quocancel:'cancelled the quotation of',won:'marked Won and completed',lost:'marked Lost and completed',mailsent:'sent a mail with the company mailbox in CC',todo:'action needed (from an email)',tododone:'action done'};
 function tev(t,a,x){t.ev=t.ev||[];t.ev.push({t:nowISO(),u:me.emp||me.name,un:me.u,a,s:t.status,...(x||{})})}
 function newTask(o,quiet){const asg=o.assignee;
  const t=mk('tasks',{kind:o.kind||'wf',title:o.title,desc:o.desc||'',assignee:asg,dept:o.dept||(empOf(asg)||{}).dept||'',priority:o.priority||'Medium',deadline:o.deadline||'',deliverable:o.deliverable||'',progress:0,remarks:'',verified:'No',rating:'',status:TS[0],ack:'Pending',review:'Not submitted',
@@ -1809,6 +1968,8 @@ function setTS(t,a,txt){const os=t.status;let ns=ACT[a];if(!ns)return;
  t.status=ns;t.comments=t.comments||[];
  if(a=='ack'||a=='start'){if(t.ack!='Acknowledged'){t.ack='Acknowledged';t.ackAt=t.ackAt||nowISO()}}
  if(a=='reject')t.ack='Rejected';
+ if(a=='start'&&!tSent(t)&&!qRun(tQS(t)))t.stage=stepSix(t)?STG[0]:'';
+ if(a=='submit')t.stage='';if(ns=='Completed')t.stage='';
  if(a=='submit'){t.review='Pending Review';t.submittedAt=nowISO();t.progress=Math.max(+t.progress||0,100)}
  if(ns=='Completed'){t.review='Approved';t.completedAt=nowISO();t.progress=100;t.approvedBy=me.name}
  if(a=='return'){t.review='Returned';t.completedAt=''}
@@ -1829,13 +1990,13 @@ function enqAllocTasks(r,old){const prev=String(old.assignee||'').split(', ');ow
  if(db.tasks.some(t=>tkOpen(t)&&t.assignee==n&&(t.enqRef==r.ref||(r.emailRef&&t.emlRef==r.emailRef))))return;
  newTask({kind:'wf',title:`Enquiry ${r.ref}: ${r.subject||r.customer||''}`,desc:`${r.customer||''}${r.contact?' – '+r.contact:''}\n${r.desc||''}`,assignee:n,dept:r.dept||(empOf(n)||{}).dept,priority:r.priority||'Medium',deadline:r.due||ad(3),enqRef:r.ref,emlRef:r.emailRef||'',src:'Enquiry '+r.ref},true)})}
 function taskLine(r){if(!r.taskRef)return'';const t=db.tasks.find(x=>x.ref==r.taskRef);return`Task ${r.taskRef}: ${t?t.status:(r.taskStatus||'')}${t?' ('+t.assignee+')':''}`}
-function taskLinkHTML(t){return`<b>${esc(t.ref)}</b> ${bdg(t.status)} <span class="sm">${esc(t.assignee)} · acknowledgement: ${esc(t.ack||'Pending')}</span><div class="row mt" style="margin-top:6px"><button class="s sm" onclick="closeM();taskOpen('${t.ref}')">Open task</button>${t.status=='Pending Review'&&canReview(t)?`<button class="sm" onclick="tAct('${t.ref}','approve')">Approve</button><button class="d sm" onclick="tAct('${t.ref}','return')">Return for correction</button>`:''}</div>`}
+function taskLinkHTML(t){return`<b>${esc(t.ref)}</b> ${bdg(t.status)} <span class="sm">${esc(t.assignee)} · acknowledgement: ${esc(t.ack||'Pending')}</span><div class="row mt" style="margin-top:6px"><button class="s sm" onclick="closeM();taskOpen('${t.ref}')">Open task</button>${canDecide(t)?`<button class="sm" onclick="tAct('${t.ref}','approve')">Approve</button><button class="d sm" onclick="tAct('${t.ref}','return')">Return for correction</button>`:''}</div>`}
 function taskRem(out,t,s2){
  db.tasks.filter(x=>x.assignee==me.emp&&x.newReply).forEach(x=>{const e=db.eml.find(z=>z.ref==x.newReply);out.unshift({auto:'New reply',k:'tasks',ref:x.ref,text:`📩 New reply on ${x.ref}${e?' from '+(e.fromName||e.fromEmail):''}: ${e?e.subject:x.title}${x.reopenedAt&&x.status=='Rejected / Reopened'?' – task reopened':''}`})});
  db.tasks.filter(x=>x.assignee==me.emp&&x.status==TS[0]).forEach(x=>out.unshift({auto:'Awaiting acknowledgement',k:'tasks',ref:x.ref,text:`New task ${x.ref} from ${x.assignedBy}: ${x.title} – please acknowledge`}));
- db.tasks.filter(x=>x.status=='Pending Review'&&canReview(x)&&x.assignee!=me.emp).forEach(x=>out.unshift({auto:'Awaiting your review',k:'tasks',ref:x.ref,text:`${x.ref} submitted by ${x.assignee} for your review: ${x.title}`}));
- db.quo.filter(q=>qPend(q.status)&&q.approver==me.emp).forEach(q=>out.unshift({auto:'Awaiting your approval',k:'quo',ref:q.ref,text:`Quotation ${q.ref} (${q.customer||''}, ${q.by}) awaiting your approval since ${fmtDT(q.submittedForApprovalAt)}`}));
- db.quo.filter(q=>q.status==Q_APP&&q.by==me.emp).forEach(q=>out.push({auto:qDelayed(q)?'Overdue':'Due soon',k:'quo',ref:q.ref,text:`Approved quotation ${q.ref} (${q.customer||''}) awaiting customer submission – click “Mark as Submitted” once sent`}));
+ db.tasks.filter(x=>canDecide(x)&&x.assignee!=me.emp).forEach(x=>out.unshift({auto:'Awaiting your review',k:'tasks',ref:x.ref,text:`${x.ref} submitted by ${x.assignee} for your review: ${x.title}`}));
+ db.quo.filter(q=>qPend(q.status)&&q.approver==me.emp&&!taskOfQ(q)).forEach(q=>out.unshift({auto:'Awaiting your approval',k:'quo',ref:q.ref,text:`Quotation ${q.ref} (${q.customer||''}, ${q.by}) awaiting your approval since ${fmtDT(q.submittedForApprovalAt)}`}));
+ db.quo.filter(q=>q.status==Q_APP&&q.by==me.emp).forEach(q=>out.push({auto:qDelayed(q)?'Overdue':'Due soon',k:'quo',ref:q.ref,text:`Approved quotation ${q.ref} (${q.customer||''}) approved – send it to the customer, then press “Quotation sent to customer”`}));
  db.quo.filter(q=>q.expSub&&q.expSub<=ad(2)&&qPrep(q.status)&&(q.by==me.emp||q.approver==me.emp)).forEach(q=>out.push({auto:q.expSub<t?'Overdue':'Due soon',k:'quo',ref:q.ref,text:`Quotation ${q.ref} (${q.customer||''}) expected submission ${fmtD(q.expSub)} – status ${q.status}`}));
  if(!isBse())db.tasks.filter(x=>isWf(x)&&x.assignee==me.emp&&tkOpen(x)&&x.deadline).forEach(x=>{if(x.deadline<t)out.push({auto:'Overdue',k:'tasks',ref:x.ref,text:`Overdue: ${x.ref} – ${x.title} (${fmtD(x.deadline)})`});else if(x.deadline<=s2)out.push({auto:'Due soon',k:'tasks',ref:x.ref,text:`Due soon: ${x.ref} – ${x.title} (${fmtD(x.deadline)})`})})}
 
@@ -1843,41 +2004,53 @@ function taskRem(out,t,s2){
 let TO_='';function taskOpen(ref){const t=db.tasks.find(x=>x.ref==ref);if(!t){TO_='';return toast('This task is not available to you')}
  const A=!!me.emp&&t.assignee==me.emp,M=canReview(t),st=t.status,B=[];
  if(A&&t.newReply){const nr=t.newReply;setTimeout(()=>{if(t.newReply==nr){t.newReply='';t.replySeenAt=nowISO();save();badges()}},50)}
- if(A){if(st==TS[0])B.push(['Accept / Acknowledge','ack',''],['Reject','reject','d']);
-  if(['Acknowledged','Waiting for Information','On Hold','Rejected / Reopened'].includes(st)&&t.ack!='Rejected')B.push(['Start – In Progress','start','']);
-  if(st=='In Progress')B.push(['Submit for review','submit',''],['Waiting for information','wait','s'],['On hold','hold','s'])}
- if(M&&st=='Pending Review')B.push(['Approve & complete','approve',''],['Return for correction','return','d']);
+ if(A&&st==TS[0])B.push(['Accept / Acknowledge','ack',''],['Reject','reject','d']);
+ if(canDecide(t))B.push([qPend(tQS(t))?'Review & approve quotation':'Approve & complete','approve',''],['Return for correction','return','d']);
  if(M&&st=='Completed')B.push(['Reopen','reopen','s']);
  const em=t.emlRef&&db.eml.find(x=>x.ref==t.emlRef);
- const px=tPrice(t),tq=quoOfTask(t),pxH=px?`<dt>Quoted price</dt><dd><b class="px">${esc(px)}</b> ${tq?`<a style="cursor:pointer" onclick="closeM();edit('quo','${tq.ref}')">${esc(tq.ref)}</a> ${bdg(tq.status)}${canApproveQuo(tq)?` <button class="sm" onclick="closeM();quoOpen('${tq.ref}')">Review quotation</button>`:''}`:esc(t.quoRef)}</dd>`:'';
+ const px=tPrice(t),tq=quoOfTask(t),pxH=px?`<dt>Quoted price</dt><dd><b class="px">${esc(px)}</b> ${tq?`<a style="cursor:pointer" onclick="closeM();edit('quo','${tq.ref}')">${esc(tq.ref)}</a> ${bdg(tq.status)}${''}`:esc(t.quoRef)}</dd>`:'';
  const evs=(t.ev||[]).slice().reverse();
  modal(`${esc(t.ref)} · ${esc(t.title)}`,`${t.demo?'<p class="note w sm" style="margin:0 0 8px"><b>DEMO DATA</b> – created from a sample email. No external email or action is triggered.</p>':''}
  <dl class="dl"><dt>Task ID</dt><dd><b>${esc(t.ref)}</b> · ${esc(tKind(t))}</dd><dt>Source / reference</dt><dd>${t.emlRef?`<a style="cursor:pointer" onclick="closeM();emlOpen('${t.emlRef}')">Email ${esc(t.emlRef)}</a>${em?' – '+esc(em.fromName||em.fromEmail)+': '+esc(em.subject):''}`:esc(t.src||'—')}${t.enqRef?` · <a style="cursor:pointer" onclick="closeM();edit('enq','${t.enqRef}')">Enquiry ${esc(t.enqRef)}</a>`:''}</dd>
  <dt>Allocated by</dt><dd>${esc(t.assignedBy||'—')}</dd><dt>Assigned to</dt><dd><b>${esc(t.assignee)}</b> <span class="muted sm">${esc(t.dept||'')}</span></dd><dt>Allocated</dt><dd>${fmtDT(t.allocatedAt)||fmtD(t.created)}</dd>
  <dt>Priority</dt><dd>${bdg(t.priority)}</dd><dt>Due date</dt><dd>${fmtD(t.deadline)||'—'} ${tOd(t)?'<span class="b r">Overdue</span>':tSoon(t)?'<span class="b w">Due soon</span>':''}</dd>
  <dt>Acknowledgement</dt><dd>${bdg(t.ack||'Pending')}${t.ackAt?' <span class="muted sm">'+fmtDT(t.ackAt)+'</span>':''}</dd><dt>Status</dt><dd>${bdg(st)}</dd><dt>Review / approval</dt><dd>${bdg(t.review||'Not submitted')}${t.approvedBy?' <span class="muted sm">by '+esc(t.approvedBy)+'</span>':''}</dd>
- ${pxH}<dt>Progress</dt><dd>${+t.progress||0}%</dd><dt>Completion date</dt><dd>${fmtDT(t.completedAt)||'—'}</dd>${t.deliverable?`<dt>Expected deliverable</dt><dd>${esc(t.deliverable)}</dd>`:''}<dt>Monitored by</dt><dd>${esc([t.assignedBy,...(t.watchers||[])].filter((x,i,a)=>x&&a.indexOf(x)==i).join(', ')||'—')}</dd></dl>
+ ${pxH}<dt>Progress</dt><dd>${+t.progress||0}%</dd><dt>Completion date</dt><dd>${fmtDT(t.completedAt)||'—'}${t.outcome&&st=='Completed'?` <span class="b ${t.outcome=='Won'?'g':'r'}">${esc(t.outcome)}</span>`:''}</dd>${t.deliverable?`<dt>Expected deliverable</dt><dd>${esc(t.deliverable)}</dd>`:''}<dt>Monitored by</dt><dd>${esc([t.assignedBy,...(t.watchers||[])].filter((x,i,a)=>x&&a.indexOf(x)==i).join(', ')||'—')}</dd></dl>
+ ${stepsHTML(t,A,M)}${B.length?`<div class="row mt">${B.map(([l,a,c])=>`<button class="${c}" onclick="tAct('${t.ref}','${a}')">${l}</button>`).join('')}</div>`:''}
  ${t.desc?`<label>Description</label><div class="pre">${esc(t.desc)}</div>`:''}${taskTL(t,A,M)}
- ${stageHTML(t,A,M)}${B.length?`<div class="row mt">${B.map(([l,a,c])=>`<button class="${c}" onclick="tAct('${t.ref}','${a}')">${l}</button>`).join('')}</div>`:''}
  ${M&&tkOpen(t)?`<div class="card mt"><h3>Management controls</h3><div class="fg"><div><label>Priority</label>${sel('tm_p',PR,t.priority,'')}</div><div><label>Due date</label><input type="date" id="tm_d" value="${esc(t.deadline||'')}"></div></div><div class="row mt"><button class="s" onclick="tMeta('${t.ref}')">Save priority / deadline</button><button class="s" onclick="tReassign('${t.ref}')">Reassign…</button></div></div>`:''}
- ${A&&['Acknowledged','In Progress','Waiting for Information','On Hold','Rejected / Reopened'].includes(st)?`<div class="row mt"><span class="sm muted">Progress</span><input type="number" id="tp_v" min="0" max="100" value="${+t.progress||0}" style="width:90px"><button class="s sm" onclick="tProg('${t.ref}')">Update progress</button></div>`:''}
+ ${A&&['Acknowledged','In Progress','Waiting for Information','On Hold','Rejected / Reopened'].includes(st)&&!qRun(tQS(t))?`<div class="row mt"><span class="sm muted">Progress</span><input type="number" id="tp_v" min="0" max="100" value="${+t.progress||0}" style="width:90px"><button class="s sm" onclick="tProg('${t.ref}')">Update progress</button></div>`:''}
  <div class="g2 mt"><div><label>Comments &amp; updates (${(t.comments||[]).length})</label><div class="pre" style="max-height:180px">${(t.comments||[]).map(c=>`<b>${esc(c.by)}</b> <span class="muted sm">${fmtDT(c.t)}</span>\n${esc(c.text)}`).join('\n\n')||'<span class="muted">No comments yet</span>'}</div><textarea id="tc_v" rows="2" placeholder="Add a comment or progress update…" style="width:100%;margin-top:6px"></textarea><button class="s sm mt" onclick="tComment('${t.ref}')">Add comment</button></div>
  <div><label>Attachments (${(t.attachments||[]).length})</label><div class="pre" style="max-height:180px">${(t.attachments||[]).map(a=>a.id?`<a href="/api/files/${esc(a.id)}">${esc(a.name)}</a> <span class="muted sm">${Math.ceil((a.size||0)/1024)} KB · ${esc(a.by||'')} ${fmtDT(a.t)}</span>`:`${esc(a.name)} <span class="muted sm">(${a.demo?'DEMO DATA – ':''}attachment of email ${esc(a.email||'')}${a.size?', '+Math.ceil(a.size/1024)+' KB':''})</span>`).join('\n')||'<span class="muted">No attachments</span>'}</div><input type="file" id="tf_v" style="width:100%;margin-top:6px"><button class="s sm mt" onclick="tUpload('${t.ref}')">Upload document</button></div></div>
  <label>Activity history</label><div class="sm muted" style="max-height:200px;overflow:auto" data-task="${esc(t.ref)}">${evs.length?evs.map(e=>`${fmtDT(e.t)} – <b>${esc(e.u)}</b> ${esc(ACTL[e.a]||e.a)}${e.to?' → '+esc(e.to):''}${e.from&&e.a!='assign'&&e.a!='reassign'?' (from '+esc(e.from)+')':''}${e.note?': '+esc(e.note):''}`).join('<br>'):(t.hist||[]).map(esc).join('<br>')}</div>`,820)}
-/* Work stage of an email task: where the proposal work stands, shown next to the status. A stage keeps the status (starting the task
- first if needed) and tells whoever allocated it. v26: "Estimation submitted" merged into "Quotation sent to customer"; finishing a
- task is only the "Submit for review" button. */
-const STG=['Estimation in progress','Quotation sent to customer','Waiting for customer reply'];
+/* v29: the steps of a task, in one order; a step opens only when the one before it is done. Quotation work has six and follows its quotation
+ (server/core.js moveTask); other work has three and is completed by the approval. Waiting for information / On hold only pause the work. */
 const stgB=t=>t.stage&&t.status!='Completed'&&t.status!='Cancelled'?`<br><span class="b bl sm" title="Work stage">${esc(t.stage)}</span>`:'';
-function stageHTML(t,A,M){if(!isWf(t)||!tkOpen(t)||!(A||M))return'';
- return `<div class="card mt"><h3>Work stage</h3><div class="row">${STG.map((x,i)=>`<button class="${t.stage==x?'':'s '}sm" onclick="tStage('${t.ref}',${i})" ${t.stage==x?'disabled':''}>${t.stage==x?'✓ ':''}${esc(x)}</button>`).join('')}</div>${t.stage?`<p class="muted sm" style="margin:6px 0 0">Now: <b>${esc(t.stage)}</b>${t.stageAt?' · '+fmtDT(t.stageAt):''}${t.stageBy?' by '+esc(t.stageBy):''}</p>`:''}</div>`}
-function stageSet(t,x,by,why){const o=t.stage||'';if(o==x)return false;t.stage=x;t.stageAt=nowISO();t.stageBy=by;t.ev=t.ev||[];t.hist=t.hist||[];
- t.ev.push({t:nowISO(),u:by,un:me?me.u:'system',a:'stage',s:t.status,note:x+(why?' – '+why:'')});t.hist.push(`${stamp()} work stage${o?' '+o+' →':':'} ${x} (${by}${why?': '+why:''})`);return true}
-
-function tStage(ref,i){const t=db.tasks.find(x=>x.ref==ref),x=STG[i];if(!t||!x)return;
- if(['Assigned – Awaiting Acknowledgement','Acknowledged','Waiting for Information','On Hold','Rejected / Reopened'].includes(t.status)&&t.ack!='Rejected')setTS(t,'start','');
- if(!stageSet(t,x,me.emp||me.name))return;
- note([t.assignedByU,...(t.watchers||[])],`${t.ref} – ${x} (${me.name}): ${t.title}`,t.ref);log(`Task ${t.ref} work stage: ${x}`);save();toast(`${t.ref}: ${x}`);draw();badges();taskOpen(ref)}
+function stepSix(t){const s=tQS(t);return !!s||!!t.sentOld||(!t.noQuo&&quoWork(t)=='req')}
+/* the step that is open now: 1 start, 2 submit, 3 approval, 4 send, 5 wait, 6 result */
+function stepNow(t){const s=tQS(t);return s==Q_APP?4:s==Q_CS?5:qCust(s)?6:t.status=='Pending Review'?3:t.status=='In Progress'?2:1}
+const stepBy=t=>(!!me.emp&&t.assignee==me.emp)||['admin','gm','bse'].includes(me.role); // who may record what happened with the customer
+function stepsHTML(t,A,M){if(!tkOpen(t)||t.draft||!(A||M||canDecide(t)))return'';
+ const six=stepSix(t),n=stepNow(t),st=t.status,nw=st==TS[0]||t.ack=='Rejected',paused=st=='Waiting for Information'||st=='On Hold',ap=tAppr(t),dec=canDecide(t),C=stepBy(t)&&!nw&&!paused;
+ const L=six?['Estimation in progress','Submit for review','Approved','Quotation sent to customer','Waiting for customer reply','Won / Lost']:['Work in progress','Submit for review','Approved – completed'];
+ const hint=nw?'Accept the task first':paused?'Resume the work first':'';
+ const act={1:A&&!nw?[paused?'Resume':st=='Rejected / Reopened'?'Start again':'Start',`tAct('${t.ref}','start')`]:0,2:A?[six?'Add price & submit':'Submit',`tAct('${t.ref}','submit')`]:0,3:dec?['Review',`tAct('${t.ref}','approve')`]:0,4:C?['Mark as sent',`stepDo('${t.ref}',4)`]:0,5:C?['Set waiting',`stepDo('${t.ref}',5)`]:0};
+ const li=L.map((l,i)=>{const k=i+1,cur=k==n||(n==2&&k==1)||(n==6&&k==5),done=k<n&&!cur;let b='';
+  if(k==n){if(k==6)b=C?`<span class="stp-wl"><button class="sm g" onclick="stepDo('${t.ref}',6,'Won')">Won</button><button class="sm d" onclick="stepDo('${t.ref}',6,'Lost')">Lost</button></span>`:'';
+   else if(k>3&&(nw||paused))b=`<small>${hint}</small>`;else if(act[k])b=`<button class="sm" onclick="${act[k][1]}">${act[k][0]}</button>`;else if(k==3)b=`<small>with ${esc(qPend(tQS(t))?ap:'the reviewer')}</small>`;else b=nw&&k==1?`<small>${hint}</small>`:'<small>now</small>'}
+  else b=`<small>${done?'done':cur?'now':'locked'}</small>`;
+  return `<li class="${done?'dn':k==n?'nx':cur?'cu':'lk'}"><i>${done?'✓':k}</i><span>${esc(l)}</span>${b}</li>`}).join('');
+ const pz=A&&!nw&&!paused&&st=='In Progress'&&(n==2||n==4)?`<div class="stp-p"><span class="muted sm">Pause the work:</span><button class="s sm" onclick="tAct('${t.ref}','wait')">Waiting for information</button><button class="s sm" onclick="tAct('${t.ref}','hold')">On hold</button></div>`
+  :paused?`<div class="stp-p"><span class="b w">Paused: ${esc(st)}</span>${A&&n>1?`<button class="sm" onclick="tAct('${t.ref}','start')">Resume</button>`:''}</div>`:'';
+ const old=t.sentOld&&n<4?`<p class="note w sm" style="margin:10px 0 0">Marked as sent to the customer${t.sentOld.at?' on '+fmtDT(t.sentOld.at):''}${t.sentOld.by?' by '+esc(t.sentOld.by):''}, before prices and approvals were recorded.${n<3?' Add the price and submit it, so that it is approved and counted in the sales pipeline. If there is no quotation, tick “No quotation for this task”.':''}</p>`:'';
+ return `<div class="card mt" id="steps"><h3 style="margin:0 0 10px">Steps</h3><ol class="stp ${six?'':'s3'}">${li}</ol>${pz}${old}</div>`}
+/* the open task a quotation belongs to; after a button on the task was used, QT brings its window back */
+const taskOfQ=q=>db.tasks.find(t=>t.quoRef==q.ref&&tkOpen(t))||null;
+let QT=null;
+async function stepDo(ref,k,ns){const t=db.tasks.find(x=>x.ref==ref),q=t&&quoOfTask(t);if(!q)return toast('The quotation of this task is not available to you');if(stepNow(t)!=k)return taskOpen(ref);QT={t:ref,q:q.ref};
+ if(k==4)return qMarkSubDlg(q.ref);
+ if(k==5){qRev(q,'outcome',Q_UCR);qStatus(q,Q_UCR,'waiting for the customer reply');return qDone(q.ref,`${ref}: waiting for the customer reply`)}
+ return qOutcome(q.ref,ns)}
 /* v26: quotation price in "Submit for review". The amount is saved as a quotation linked to the task and its enquiry, and goes to the
  quotation approver at once, so the Quotations page and the sales pipeline have it without a second entry. One task keeps one quotation:
  submitting again updates it. The task keeps a copy of the amount for reviewers who cannot open the quotation itself. */
@@ -1886,16 +2059,16 @@ function quoOfTask(t){if(t.quoRef){const q=db.quo.find(x=>x.ref==t.quoRef);if(!q
  const er=tEnqRef(t);return er?db.quo.filter(q=>q.enqRef==er&&q.by==t.assignee&&!['Cancelled','Lost'].includes(q.status)).pop()||null:null}
 function tPrice(t){const q=quoOfTask(t),v=q?+q.value:t.quoRef?+t.quoVal:0;return v>0?`${(q?q.currency:t.quoCur)||'QAR'} ${int(v)}`:''}
 const tPriceB=t=>{const p=tPrice(t);return p?` <span class="b g" title="Quoted price">${esc(p)}</span>`:''};
-/* 'req' = the work comes from an enquiry (price or "no quotation" must be given), 'opt' = it may be quotation work, '' = no price box */
-function quoWork(t){if(t.quoRef||tEnqRef(t)||(t.emlRef&&isEnqMail(db.eml.find(x=>x.ref==t.emlRef)||{})))return'req';
- return inQuoTeam(t.assignee)||t.category==TCATS[0]||/quot|\brfq\b|tender|estimat/i.test(t.title||'')?'opt':''}
+/* 'req' = the work comes from an enquiry or is named as quotation work (price or "no quotation" must be given), 'opt' = it may be quotation work, '' = no price box */
+function quoWork(t){if(t.quoRef||tEnqRef(t)||(t.emlRef&&isEnqMail(db.eml.find(x=>x.ref==t.emlRef)||{}))||t.category==TCATS[0]||/quot|\brfq\b|tender|estimat/i.test(t.title||''))return'req';
+ return inQuoTeam(t.assignee)?'opt':''}
 function tSubmitDlg(ref){const t=db.tasks.find(x=>x.ref==ref);if(!t)return;const k=quoWork(t),q=quoOfTask(t),en=db.enq.find(x=>x.ref==tEnqRef(t)),em=db.eml.find(x=>x.ref==t.emlRef);
  const lock=q?!(qMine(q)&&qPrep(q.status)):!!t.quoRef&&!db.quo.some(x=>x.ref==t.quoRef),cust=(q&&q.customer)||(en&&en.customer)||(em&&(em.fromName||em.fromEmail))||'';
  modal('Submit for review – '+esc(ref),`<div class="form"><p class="sm" style="margin:0"><b>${esc(t.title)}</b></p>
  ${lock?`<p class="note sm">Quoted price: <b>${esc(tPrice(t)||'—')}</b> (${esc(q?q.ref:t.quoRef)}${q?' · '+esc(q.status):''}). It cannot be changed here ${q&&!qPrep(q.status)?'because the quotation has already gone to the customer':'because another person prepared this quotation'}.</p>`
  :`<div class="sr-px"><label for="sr_p">Quotation price (${esc((q&&q.currency)||'QAR')})${k=='req'?' *':' – only if this task is a quotation'}</label><input id="sr_p" type="number" inputmode="decimal" min="0" step="any" value="${esc(q&&q.value||'')}" placeholder="e.g. 12500">
  <label for="sr_c">Customer</label><input id="sr_c" value="${esc(cust)}">${k=='req'&&!q?`<label class="sr-no"><input type="checkbox" id="sr_x" onchange="$('#sr_p').disabled=$('#sr_c').disabled=this.checked"> No quotation for this task</label>`:''}
- <p class="muted sm" style="margin:8px 0 0">${q?`Updates quotation ${esc(q.ref)}.`:'Saved as a quotation'+(en?' for enquiry '+esc(en.ref):'')+'.'} It goes to ${esc(approverFor(me.emp))} for approval and shows in Quotations and the sales pipeline.</p></div>`}
+ <p class="muted sm" style="margin:8px 0 0">${q?`Updates quotation ${esc(q.ref)}.`:'Saved as a quotation'+(en?' for enquiry '+esc(en.ref):'')+'.'} It goes to ${esc(approverFor(me.emp))} for approval. It enters the sales pipeline only after it is sent to the customer.</p></div>`}
  <label for="sr_n">Completion summary for the reviewer (optional)</label><textarea id="sr_n" rows="2"></textarea><div class="row mt"><button id="sr_go" onclick="tSubmitDo('${ref}')">Submit for review</button><button class="s" onclick="taskOpen('${ref}')">Cancel</button></div></div>`,480);
  setTimeout(()=>{const e=$('#sr_p')||$('#sr_n');if(e)e.focus()},30)}
 async function tSubmitDo(ref){let t=db.tasks.find(x=>x.ref==ref);if(!t)return;const pe=$('#sr_p'),none=!!($('#sr_x')||{}).checked,raw=pe&&!none?pe.value.trim():'',v=+raw,cust=(($('#sr_c')||{}).value||'').trim(),sum=$('#sr_n').value.trim();
@@ -1905,7 +2078,7 @@ async function tSubmitDo(ref){let t=db.tasks.find(x=>x.ref==ref);if(!t)return;co
  const go=$('#sr_go');go.disabled=true;let q=null;
  try{if(raw!=='')q=await tQuoPut(t,v,cust,sum)}catch(e){go.disabled=false;return toast('The quotation could not be saved: '+e.message)}
  t=db.tasks.find(x=>x.ref==ref);if(!t)return;q=q||quoOfTask(t);
- if(q){t.quoRef=q.ref;t.quoVal=+q.value||0;t.quoCur=q.currency||'QAR'}
+ t.noQuo=none;if(q){t.quoRef=q.ref;t.quoVal=+q.value||0;t.quoCur=q.currency||'QAR'}
  setTS(t,'submit',[q&&+q.value?`Quoted price ${tPrice(t)} (${q.ref})`:none?'No quotation for this task':'',sum].filter(Boolean).join(' – '));
  save();toast(`${t.ref}: ${t.status}${q&&+q.value?' · '+tPrice(t):''}`);draw();badges();taskOpen(ref)}
 async function tQuoPut(t,v,cust,txt){let q=quoOfTask(t);const en=db.enq.find(x=>x.ref==tEnqRef(t));
@@ -1917,15 +2090,18 @@ async function tQuoPut(t,v,cust,txt){let q=quoOfTask(t);const en=db.enq.find(x=>
    q=db.quo.find(x=>x.ref==r);if(!q||diff().length)throw new Error('no answer from the server – please try again')}
   else{q.value=v;q.customer=cust;qRev(q,'edit',w);q.hist.push(`${stamp()} ${w} by ${me.name}`);log(`Quotation ${q.ref}: ${w}`)}}
  if(!q.taskRef)q.taskRef=t.ref;if(qEditable(q))qSubmitCore(q,txt);return q}
-const tApMsg=t=>{const p=tPrice(t);return(p?`Quoted price: ${p}\n\n`:'')+'Approval remarks (optional):'};
-async function tAct(ref,a){const t=db.tasks.find(x=>x.ref==ref);if(!t)return;let txt='';
+const tApMsg=t=>(!t.noQuo&&!quoOfTask(t)&&quoWork(t)=='req'?'No quotation price was entered. Approving completes this task without a quotation. To get a price, cancel and use “Return for correction”.\n\n':'')+'Approval remarks (optional):';
+/* a question box was open: a synchronisation may have put a newer copy of the record in db meanwhile; work on that one, or stop if its status moved on */
+function fresh(k,r){const n=db[k].find(x=>x.ref==r.ref);if(n&&n.status==r.status)return n;toast(`${r.ref} was changed by someone else meanwhile – please open it again`);return null}
+async function tAct(ref,a){let t=db.tasks.find(x=>x.ref==ref);if(!t)return;let txt='',pq=qPend(tQS(t))&&quoOfTask(t);
+ if(a=='approve'&&pq){QT={t:ref,q:pq.ref};return quoOpen(pq.ref)}
  if(['reject','return','reopen'].includes(a)){txt=await uiAsk(a=='reject'?'Reason for rejecting this task (required):':a=='return'?'What needs to be corrected? (required)':'Reason for reopening (required):');if(!txt||!txt.trim())return toast('A reason is required');txt=txt.trim()}
  else if(a=='wait'||a=='hold'){txt=await uiAsk(a=='wait'?'Which information is pending, and from whom?':'Reason for putting on hold:');if(txt==null)return;txt=txt.trim()}
  else if(a=='submit'){if(quoWork(t))return tSubmitDlg(ref);txt=await uiAsk('Completion summary for the reviewer (optional):','');if(txt==null)return;txt=txt.trim()}
  else if(a=='approve'){txt=await uiAsk(tApMsg(t),'');if(txt==null)return;txt=txt.trim()}
- setTS(t,a,txt);const q=quoOfTask(t);let more='';
- if(q&&canApproveQuo(q)){if(a=='return'){qReturnCore(q,txt);more=` · ${q.ref} returned too`}else if(a=='approve')more=` · ${q.ref} still needs your quotation approval`}
- save();toast(`${t.ref}: ${t.status}${more}`);draw();badges();taskOpen(ref)}
+ if(!(t=fresh('tasks',t)))return;pq=qPend(tQS(t))&&quoOfTask(t);
+ if(a=='return'&&pq){if(!canApproveQuo(pq))return toast(`Only ${tAppr(t)} can return this quotation`);QT={t:ref,q:pq.ref};qReturnCore(pq,txt);return qDone(pq.ref,`${ref} returned for correction`)}
+ setTS(t,a,txt);save();toast(`${t.ref}: ${t.status}`);draw();badges();taskOpen(ref);if(DR)drBody()}
 function tMeta(ref){const t=db.tasks.find(x=>x.ref==ref),p=$('#tm_p').value,d=$('#tm_d').value;if(p==t.priority&&d==(t.deadline||''))return toast('No change');const ch=[];if(p!=t.priority)ch.push(`priority ${t.priority} → ${p}`);if(d!=(t.deadline||''))ch.push(`due ${t.deadline||'none'} → ${d||'none'}`);
  t.priority=p;t.deadline=d;tev(t,'meta',{note:ch.join(', ')});t.hist.push(`${stamp()} ${ch.join(', ')} by ${me.name}`);note(t.assignee,`${t.ref} updated by ${me.name}: ${ch.join(', ')}`,t.ref);log(`Task ${t.ref}: ${ch.join(', ')}`);save();draw();taskOpen(ref)}
 function tReassign(ref){const t=db.tasks.find(x=>x.ref==ref);modal('Reassign '+esc(ref),`<div class="form"><label>Reassign to</label><select id="ra_e">${assignScope().filter(n=>n!=t.assignee).map(n=>`<option value="${esc(n)}">${esc(n)}${empOf(n)?.dept?' — '+esc(empOf(n).dept):''}</option>`).join('')}</select><label>Reason (required)</label><textarea id="ra_r" rows="2"></textarea><div class="row mt"><button onclick="tReassignDo('${ref}')">Reassign</button><button class="s" onclick="taskOpen('${ref}')">Cancel</button></div><p class="muted sm">The original allocator and you keep monitoring the task until final closure.</p></div>`,480)}
@@ -1948,9 +2124,9 @@ function newTaskSave(){const g=id=>$('#'+id).value.trim(),title=g('nt_t'),a=$('#
 function perf(n,f,t){const T=tasksOf(n),u=(userOf(n)||{}).u,h=(a,b)=>(Date.parse(b)-Date.parse(a))/36e5;
  const asg=db.tasks.filter(x=>(x.ev||[]).some(e=>(e.a=='assign'||e.a=='reassign')&&e.to==n&&inR(dOf(e.t),f,t)));
  const acc=db.tasks.filter(x=>(x.ev||[]).some(e=>(e.a=='ack'||(e.a=='start'&&e.from==TS[0]))&&e.u==n&&inR(dOf(e.t),f,t)));
- const done=T.filter(x=>x.status=='Completed'&&inR(dOf(x.completedAt),f,t)),onT=done.filter(x=>!x.deadline||dOf(x.completedAt)<=x.deadline);
+ const done=T.filter(x=>x.status=='Completed'&&inR(dOf(x.completedAt),f,t)),onT=done.filter(x=>!x.deadline||tDoneOn(x)<=x.deadline);
  const ackH=T.filter(x=>x.ackAt&&x.allocatedAt&&inR(dOf(x.ackAt),f,t)).map(x=>h(x.allocatedAt,x.ackAt)).filter(v=>v>=0);
- const dd=done.filter(x=>x.allocatedAt).map(x=>h(x.allocatedAt,x.completedAt)/24).filter(v=>v>=0);
+ const dd=done.filter(x=>x.allocatedAt).map(x=>h(x.allocatedAt,x.sentAt||x.completedAt)/24).filter(v=>v>=0);
  const open=T.filter(tkOpen),avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
  return{asg:asg.length,mgmt:asg.filter(isMg).length,acc:acc.length,done:done.length,onT:done.length?Math.round(onT.length/done.length*100):null,ackH:avg(ackH),doneD:avg(dd),
   ret:T.reduce((s,x)=>s+(x.ev||[]).filter(e=>e.a=='return'&&inR(dOf(e.t),f,t)).length,0),open:open.length,od:open.filter(tOd).length,nw:open.filter(x=>x.status==TS[0]).length,pend:open.filter(x=>x.status=='Pending Review').length,
@@ -1958,7 +2134,7 @@ function perf(n,f,t){const T=tasksOf(n),u=(userOf(n)||{}).u,h=(a,b)=>(Date.parse
   fu:db.quo.reduce((s,q)=>s+(q.fuLog||[]).filter(x=>x.by==n&&inR(x.d,f,t)).length,0)+db.eml.filter(e=>e.assignee==n&&catNew(e.category)=='Client Follow-up / PO'&&!isPO(e)&&inR(e.rdate,f,t)).length,
   qp:db.quo.filter(q=>q.by==n&&inR(q.created,f,t)).length,qs:db.quo.filter(q=>q.by==n&&inR(q.submitted,f,t)).length,
   proj:db.meet.filter(m=>m.pm==n&&inR(m.date,f,t)).length+T.filter(x=>x.dept=='Projects'&&(x.ev||[]).some(e=>e.u==n&&inR(dOf(e.t),f,t))).length,
-  ops:db.ops.filter(o=>o.assignee==n&&(inR(o.created,f,t)||inR(o.completed,f,t))).length,appr:db.tasks.filter(x=>x.status=='Pending Review'&&x.assignedByU&&x.assignedByU==u&&x.assignee!=n).length,
+  ops:db.ops.filter(o=>o.assignee==n&&(inR(o.created,f,t)||inR(o.completed,f,t))).length,appr:db.tasks.filter(x=>canDecideAs(x,n)&&(qPend(tQS(x))||x.assignedByU==u)).length,
   last:[...db.tasks.flatMap(x=>(x.ev||[]).filter(e=>e.u==n).map(e=>e.t)),...db.audit.filter(a=>a.u==n&&a.iso).map(a=>a.iso)].sort().pop()||''}}
 const h1=v=>v==null?'—':(v<1?Math.round(v*60)+' min':(Math.round(v*10)/10)+' h'),d1=v=>v==null?'—':(Math.round(v*10)/10)+' d',pc=v=>v==null?'—':v+'%';
 function evFeed(n,f,t){const u=(userOf(n)||{}).u;const E1=db.tasks.flatMap(x=>(x.ev||[]).filter(e=>e.u==n&&inR(dOf(e.t),f,t)).map(e=>({t:e.t,x:`${ACTL[e.a]||e.a} ${x.ref} – ${x.title}${e.to&&e.to!=n?' → '+e.to:''}${e.note?' ('+e.note+')':''}`,ref:x.ref})));
@@ -1983,10 +2159,10 @@ function workPanel(){if(!me)return'';const n=me.emp,u=me.u,wk=Date.now()-7*864e5
  const meH=tot?(mT.length?`<h4 style="margin:4px 0 6px">Tasks <span class="b w">${mT.length}</span></h4>${tRows(mT,{quick:true})}`:'')+(mO.length?`<h4 style="margin:12px 0 6px">Meetings, enquiries, activities &amp; emails <span class="b w">${mO.length}</span></h4>`+tbl([['Type'],['Ref'],['Details','','clip'],['Assigned by'],['Date / due'],['Status'],['','','act']],mO.map(([k,r])=>({cls:od(k,r)?'od':'',c:[WK[k],esc(r.ref),esc(itemDet(k,r)),esc(k=='eml'?(r.allocBy||''):(r.allocBy||uName(r.createdBy))),fmtD(r[E[k].dk])||'—',bdg(r.status),`<button class="s sm" onclick="${wOpen(k,r)}">Open / update</button>`]}))):''):'<p class="muted sm" style="margin:0">Nothing is assigned to you right now. Anything assigned to you from any dashboard appears here immediately.</p>';
  const byH=by.length?tbl([['Type'],['Ref'],['Details','','clip'],['Assigned to'],['Status'],['Acknowledgement / task progress'],['Last update'],['','','act']],by.map(([k,r])=>{const lt=k=='tasks'?r:wLinkT(k,r),pg=lt?`${bdg(lt.ack=='Acknowledged'?'Acknowledged':lt.ack=='Rejected'?'Rejected':'Not acknowledged')} ${k=='tasks'?'':bdg(lt.status)} <span class="sm muted">${+lt.progress||0}%</span>`:'<span class="muted sm">—</span>';
    return{cls:od(k,r)?'od':'',c:[WK[k],esc(r.ref),esc(k=='tasks'?r.title:itemDet(k,r)),esc(own(k,r).join(', ')),bdg(r.status),pg,`${fmtDT(r.updatedAt||r.created)}${r.updatedBy?'<br><span class="muted sm">by '+esc(uName(r.updatedBy))+'</span>':''}`,`<button class="s sm" onclick="${wOpen(k,r)}">Open</button>`]}})):'<p class="muted sm" style="margin:0">You have not assigned any open work. When you assign a task, meeting, enquiry, activity or email, its live status appears here.</p>';
- return `<div class="card mb" id="wpanel"><div class="row" style="justify-content:space-between;align-items:center;margin:0 0 8px"><h3 style="margin:0">Assigned to me – my open work <span class="b ${tot?'r':''}">${tot}</span></h3><button class="sm" onclick="newTaskDlg(isMgr()?{kind:'mgmt'}:{})">+ Assign task</button></div><div class="tw">${meH}</div></div>${!isBse()&&(by.length||priv())?`<div class="card mb" id="wpanel2"><h3 style="margin:0 0 8px">Assigned by me – live status <span class="b ${byOpen?'w':''}">${byOpen} open</span></h3><div class="tw">${byH}</div><p class="muted sm" style="margin:8px 0 0">Updates automatically: when the other person accepts, starts or completes the work, the status changes here without reloading. Completed work stays listed for 7 days.</p></div>`:''}`}
+ return `<div class="card mb" id="wpanel"><div class="row" style="justify-content:space-between;align-items:center;margin:0 0 8px"><h3 style="margin:0">Assigned to me – my open work <span class="b ${tot?'r':''}">${tot}</span></h3>${lite()?'':`<button class="sm" onclick="newTaskDlg(isMgr()?{kind:'mgmt'}:{})">+ Assign task</button>`}</div><div class="tw">${meH}</div></div>${!isBse()&&(by.length||priv())?`<div class="card mb" id="wpanel2"><h3 style="margin:0 0 8px">Assigned by me – live status <span class="b ${byOpen?'w':''}">${byOpen} open</span></h3><div class="tw">${byH}</div><p class="muted sm" style="margin:8px 0 0">Updates automatically: when the other person accepts, starts or completes the work, the status changes here without reloading. Completed work stays listed for 7 days.</p></div>`:''}`}
 function tRows(L,opts){opts=opts||{};return tbl([['Ref'],['Task','','clip'],['Type'],['Allocated by'],['Assigned to'],['Priority'],['Due'],['Acknowledgement'],['Status'],['Progress',1],['','','act']],L.map(t=>({cls:tOd(t)?'od':t.status==TS[0]?'un':'',c:[esc(t.ref),`<b>${esc(t.title)}</b>${t.demo?' <span class="b w">DEMO DATA</span>':''}${t.emlRef?` <span class="muted sm">✉ ${esc(t.emlRef)}</span>`:''}${t.newReply?' <span class="b bl">📩 New reply</span>':''}${tPriceB(t)}`,isMg(t)?'<span class="b bl">Management</span>':'Allocated',esc(t.assignedBy||''),esc(t.assignee),bdg(t.priority),fmtD(t.deadline)||'—',bdg(t.ack||'Pending'),bdg(t.status)+stgB(t),(+t.progress||0)+'%',
- `${opts.quick&&t.assignee==me.emp&&t.status==TS[0]?`<button class="sm" onclick="tQuick('${t.ref}','ack')">Accept</button> `:''}${opts.quick&&t.status=='Pending Review'&&canReview(t)&&t.assignee!=me.emp?`<button class="sm" onclick="tQuick('${t.ref}','approve')">Approve</button> `:''}<button class="s sm" onclick="taskOpen('${t.ref}')">Open</button>`]})))}
-async function tQuick(ref,a){const t=db.tasks.find(x=>x.ref==ref);if(!t)return;let txt='';if(a=='approve'){txt=await uiAsk(tApMsg(t),'');if(txt==null)return}setTS(t,a,txt);save();shell();toast(`${t.ref}: ${t.status}`)}
+ `${opts.quick&&t.assignee==me.emp&&t.status==TS[0]?`<button class="sm" onclick="tQuick('${t.ref}','ack')">Accept</button> `:''}${opts.quick&&canDecide(t)&&t.assignee!=me.emp?`<button class="sm" onclick="tQuick('${t.ref}','approve')">${qPend(tQS(t))?'Review price':'Approve'}</button> `:''}<button class="s sm" onclick="taskOpen('${t.ref}')">Open</button>`]})))}
+async function tQuick(ref,a){let t=db.tasks.find(x=>x.ref==ref);if(!t)return;let txt='';if(a=='approve'&&qPend(tQS(t)))return tAct(ref,a);if(a=='approve'){txt=await uiAsk(tApMsg(t),'');if(txt==null)return;if(!(t=fresh('tasks',t)))return}setTS(t,a,txt);save();shell();if(DR)drBody();toast(`${t.ref}: ${t.status}`)}
 const card=(title,inner,cnt)=>`<div class="card tw mb"><h3>${title}${cnt!=null?' ('+cnt+')':''}</h3>${inner}</div>`;
 function miniList(items){return items.length?`<div class="list-n">${items.map(i=>`<div><span class="b ${i.c||''}">${esc(i.k)}</span><span style="flex:1;min-width:180px">${esc(i.x)}${i.d?` <em class="muted sm">${esc(i.d)}</em>`:''}</span>${i.o?`<button class="s sm" onclick="${i.o}">Open</button>`:''}</div>`).join('')}</div>`:'<div class="empty sm">Nothing here</div>'}
 
@@ -2019,7 +2195,7 @@ function gdKpi(label,val,sub,col,ic,spark,delta,click){const mx=Math.max(1,...sp
  <span class="gd-kb"><span><b>${val}</b><span class="gd-ks">${delta?`<i class="${delta[1]?'up':'dn'}">${esc(delta[0])}</i>`:''}${esc(sub)}</span></span>
  <span class="gd-sp" aria-hidden="true">${spark.map((v,i)=>`<i style="height:${Math.max(6,Math.round(v/mx*100))}%;opacity:${i==spark.length-1?1:.35}"></i>`).join('')}</span></span></button>`}
 function gdLeg(L){return `<div class="gd-leg">${L.map(([t,c])=>`<span><i style="background:${c}"></i>${esc(t)}</span>`).join('')}</div>`}
-function gDash(){if(!me)return'';
+function gDash(cards){if(!me)return'';
  const R=gdRange(),S=gdScope(),SS=new Set(S),base=gdBase(),all=gdAll()&&!gd.dept&&!gd.emp,t0=td();
  const T=db.tasks.filter(t=>!t.draft&&SS.has(t.assignee)&&(pmIn(gdDay('tasks',t))||(t.status=='Completed'&&pmIn(t.completedAt)))),open=T.filter(tkOpen);
  const inP=(d,f,t)=>inR(dOf(d),f||R.f,t||R.t),doneP=T.filter(t=>t.status=='Completed'&&inP(t.completedAt)),doneQ=T.filter(t=>t.status=='Completed'&&inP(t.completedAt,R.pf,R.pt));
@@ -2032,7 +2208,7 @@ function gDash(){if(!me)return'';
  const unp=EMc.filter(r=>r.status==UNP&&!updHold(r)),oldH=unp.length?Math.round(Math.max(...unp.map(ageH))):0;
  const dD=doneP.length-doneQ.length;
  const K=[gdKpi('Open tasks',open.length,`${newP.length} new · ${R.l.toLowerCase()}`,['#0a1150','#2740a8'],'check',days6.map(d=>T.filter(t=>dOf(t.allocatedAt||t.created)==d).length),null,gdDr('Open tasks',tk_(()=>open))),
-  gdKpi('Overdue',ovd.length,`${open.filter(tSoon).length} due in 2 days`,['#a32310','#c93f1c'],'warn',days6.map(d=>T.filter(t=>t.deadline==d&&(tkOpen(t)||dOf(t.completedAt)>t.deadline)).length),null,gdDr('Overdue tasks',tk_(()=>ovd))),
+  gdKpi('Overdue',ovd.length,`${open.filter(tSoon).length} due in 2 days`,['#a32310','#c93f1c'],'warn',days6.map(d=>T.filter(t=>t.deadline==d&&(tOd(t)||t.status=='Completed'&&tDoneOn(t)>t.deadline)).length),null,gdDr('Overdue tasks',tk_(()=>ovd))),
   gdKpi('Completed · '+R.l.toLowerCase(),doneP.length,'vs '+R.pl,['#2a6100','#3a7f00'],'chart',days6.map(d=>T.filter(t=>t.status=='Completed'&&dOf(t.completedAt)==d).length),[(dD>=0?'+':'−')+Math.abs(dD),dD>=0],gdDr('Completed · '+R.l.toLowerCase(),tk_(()=>doneP))),
   companyMail?gdKpi('Unprocessed emails',unp.length,unp.length?`oldest ${oldH} h`:'all handled',['#075a62','#0b7782'],'mail',days6.map(d=>EMc.filter(r=>r.rdate==d).length),null,gdDr('Unprocessed emails',()=>unp.map(r=>['eml',r])))
    :gdKpi(emL,myEm.length,`${myEm.filter(r=>od('eml',r)).length} follow-up overdue`,['#075a62','#0b7782'],'mail',days6.map(d=>myEm.filter(r=>r.rdate==d).length),null,gdDr(emL,()=>myEm.map(r=>['eml',r])))].join('');
@@ -2076,7 +2252,7 @@ function gDash(){if(!me)return'';
  return `<div class="gd">
  <div class="gd-hello"><div><h2>${greet}, ${esc(fn)}</h2><p>${S.length>1?'Team':S[0]&&S[0]!=me.emp?esc(S[0]):'You'} completed <b style="color:#3f8a00">${doneP.length} task${gdN(doneP.length)}</b> ${esc(R.l.toLowerCase())}. ${ovd.length?`<b style="color:${GC.od}">${ovd.length} overdue</b>${top&&S.length>1?` – most with ${esc(top.n)}`:''}.`:'Nothing is overdue.'}</p></div></div>
  <div class="gd-flt"><div class="gd-pills" role="group" aria-label="Period">${pills}</div>${multi&&depts.length>1?`<label>Department ${sel('',depts,gd.dept,"gdSetDep(this.value)",'All')}</label>`:''}${multi?`<label>Staff ${sel('',base.filter(n=>!gd.dept||(empOf(n)||{}).dept==gd.dept),gd.emp,"gdSetEmp(this.value)",'All')}</label>`:''}<span class="gd-live">Live · ${S.length} ${S.length==1?'person':'people'}</span></div>
- <div class="gd-kpis">${K}</div>
+ ${cards||`<div class="gd-kpis">${K}</div>`}
  ${mods?`<div class="gd-mods">${mods}</div>`:''}
  <div class="gd-g2"><section class="gd-card"><div class="gd-h"><div><h3>${S.length>1?'Who is carrying the load':S[0]&&S[0]!=me.emp?esc(S[0].split(' ')[0])+"'s work":'My work'}</h3><p>Tasks per person · sorted by open work</p></div>${gdLeg([['Done',GC.done],['In progress',GC.prog],['New',GC.nw],['Overdue',GC.od]])}</div>${staff}</section>
  <div class="gd-col"><section class="gd-card"><div class="gd-h"><div><h3>Tasks by status</h3><p>Open now, plus done ${esc(R.l.toLowerCase())}</p></div></div>${tot?donut:'<p class="muted sm">No tasks in this view.</p>'}</section>${mail}</div></div>
@@ -2153,8 +2329,8 @@ async function mtConfirm(ref,cx){cx=cx||'p';const r=db.eml.find(x=>x.ref==ref);i
  toast(`${r.ref}: ${MT[k][0]}${t?' → '+t.ref:k=='info'?' → folder “'+INFO_F+'”':''}`)}
 function mtModalHTML(r){if(!r||(r.box||'company')!='company'||!priv())return'';return `<div class="card mt"><h3>Mail type</h3>${mtPanel(r,'m')}</div>`}
 function mtPick(ref,k,cx){updK[ref]=k;if(cx=='m')emlOpen(ref);else eR()}
-async function tTodo(ref,id){const t=db.tasks.find(x=>x.ref==ref),x=t&&(t.todo||[]).find(y=>y.id==id);if(!x||x.done)return;const A=!!me.emp&&t.assignee==me.emp;if(!A&&!canReview(t)&&!priv())return;
- const n=await uiAsk(`What was done for “${x.text}”? (optional)`,'');if(n==null)return;Object.assign(x,{done:true,doneBy:me.name,doneAt:nowISO(),doneNote:n});tev(t,'tododone',{note:x.text+(n?' – '+n:'')});t.hist=t.hist||[];t.hist.push(`${stamp()} action done by ${me.name}: ${x.text}${n?' – '+n:''}`);
+async function tTodo(ref,id){let t=db.tasks.find(x=>x.ref==ref),x=t&&(t.todo||[]).find(y=>y.id==id);if(!x||x.done)return;const A=!!me.emp&&t.assignee==me.emp;if(!A&&!canReview(t)&&!priv())return;
+ const n=await uiAsk(`What was done for “${x.text}”? (optional)`,'');if(n==null)return;t=db.tasks.find(y=>y.ref==ref);x=t&&(t.todo||[]).find(y=>y.id==id);if(!x||x.done)return;Object.assign(x,{done:true,doneBy:me.name,doneAt:nowISO(),doneNote:n});tev(t,'tododone',{note:x.text+(n?' – '+n:'')});t.hist=t.hist||[];t.hist.push(`${stamp()} action done by ${me.name}: ${x.text}${n?' – '+n:''}`);
  if(t.assignedByU&&t.assignedByU!=me.u)note(t.assignedByU,`${t.ref}: action done by ${me.name} – ${x.text}`,t.ref);save();toast('Marked as done');taskOpen(ref)}
 /* Task timeline: the first email, every reply / CC / info mail (by type), work steps and open actions, in date order. */
 function taskTL(t,A,M){const root=t.emlRef&&db.eml.find(x=>x.ref==t.emlRef),ms=new Map();
@@ -2162,8 +2338,8 @@ function taskTL(t,A,M){const root=t.emlRef&&db.eml.find(x=>x.ref==t.emlRef),ms=n
  const E_=[];if(root)E_.push({at:root.received,k:'enq',ti:'Email received – '+root.subject,d:`From ${root.fromName||root.fromEmail}${root.allocBy?' · allocated by '+root.allocBy:''}`,ref:root.ref});
  else E_.push({at:t.allocatedAt||t.created,ic:'plus',c:GC.navy,ti:'Task created',d:`${t.assignedBy?'By '+t.assignedBy:''}${t.src?' · '+t.src:''}`});
  ms.forEach(x=>{const k=mtK(x),td_=(t.todo||[]).find(y=>y.ref==x.ref);E_.push({at:x.received,k,auto:!x.mtype,ti:`${x.linkKind=='staff'?'Sent by '+(x.fromName||x.fromEmail):'From '+(x.fromName||x.fromEmail)}: ${x.subject}`,d:td_?(td_.done?`Action done by ${td_.doneBy} ${fmtDT(td_.doneAt)}${td_.doneNote?' – '+td_.doneNote:''}`:'Open action'):(k=='info'?'Kept as a record, nobody alerted':''),ref:x.ref,todo:td_&&!td_.done?td_:null})});
- const SKIP=['reply','mailsent','todo','comment','attach','progress','draft'],LBL={assign:'Allocated to ',reassign:'Reassigned to ',ack:'Accepted by ',start:'Started by ',submit:'Submitted for review by ',approve:'Approved & completed by ',return:'Returned for correction by ',reopen:'Reopened',wait:'Waiting for information – ',hold:'On hold – ',stage:'Work stage: ',tododone:'Action done by ',reject:'Rejected by ',meta:'Priority / deadline changed by ',cancel:'Cancelled'};
- (t.ev||[]).filter(e=>!SKIP.includes(e.a)).forEach(e=>E_.push({at:e.t,ic:e.a=='approve'||e.a=='tododone'?'check':e.a=='stage'?'arrow':e.a=='reopen'||e.a=='return'||e.a=='reject'?'warn':'check',c:e.a=='approve'||e.a=='tododone'?GC.done:e.a=='reopen'||e.a=='return'||e.a=='reject'?GC.od:GC.navy,ti:(LBL[e.a]||(ACTL[e.a]||e.a)+' – ')+(e.a=='assign'||e.a=='reassign'?(e.to||t.assignee):e.a=='stage'?(e.note||''):e.a=='reopen'||e.a=='cancel'?'':(e.u||'')),d:e.a=='stage'?'by '+(e.u||''):(e.note&&e.a!='stage'?e.note:'')}));
+ const SKIP=['reply','mailsent','todo','comment','attach','progress','draft'],LBL={assign:'Allocated to ',reassign:'Reassigned to ',ack:'Accepted by ',start:'Started by ',submit:'Submitted for review by ',approve:'Approved & completed by ',return:'Returned for correction by ',reopen:'Reopened',wait:'Waiting for information – ',hold:'On hold – ',stage:'Work stage: ',tododone:'Action done by ',approveq:'Quotation approved by ',revise:'Quotation taken back by ',quocancel:'Quotation cancelled by ',won:'Won – recorded by ',lost:'Lost – recorded by ',reject:'Rejected by ',meta:'Priority / deadline changed by ',cancel:'Cancelled'};
+ (t.ev||[]).filter(e=>!SKIP.includes(e.a)).forEach(e=>E_.push({at:e.t,ic:/^(approveq?|won|tododone)$/.test(e.a)?'check':e.a=='stage'?'arrow':e.a=='reopen'||e.a=='return'||e.a=='reject'?'warn':'check',c:/^(approveq?|won|tododone)$/.test(e.a)?GC.done:e.a=='reopen'||e.a=='return'||e.a=='reject'?GC.od:GC.navy,ti:(LBL[e.a]||(ACTL[e.a]||e.a)+' – ')+(e.a=='assign'||e.a=='reassign'?(e.to||t.assignee):e.a=='stage'?(e.note||''):e.a=='reopen'||e.a=='cancel'?'':(e.u||'')),d:e.a=='stage'?'by '+(e.u||''):(e.note&&e.a!='stage'?e.note:'')}));
  E_.sort((a,b)=>String(a.at).localeCompare(String(b.at)));const L=E_.slice(-40),can_=A||M||priv(),openT=(t.todo||[]).filter(x=>!x.done);
  return `<div class="card mt"${t.newReply?' style="border-left:4px solid #1565c0"':''}><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Timeline${t.newReply?' <span class="b bl">📩 New mail</span>':''}</h3>${openT.length?`<span class="b r">${openT.length} action${gdN(openT.length)} needed</span>`:''}</div>
  <div class="tl">${L.map((e,i)=>{const c=e.k?MT[e.k][1]:e.c,ic=e.k?MT[e.k][2]:e.ic;return `<div class="tl-i"><span class="tl-d" style="background:${c}">${gIco(ic,15,'#fff')}</span><div><small>${fmtDT(e.at)}</small><div class="tl-t"><b style="${e.todo?'color:'+GC.od:''}">${e.ref?`<a style="cursor:pointer;color:inherit" onclick="closeM();emlOpen('${e.ref}')">${esc(e.ti)}</a>`:esc(e.ti)}</b>${e.k?mtChip(e.k,e.auto):''}</div>${e.d?`<small>${esc(e.d)}</small>`:''}${e.todo&&can_?` <button class="sm" onclick="tTodo('${t.ref}','${e.todo.id}')">Mark action done</button>`:''}</div></div>`}).join('')}</div></div>`}
@@ -2171,7 +2347,7 @@ function taskTL(t,A,M){const root=t.emlRef&&db.eml.find(x=>x.ref==t.emlRef),ms=n
 /* ---------- individual employee dashboard (used for own view and management viewing) ---------- */
 function empDash(n,viewer){const T=tasksOf(n),u=(userOf(n)||{}).u,e=empOf(n)||{},t0=td(),isOwn=n==me.emp;
  const nw=T.filter(x=>x.status==TS[0]),ong=T.filter(x=>['Acknowledged','In Progress'].includes(x.status)||(x.status=='Rejected / Reopened'&&x.ack!='Rejected')),wait=T.filter(x=>['Waiting for Information','On Hold'].includes(x.status));
- const sub=T.filter(x=>x.status=='Pending Review'),rev=db.tasks.filter(x=>x.status=='Pending Review'&&(isOwn?canReview(x)&&x.assignee!=n:canReviewAs(x,n)));
+ const sub=T.filter(x=>x.status=='Pending Review'),rev=db.tasks.filter(x=>isOwn?canDecide(x)&&x.assignee!=n:canDecideAs(x,n));
  const mg=T.filter(x=>isMg(x)&&tkOpen(x)),odT=T.filter(tOd),soon=T.filter(tSoon),rej=T.filter(x=>x.status=='Rejected / Reopened'&&x.ack=='Rejected');
  const done=T.filter(x=>x.status=='Completed').sort((a,b)=>String(b.completedAt).localeCompare(String(a.completedAt))).slice(0,12);
  const emA=db.eml.filter(r=>r.assignee==n&&!emDone(r));
@@ -2184,7 +2360,7 @@ function empDash(n,viewer){const T=tasksOf(n),u=(userOf(n)||{}).u,e=empOf(n)||{}
   role=card('Pending technical submissions &amp; project deliverables',tRows(subm),subm.length)+card('Project meetings &amp; site visits',tbl([['Ref'],['Customer'],['Type'],['Date'],['Location'],['Status'],['','','act']],mt.map(m=>({c:[esc(m.ref),esc(m.customer),esc(m.type),fmtD(m.date)+' '+esc(m.time||''),esc(m.location),bdg(m.status),`<button class="s sm" onclick="edit('meet','${m.ref}')">Open</button>`]}))),mt.length)}
  if(isProp){const pe=db.enq.filter(r=>own('enq',r).includes(n)&&!E.enq.done.includes(r.status)).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9'))),pq=db.quo.filter(q=>q.by==n&&qPrep(q.status));
   role=card('Proposal assignments &amp; submission deadlines',tbl([['Ref'],['Customer'],['Subject'],['Priority'],['Submission due'],['Status'],['','','act']],pe.map(r=>({cls:od('enq',r)?'od':'',c:[esc(r.ref),esc(r.customer),esc(r.subject),bdg(r.priority),fmtD(r.due)||'—',bdg(r.status),`<button class="s sm" onclick="edit('enq','${r.ref}')">Open</button>`]}))),pe.length)}
- {const myq=db.quo.filter(q=>q.by==n&&!['Won','Lost','Cancelled'].includes(q.status)).sort((a,b)=>String(b.created).localeCompare(String(a.created)));if(inQuoTeam(n)||myq.length)act+=card((isOwn?'My':esc(n.split(' ')[0])+"'s")+' quotations in progress',`${isOwn?`<div class="row mb"><button class="sm" onclick="quoOpen(null)">+ New quotation</button></div>`:''}`+tbl([['Ref'],['Customer'],['Subject'],['Amount (QAR)',1],['Version'],['Status'],['Approver'],['','','act']],myq.map(q=>({cls:qDelayed(q)?'od':'',c:[esc(q.ref),esc(q.customer),esc(q.desc||''),int(q.value),'v'+(q.version||1),bdg(q.status)+(qDelayed(q)?' <span class="b r">submission delayed</span>':''),esc(q.approver||approverFor(q.by)),`${isOwn&&qEditable(q)?`<button class="sm" onclick="qSubmit('${q.ref}')">Submit for Approval</button> `:''}${isOwn&&canMarkSub(q)?`<button class="sm" onclick="qMarkSubDlg('${q.ref}')">Mark as Submitted</button> `:''}<button class="s sm" onclick="quoOpen('${q.ref}')">Open</button>`]}))),myq.length)}
+ {const myq=db.quo.filter(q=>q.by==n&&!['Won','Lost','Cancelled'].includes(q.status)).sort((a,b)=>String(b.created).localeCompare(String(a.created)));if(inQuoTeam(n)||myq.length)act+=card((isOwn?'My':esc(n.split(' ')[0])+"'s")+' quotations in progress',`${isOwn?`<div class="row mb"><button class="sm" onclick="quoOpen(null)">+ New quotation</button></div>`:''}`+tbl([['Ref'],['Customer'],['Subject'],['Amount (QAR)',1],['Version'],['Status'],['Approver'],['','','act']],myq.map(q=>({cls:qDelayed(q)?'od':'',c:[esc(q.ref),esc(q.customer),esc(q.desc||''),int(q.value),'v'+(q.version||1),bdg(q.status)+(qDelayed(q)?' <span class="b r">submission delayed</span>':''),esc(q.approver||approverFor(q.by)),`${isOwn&&qEditable(q)?`<button class="sm" onclick="qSubmit('${q.ref}')">Submit for Approval</button> `:''}${isOwn&&canMarkSub(q)?`<button class="sm" onclick="qMarkSubDlg('${q.ref}')">Quotation sent to customer</button> `:''}<button class="s sm" onclick="quoOpen('${q.ref}')">Open</button>`]}))),myq.length)}
  if(isQuoApprover(n)){const qa=db.quo.filter(q=>qPend(q.status)&&q.approver==n);act+=card('Pending Quotation Approvals',tbl([['Ref'],['Customer'],['Subject'],['Prepared by'],['Submitted'],['Amount (QAR)',1],['Version'],['Status'],['','','act']],qa.map(q=>({c:[esc(q.ref),esc(q.customer),esc(q.desc||''),esc(q.by),fmtDT(q.submittedForApprovalAt),int(q.value),'v'+(q.version||1),bdg(q.status),`<button class="sm" onclick="quoOpen('${q.ref}')">${isOwn?'Review':'Open'}</button>`]}))),qa.length)}
  const pend=[...wait.map(x=>({k:x.status,c:'w',x:`${x.ref} – ${x.title}`,d:((x.comments||[]).slice(-1)[0]||{}).text||'',o:`taskOpen('${x.ref}')`})),...fuQ.map(q=>({k:'Quotation follow-up',c:'w',x:`${q.ref} – ${q.customer}`,d:'due '+fmtD(q.nextFU),o:`edit('quo','${q.ref}')`})),...fuE.map(r=>({k:'Email follow-up',c:'w',x:`${r.ref} – ${r.subject}`,d:'due '+fmtD(r.followUp),o:`emlOpen('${r.ref}')`}))];
  const feed=evFeed(n,ad(-6),t0).slice(0,40);
@@ -2211,7 +2387,7 @@ function kLink(title,src){const i=reg(title,src),n=src().length;return`<a style=
 const tk_=f=>()=>f().map(r=>['tasks',r]);
 const MODL={tasks:'Task',eml:'Email',quo:'Quotation',meet:'Meeting / visit',enq:'Enquiry',ops:'Operational'};
 function drRow(k,r){const last=a=>a&&a.length?a[a.length-1]:null,lh=h=>{const x=last(h);return typeof x=='string'?x.replace(/^\d{2}\/\d{2}\/\d{4},? [\d:]+ /,''):''};
- if(k=='tasks'){const c=last(r.comments),e=last(r.ev);return{ref:r.ref,sub:r.title,by:r.assignedBy||'',to:r.assignee||'',d:r.allocatedAt||r.created,due:r.deadline||'',st:r.status,pr:r.priority||'',up:c?`${c.by}: ${c.text}`:(e?`${e.u} ${ACTL[e.a]||e.a}`:''),done:r.completedAt||'',od:tOd(r)}}
+ if(k=='tasks'){const c=last(r.comments),e=last(r.ev);return{ref:r.ref,sub:r.title+(tPrice(r)?` (${tPrice(r)})`:''),by:r.assignedBy||'',to:r.assignee||'',d:r.allocatedAt||r.created,due:r.deadline||'',st:r.status,pr:r.priority||'',up:c?`${c.by}: ${c.text}`:(e?`${e.u} ${ACTL[e.a]||e.a}`:''),done:r.completedAt||'',od:tOd(r)}}
  if(k=='eml')return{ref:r.ref,sub:(r.fromName||r.fromEmail||'')+' – '+r.subject,by:r.allocBy||'',to:r.assignee||'',d:r.received,due:r.followUp||'',st:r.status,pr:'',up:[taskLine(r),r.remarks].filter(Boolean).join(' · ')||lh(r.hist),done:r.completedAt||'',od:od('eml',r)};
  if(k=='quo'){const f=last(r.fuLog),rv=(r.reviews||[]).filter(x=>x.text).slice(-1)[0];return{ref:r.ref,sub:[r.customer,r.desc||r.qno].filter(Boolean).join(' – ')+(r.value?` (QAR ${int(r.value)})`:''),by:r.approvedBy?'Approved by '+r.approvedBy:(r.approver?'Approver: '+r.approver:''),to:r.by||'',d:r.submittedForApprovalAt||r.created,rc:rv?rv.text:'',due:r.nextFU||'',st:r.status,pr:'',up:f?`${f.by}: ${f.s}`:lh(r.hist),done:r.approvedAt||r.wonAt||r.submitted||'',od:od('quo',r)}}
  if(k=='meet')return{ref:r.ref,sub:[r.customer,r.type,r.location].filter(Boolean).join(' – '),by:'',to:r.pm||'',d:r.date,due:r.date,st:r.status,pr:'',up:r.summary||r.objective||lh(r.hist),done:r.status=='Completed'?r.date:'',od:od('meet',r)};
@@ -2236,7 +2412,7 @@ function drBody(){if(!DR)return;const b=$('#ddb');if(!b)return;const all=drItems
  $('#ddk').innerHTML=all.length?`<div class="grid"><div class="card"><h3>By status</h3>${B(cnt(all,i=>i.x.st))}</div><div class="card"><h3>By employee</h3>${B(cnt(all,i=>i.x.to||'Unallocated'))}</div></div>`:'';
  if(allQ){b.innerHTML=`<p class="sm muted" style="margin:0 0 6px">Showing <b id="dd_n">${L.length}</b> of ${all.length}</p>`+tbl([['Quotation ref'],['Customer'],['Project'],['Subject','','clip'],['Prepared by'],['Submitted for approval'],['Approved / returned'],['Approved by'],['Amount (QAR)',1],['Status'],['Customer submission'],['Latest review comments','','clip'],['','','act']],L.map(i=>{const q=i.r,rv=(q.reviews||[]).filter(r=>r.text).slice(-1)[0];return{cls:i.x.od||qDelayed(q)?'od':'',c:[`<b>${esc(q.ref)}</b>`,esc(q.customer||''),esc(q.project||''),esc(q.desc||q.qno||''),esc(q.by||''),fmtDT(q.submittedForApprovalAt),q.status==Q_RET&&q.returnedAt?fmtDT(q.returnedAt)+' (returned)':fmtDT(q.approvedAt),esc(q.approvedBy||''),money_(q),bdg(q.status)+(qDelayed(q)?' <span class="b r">delayed</span>':''),fmtD(q.submitted&&(qCust(q.status)||['Won','Lost'].includes(q.status))?q.submitted:''),rv?`<b>${esc(rv.by)}:</b> ${esc(rv.text.slice(0,140))}`:'',`<button class="${canApproveQuo(q)?'':'s '}sm" onclick="drOpenRec('quo','${q.ref}')">${canApproveQuo(q)?'Review':'Open'}</button>`]}}));return}
  b.innerHTML=`<p class="sm muted" style="margin:0 0 6px">Showing <b id="dd_n">${L.length}</b> of ${all.length}</p>`+tbl([['Ref'],...(mixed?[['Type']]:[]),['Subject','','clip'],['Allocated by'],['Assigned to'],['Date assigned'],['Due date'],['Delay'],['Status'],['Priority'],['Latest update','','clip'],['Completed'],['','','act']],L.map(i=>{const x=i.x;return{cls:x.od?'od':'',c:[`<b>${esc(x.ref)}</b>`,...(mixed?[MODL[i.k]]:[]),esc(x.sub)+(i.r.demo?' <span class="b w">DEMO DATA</span>':''),esc(x.by),esc(x.to),String(x.d||'').length>10?fmtDT(x.d):fmtD(x.d),fmtD(x.due)||'—',x.od?`<span class="b r">${delay(x)} d late</span>`:'',bdg(x.st),bdg(x.pr),esc(String(x.up||'').slice(0,160)),String(x.done||'').length>10?fmtDT(x.done):fmtD(x.done),
-  `${i.k=='tasks'&&i.r.assignee==me.emp&&i.r.status==TS[0]?`<button class="sm" onclick="tQuick('${x.ref}','ack')">Accept</button> `:''}<button class="s sm" onclick="drOpenRec('${i.k}','${x.ref}')">Open</button>`]}}))}
+  `${i.k=='tasks'&&i.r.assignee==me.emp&&i.r.status==TS[0]?`<button class="sm" onclick="tQuick('${x.ref}','ack')">Accept</button> `:''}${i.k=='tasks'&&canDecide(i.r)&&i.r.assignee!=me.emp?`<button class="sm" onclick="tQuick('${x.ref}','approve')">${qPend(tQS(i.r))?'Review price':'Approve'}</button> `:''}${i.k=='quo'&&canApproveQuo(i.r)?`<button class="sm" onclick="drOpenRec('quo','${x.ref}')">Review price</button> `:''}<button class="s sm" onclick="drOpenRec('${i.k}','${x.ref}')">Open</button>`]}}))}
 function drOpenRec(k,ref){if(!db[k].some(r=>r.ref==ref))return toast('This record is not available to you');k=='eml'?emlOpen(ref):k=='tasks'?taskOpen(ref):edit(k,ref)}
 function drX(fmt){const L=drRows();exportRep({title:DR.title,period:'As at '+fmtDT(nowISO()),filters:[DR.q?'Search: '+DR.q:'',DR.st?'Status: '+DR.st:'',DR.f||DR.t?'Assigned '+(DR.f||'…')+' to '+(DR.t||'…'):''].filter(Boolean).join(' · '),fn:fname(DR.title)+'_'+td(),sections:[{name:'Records',cols:[{h:'Ref'},{h:'Type'},{h:'Subject'},{h:'Allocated by'},{h:'Assigned to'},{h:'Date assigned'},{h:'Due date'},{h:'Days late',t:'int'},{h:'Status'},{h:'Priority'},{h:'Latest update'},{h:'Completed'}],rows:L.map(i=>{const x=i.x;return[x.ref,MODL[i.k],x.sub,x.by,x.to,String(x.d||'').length>10?fmtDT(x.d):fmtD(x.d),fmtD(x.due),delay(x)||'',x.st,x.pr,x.up,String(x.done||'').length>10?fmtDT(x.done):fmtD(x.done)]})}]},fmt)}
 
@@ -2254,7 +2430,8 @@ const isQuoApprover=n=>!!n&&(n==quoCfg().primary||n==quoCfg().alt);
 const canApproveQuo=q=>!!q&&!!me&&qPend(q.status)&&!!me.emp&&q.approver==me.emp&&q.by!=me.emp;
 const qMine=q=>q.by==me.emp||(!q.by&&q.createdBy==me.u);
 const qEditable=q=>!q.ref||(([Q_DRAFT,Q_RET,''].includes(q.status||''))&&(qMine(q)||(!inQuoTeam(q.by)&&priv())));
-const canMarkSub=q=>q.status==Q_APP&&(qMine(q)||isMgr()||isBse());
+const qHeld=q=>!!me.emp&&db.tasks.some(t=>t.quoRef==q.ref&&t.assignee==me.emp&&tkOpen(t)); // the task was passed on to me
+const canMarkSub=q=>q.status==Q_APP&&(qMine(q)||qHeld(q)||['admin','gm','bse'].includes(me.role)||(isMgr()&&!inQuoTeam(q.by)));
 const qAgeD=q=>q.approvedAt?(Date.now()-Date.parse(q.approvedAt))/864e5:0;
 const qDelayed=q=>q.status==Q_APP&&qAgeD(q)>quoCfg().sla;
 const margin=q=>(+q.value&&+q.cost)?Math.round((q.value-q.cost)/q.value*1000)/10:null;
@@ -2263,35 +2440,38 @@ function qSnap(q,why){q.versions=q.versions||[];const d={};Q_LOCK_F.forEach(f=>d
 function qStatus(q,ns,why){const os=q.status;q.status=ns;q.hist=q.hist||[];q.hist.push(`${stamp()} ${os||'(new)'} → ${ns} by ${me.name}${why?': '+why:''}`);log(`Quotation ${q.ref} ${os||'(new)'} → ${ns}${why?' – '+why:''}`)}
 const QRA={edit:'modified',submit:'submitted for approval','review':'started review',approve:'approved',return:'returned for correction',comment:'commented','customer-submit':'marked as submitted to customer',revise:'revised (new version)',outcome:'updated outcome',create:'created'};
 /* actions */
-function qDone(ref,msg){save();toast(msg);soft();if(DR)drBody();if($('#md'))quoOpen(ref)}
-async function qSubmit(ref){const q=db.quo.find(x=>x.ref==ref);if(!q||!qEditable(q))return toast('This quotation cannot be submitted now');if(!q.customer||!(+q.value>0))return toast('Customer and quotation amount are required before submitting');
+async function qDone(ref,msg){save();toast(msg);const b=QT&&QT.q==ref?QT.t:'';QT=null;
+ if(b){await flushNow();if(me&&db.tasks.some(t=>t.ref==b))taskOpen(b);draw();badges();if(DR)drBody();return}
+ soft();if(DR)drBody();if($('#md'))quoOpen(ref)}
+async function qSubmit(ref){let q=db.quo.find(x=>x.ref==ref);if(!q||!qEditable(q))return toast('This quotation cannot be submitted now');if(!q.customer||!(+q.value>0))return toast('Customer and quotation amount are required before submitting');
  const txt=await uiAsk('Note for the approver (optional):','');if(txt==null)return;
- qSubmitCore(q,txt);qDone(ref,`${ref} submitted for approval to ${q.approver}`)}
+ if(!(q=fresh('quo',q)))return;qSubmitCore(q,txt);qDone(ref,`${ref} submitted for approval to ${q.approver}`)}
 function qSubmitCore(q,txt){if(q.status==Q_RET)q.version=(q.version||1)+1;q.version=q.version||1;q.approver=approverFor(q.by||me.emp);q.submittedForApprovalAt=nowISO();q.approvedBy='';q.approvedAt='';qSnap(q,q.status==Q_RET?'Resubmitted after correction':'Submitted for approval');qRev(q,'submit',txt);qStatus(q,Q_SUB,'to '+q.approver);
  note(q.approver,`Quotation ${q.ref} v${q.version} (${q.customer}, QAR ${int(q.value)}) submitted for your approval by ${me.name}`,q.ref)}
 function qTakeReview(q){if(q.status!=Q_SUB||!canApproveQuo(q))return;q.reviewStartedAt=nowISO();qRev(q,'review','');qStatus(q,'Pending Approval – '+me.emp);note(q.by,`${me.name} started reviewing quotation ${q.ref}`,q.ref);save()}
 function qApprove(ref){const q=db.quo.find(x=>x.ref==ref);if(!canApproveQuo(q))return toast('Only the designated approver can approve this quotation');
  const ck=[...document.querySelectorAll('#md .qck')];if(ck.length&&ck.some(c=>!c.checked))return toast('Tick every review check (pricing, margins, quantities, technical, commercial) before approving');
  const txt=(($('#qr_c')||{}).value||'').trim();q.approvedBy=me.emp;q.approvedAt=nowISO();q.reviewers=[...new Set([...(q.reviewers||[]),me.emp])];qRev(q,'approve',txt);qStatus(q,Q_APP,txt);
- note(q.by,`Quotation ${q.ref} approved by ${me.name} – Approved and Ready for Submission. Please submit it to the customer and click “Mark as Submitted”.`,q.ref);qDone(ref,`${ref} approved`)}
+ note(q.by,`Quotation ${q.ref} approved by ${me.name} – Approved and Ready for Submission. Please send it to the customer, then press “Quotation sent to customer”.`,q.ref);qDone(ref,`${ref} approved`)}
 function qReturn(ref){const q=db.quo.find(x=>x.ref==ref);if(!canApproveQuo(q))return toast('Only the designated approver can return this quotation');const txt=(($('#qr_c')||{}).value||'').trim();if(!txt)return toast('Enter review comments explaining the corrections required');
  qReturnCore(q,txt);qDone(ref,`${ref} returned for correction`)}
 function qReturnCore(q,txt){q.returnedBy=me.emp;q.returnedAt=nowISO();q.returnNote=txt;q.reviewers=[...new Set([...(q.reviewers||[]),me.emp])];qRev(q,'return',txt);qStatus(q,Q_RET,txt);note(q.by,`Quotation ${q.ref} returned for correction by ${me.name}: ${txt}`,q.ref)}
 function qComment(ref){const q=db.quo.find(x=>x.ref==ref),txt=(($('#qr_c')||{}).value||'').trim();if(!txt)return;qRev(q,'comment',txt);note([q.by,q.approver].filter(x=>x!=me.emp),`${me.name} commented on quotation ${q.ref}: ${txt.slice(0,120)}`,q.ref);log(`Quotation ${q.ref} review comment`);qDone(ref,'Comment added')}
 function qMarkSubDlg(ref){const q=db.quo.find(x=>x.ref==ref);if(!canMarkSub(q))return toast('Only approved quotations can be marked as submitted');
- modal('Mark as Submitted – '+esc(ref),`<div class="form"><p class="sm">${esc(q.customer)} · QAR ${int(q.value)} · approved by ${esc(q.approvedBy)} on ${fmtDT(q.approvedAt)}</p><label>Date submitted to customer</label><input type="date" id="qs_d" value="${td()}" max="${td()}"><label>Submission method</label>${sel('qs_m',['Email','Portal','Hand delivery','Courier'],'Email','')}<label>Customer email or submission reference *</label><textarea id="qs_x" rows="2" placeholder="e.g. procurement@customer.com – email subject, or portal reference"></textarea><label>Final submitted quotation (PDF / Excel) *</label><input type="file" id="qs_file" accept=".pdf,.xls,.xlsx,.xlsm"><p class="muted sm" style="margin:4px 0 0">Submitted by: <b>${esc(me.name)}</b> (recorded automatically)</p><label>Next follow-up date</label><input type="date" id="qs_f" value="${ad(7)}"><div class="row mt"><button onclick="qMarkSub('${ref}')">Mark as Submitted</button><button class="s" onclick="quoOpen('${ref}')">Cancel</button></div></div>`,480)}
+ const T_=taskOfQ(q)||{},bk=QT&&QT.q==ref?QT.t:'',so=dOf((T_.sentOld||{}).at),en=db.enq.find(x=>x.ref==q.enqRef),em=T_.emlRef&&db.eml.find(x=>x.ref==T_.emlRef),to=(em&&em.fromEmail)||(en&&en.email)||'';
+ modal('Quotation sent to customer – '+esc(ref),`<div class="form"><p class="sm">${esc(q.customer)} · QAR ${int(q.value)} · approved by ${esc(q.approvedBy)} on ${fmtDT(q.approvedAt)}</p><label>Date submitted to customer</label><input type="date" id="qs_d" value="${so||td()}" max="${td()}"><label>Submission method</label>${sel('qs_m',['Email','Portal','Hand delivery','Courier'],'Email','')}<label>Customer email or submission reference *</label><textarea id="qs_x" rows="2" placeholder="e.g. procurement@customer.com – email subject, or portal reference">${esc(to)}</textarea><label>Final submitted quotation (PDF / Excel) *</label><input type="file" id="qs_file" accept=".pdf,.xls,.xlsx,.xlsm"><p class="muted sm" style="margin:4px 0 0">Submitted by: <b>${esc(me.name)}</b> (recorded automatically)</p><label>Next follow-up date</label><input type="date" id="qs_f" value="${ad(7)}"><div class="row mt"><button onclick="qMarkSub('${ref}')">Quotation sent to customer</button><button class="s" onclick="${bk?`taskOpen('${bk}')`:`quoOpen('${ref}')`}">Cancel</button></div></div>`,480)}
 async function qMarkSub(ref){const q0=db.quo.find(x=>x.ref==ref),d=$('#qs_d').value,x=$('#qs_x').value.trim(),fl=$('#qs_file').files[0];if(!d||d>td())return toast('Enter the submission date (not in the future)');if(!x)return toast('Enter the customer email or submission reference');if(!fl)return toast('Attach the final submitted quotation (PDF / Excel)');
  let up;try{toast('Uploading final quotation…');up=await api('/api/files?ref='+encodeURIComponent(ref)+'&name='+encodeURIComponent(fl.name),{body:fl,raw:true,headers:{'Content-Type':fl.type||'application/octet-stream'}})}catch(e){return toast('Upload failed: '+e.message)}
  const q2=db.quo.find(x=>x.ref==ref);if(!q2||q2.status!=Q_APP)return toast('The quotation changed while uploading – please try again');const q=q2;q.attachments=q.attachments||[];q.attachments.push({...up,v:q.version||1,final:true});q.finalFile=up.name;
  q.submitted=d;q.method=$('#qs_m').value;q.subDetails=x;q.submittedBy=me.name;q.custSubmittedAt=nowISO();q.nextFU=$('#qs_f').value||'';qRev(q,'customer-submit',`${q.method} on ${fmtD(d)}: ${x}`);qStatus(q,Q_CS,`${q.method}, ${fmtD(d)}`);
- note([q.approver].filter(x=>x!=me.emp),`Quotation ${q.ref} (${q.customer}) submitted to the customer by ${me.name} on ${fmtD(d)}`,q.ref);qDone(ref,`${ref} marked as submitted`)}
-async function qRevise(ref){const q=db.quo.find(x=>x.ref==ref);if(!q||!(qMine(q)||isMgr())||![Q_SUB,Q_APP].includes(q.status)&&!/^Pending Approval/.test(q.status))return toast('This quotation cannot be revised now');
- const txt=await uiAsk(q.status==Q_APP?'Reason for revising the approved quotation (a fresh approval will be required):':'Reason for withdrawing it from approval:');if(!txt||!txt.trim())return toast('A reason is required');
+ note([q.approver].filter(x=>x!=me.emp),`Quotation ${q.ref} (${q.customer}) submitted to the customer by ${me.name} on ${fmtD(d)}`,q.ref);qDone(ref,`${ref}: sent to the customer`)}
+async function qRevise(ref){let q=db.quo.find(x=>x.ref==ref);if(!q||!(qMine(q)||isMgr())||![Q_SUB,Q_APP].includes(q.status)&&!/^Pending Approval/.test(q.status))return toast('This quotation cannot be revised now');
+ const txt=await uiAsk(q.status==Q_APP?'Reason for revising the approved quotation (a fresh approval will be required):':'Reason for withdrawing it from approval:');if(!txt||!txt.trim())return toast('A reason is required');if(!(q=fresh('quo',q)))return;
  q.version=(q.version||1)+1;q.approvedBy='';q.approvedAt='';qRev(q,'revise',txt.trim());qStatus(q,Q_DRAFT,'Revision v'+q.version+': '+txt.trim());note(q.approver,`Quotation ${q.ref} withdrawn for revision by ${me.name}: ${txt.trim()}`,q.ref);qDone(ref,`${ref} is now an editable draft (v${q.version})`)}
-async function qOutcome(ref,ns){const q=db.quo.find(x=>x.ref==ref);if(!q)return;let txt='';
- if(ns=='Won'){const po=await uiAsk('Customer PO / order reference:','');if(po==null)return;const ov=await uiAsk('Confirmed order value (QAR):',q.value||'');if(ov==null)return;q.po=po;q.orderValue=+ov||q.value;q.wonAt=td();txt='PO '+po}
- else if(ns=='Lost'){const r=await uiAsk('Reason for loss (Price, Technical rejection, Customer cancellation, No response, Competitor, Other):','Price');if(r==null)return;q.reason=r;txt=r}
- else{txt=await uiAsk('Remarks (optional):','');if(txt==null)return}
+async function qOutcome(ref,ns){let q=db.quo.find(x=>x.ref==ref);if(!q)return;let txt='';
+ if(ns=='Won'){const po=await uiAsk('Customer PO / order reference:','');if(po==null)return;const ov=await uiAsk('Confirmed order value (QAR):',q.value||'');if(ov==null)return;if(!(q=fresh('quo',q)))return;q.po=po;q.orderValue=+ov||q.value;q.wonAt=td();txt='PO '+po}
+ else if(ns=='Lost'){const r=await uiAsk('Reason for loss (Price, Technical rejection, Customer cancellation, No response, Competitor, Other):','Price');if(r==null)return;if(!(q=fresh('quo',q)))return;q.reason=r;txt=r}
+ else{txt=await uiAsk('Remarks (optional):','');if(txt==null||!(q=fresh('quo',q)))return}
  qRev(q,'outcome',ns+(txt?': '+txt:''));qStatus(q,ns,txt);note([q.approver,q.by].filter(x=>x&&x!=me.emp),`Quotation ${q.ref} – ${ns}${txt?': '+txt:''}`,q.ref);qDone(ref,`${ref}: ${ns}`)}
 function qSave(ref){const isNew=!ref;let q=isNew?null:db.quo.find(x=>x.ref==ref);if(q&&!qEditable(q))return toast('This quotation is locked – use Revise to change it');
  const g=id=>{const e=$('#qf_'+id);return e?e.value.trim():undefined},v={};Q_LOCK_F.forEach(f=>{const x=g(f);if(x!==undefined)v[f]=['value','cost'].includes(f)?(x===''?'':+x):x});v.nextFU=g('nextFU')||'';Q_EXTRA.forEach(f=>{const x=g(f);if(x!==undefined)v[f]=x});
@@ -2307,9 +2487,9 @@ function quoOpen(ref,preset){let q=ref?db.quo.find(x=>x.ref==ref):{status:'',by:
  const prev=V[1],chg=prev&&V[0]?Q_LOCK_F.filter(f=>String(V[0].data[f]??'')!==String(prev.data[f]??'')):[];
  const fld=(f,type,full)=>`<div class="${full?'full':''}"><label>${Q_FL[f]}</label>${type=='ta'?`<textarea id="qf_${f}" rows="3" ${D}>${esc(q[f]||'')}</textarea>`:f=='currency'?`<select id="qf_currency" ${D}>${CUR.map(c=>`<option ${c==(q.currency||'QAR')?'selected':''}>${c}</option>`).join('')}</select>`:f=='by'?`<select id="qf_by" ${ed&&(!ref&&(isMgr()||isBse()))?'':'disabled'}>${emps([q.by]).map(n=>`<option ${n==q.by?'selected':''}>${esc(n)}</option>`).join('')}</select>`:`<input id="qf_${f}" type="${type||'text'}" value="${esc(q[f]??'')}" ${type=='number'?'step="any" min="0"':''} ${D}>`}</div>`;
  const B=[];if(ref&&ed)B.push(['Save draft',`qSave('${ref}')`,'s'],['Submit for Approval',`qSubmit('${ref}')`,'']);if(!ref)B.push(['Save as Draft','qSave()','']);
- if(ref&&q.status==Q_APP&&canMarkSub(q))B.push(['Mark as Submitted',`qMarkSubDlg('${ref}')`,'']);
+ if(ref&&q.status==Q_APP&&canMarkSub(q))B.push(['Quotation sent to customer',`qMarkSubDlg('${ref}')`,'']);
  if(ref&&(qMine(q)||isMgr())&&(q.status==Q_APP||qPend(q.status)))B.push([q.status==Q_APP?'Revise (requires fresh approval)':'Withdraw for revision',`qRevise('${ref}')`,'s']);
- if(ref&&qCust(q.status)&&(qMine(q)||isMgr()||isBse()))B.push(['Under Customer Review',`qOutcome('${ref}','${Q_UCR}')`,'s'],['Won',`qOutcome('${ref}','Won')`,''],['Lost',`qOutcome('${ref}','Lost')`,'d'],['Log follow-up',`closeM();fup('${ref}')`,'s']);
+ if(ref&&qCust(q.status)&&(qMine(q)||qHeld(q)||isMgr()||isBse()))B.push(['Under Customer Review',`qOutcome('${ref}','${Q_UCR}')`,'s'],['Won',`qOutcome('${ref}','Won')`,''],['Lost',`qOutcome('${ref}','Lost')`,'d'],['Log follow-up',`closeM();fup('${ref}')`,'s']);
  if(ref&&!['Won','Lost','Cancelled'].includes(q.status)&&(qMine(q)||isMgr()))B.push(['Cancel quotation',`qOutcome('${ref}','Cancelled')`,'s']);
  modal(ref?`${esc(ref)} · ${esc(q.customer||'')} <span class="b ${bc(q.status)}" style="font-size:12px">${esc(q.status)}</span>`:'New quotation',`
  ${ref?`<div class="kpis" style="margin-bottom:8px"><div class="kpi n"><b>v${q.version||1}</b><span>Version</span></div><div class="kpi"><b style="font-size:16px">${esc(q.by||'—')}</b><span>Prepared by</span></div><div class="kpi w"><b style="font-size:16px">${esc(q.approver||approverFor(q.by))}</b><span>Approver</span></div><div class="kpi g"><b style="font-size:16px">${q.approvedAt?fmtD(q.approvedAt):'—'}</b><span>Approved ${q.approvedBy?'by '+esc(q.approvedBy):''}</span></div><div class="kpi"><b style="font-size:16px">${q.submitted&&qCust(q.status)||['Won','Lost'].includes(q.status)&&q.submitted?fmtD(q.submitted):'—'}</b><span>Customer submission</span></div></div>`:''}
@@ -2334,7 +2514,7 @@ function empKpis(n,isOwn){const u=(userOf(n)||{}).u,e=empOf(n)||{},dep=e.dept||'
  /* v26: every figure appears once. Groups: t = tasks, x = other work and approvals, q = quotations this person prepares */
  const L=[{id:'new',l:'New – awaiting acknowledgement',c:'',g:'t',fn:tw(x=>x.status==TS[0])},{id:'ong',l:'Accepted & in progress',c:'v',g:'t',fn:tw(x=>['Acknowledged','In Progress'].includes(x.status))},{id:'wait',l:'Waiting info / on hold',c:'w',g:'t',fn:tw(x=>['Waiting for Information','On Hold'].includes(x.status))},
   {id:'sub',l:'Submitted for review',c:'t',g:'t',fn:tw(x=>x.status=='Pending Review')},{id:'rej',l:'Rejected / reopened',c:'n',g:'t',fn:tw(x=>x.status=='Rejected / Reopened')},{id:'od',l:'Overdue',c:'r',g:'t',sub:T().filter(tSoon).length+' more due in 2 days',fn:tw(tOd)},{id:'done',l:'Completed tasks',c:'g',g:'t',sub:'of '+T().length+' in total',fn:tw(x=>x.status=='Completed')},
-  {id:'rev',l:`Tasks awaiting ${isOwn?'my':'their'} review`,c:'w',g:'x',fn:mp('tasks',()=>db.tasks.filter(x=>x.status=='Pending Review'&&(isOwn?canReview(x)&&x.assignee!=n:canReviewAs(x,n))))}];
+  {id:'rev',l:`Tasks awaiting ${isOwn?'my':'their'} review`,c:'w',g:'x',fn:mp('tasks',()=>db.tasks.filter(x=>isOwn?canDecide(x)&&x.assignee!=n:canDecideAs(x,n)))}];
  if(isAppr)L.push({id:'a_pend',l:`Quotations awaiting ${isOwn?'my':'their'} approval`,c:'r',g:'x',fn:mp('quo',()=>db.quo.filter(q=>qPend(q.status)&&q.approver==n))},{id:'a_tot',l:'Quotations reviewed',c:'g',g:'x',sub:`${did('approve').length} approved · ${did('return').length} returned`,fn:mp('quo',()=>db.quo.filter(q=>(q.reviews||[]).some(r=>(r.a=='approve'||r.a=='return')&&r.by==n)))});
  L.push({id:'ema',l:'Emails allocated (open)',c:'',g:'x',sub:recd().length?recd().length+' received in mailbox':'',fn:mp('eml',()=>db.eml.filter(r=>r.assignee==n&&!emDone(r)))},
   {id:'fu',l:'Follow-ups due',c:'v',g:'x',fn:()=>[...db.quo.filter(q=>q.by==n&&!E.quo.done.includes(q.status)&&q.nextFU&&q.nextFU<=td()&&!qPrep(q.status)).map(r=>['quo',r]),...db.eml.filter(r=>r.assignee==n&&r.followUp&&r.followUp<=td()&&r.status!='Completed').map(r=>['eml',r])]});
@@ -2343,15 +2523,38 @@ function empKpis(n,isOwn){const u=(userOf(n)||{}).u,e=empOf(n)||{},dep=e.dept||'
  if(AM_DEPTS.includes(dep)||db.ops.some(r=>r.assignee==n))L.push({id:'ops',l:'Operational activities (open)',c:'w',g:'x',fn:mp('ops',()=>db.ops.filter(r=>r.assignee==n&&r.status!='Completed'))});
  if(inQuoTeam(n)||Q_().length)L.push(...[['q_prep','In preparation','n',q=>q.status==Q_DRAFT],['q_sub','Awaiting approval','w',q=>qPend(q.status)],['q_ret','Returned for correction','r',q=>q.status==Q_RET],['q_app','Approved – ready to send','t',q=>q.status==Q_APP],['q_cs','Sent to customer','',q=>qCust(q.status)],['q_won','Won','g',q=>q.status=='Won'],['q_lost','Lost','v',q=>q.status=='Lost']].map(([id,l,c,f])=>({id,l,c,g:'q',sub:(v=>v?'QAR '+int(v):'')(sum(Q_().filter(f),q=>q.value)),fn:mp('quo',()=>Q_().filter(f))})));
  return L}
+/* v29: the 8 cards of the proposal team. Every open task is in exactly one of New, Working, Waiting for approval, Approved or Sent (Overdue counts
+ across them); a quotation with an open task is counted through that task, a direct one by itself. Lists open from the cards. */
+function emp8(n){const T=tasksOf(n).filter(t=>!t.draft),O=T.filter(tkOpen),nw=O.filter(t=>t.status==TS[0]),tk=a=>a.map(t=>['tasks',t]),qk=a=>a.map(q=>['quo',q]);
+ const QA=db.quo.filter(q=>{if(q.status=='Cancelled')return false;const t=taskOfQ(q);return t?t.assignee==n:q.by==n}),dir=QA.filter(q=>!O.some(t=>t.quoRef==q.ref||quoOfTask(t)===q));
+ const st=t=>{const s=tQS(t);return s==Q_APP?'app':qCust(s)||(!s&&tSent(t)&&t.status!='Pending Review')?'sent':''};
+ const rest=O.filter(t=>t.status!=TS[0]&&!st(t)),pend=rest.filter(t=>t.status=='Pending Review'),wk=rest.filter(t=>t.status!='Pending Review');
+ const prog=wk.filter(t=>['Acknowledged','In Progress'].includes(t.status)),ret=wk.filter(t=>t.status=='Rejected / Reopened'),hold=wk.filter(t=>['Waiting for Information','On Hold'].includes(t.status));
+ const dPrep=dir.filter(q=>[Q_DRAFT,Q_RET,''].includes(q.status||'')),dPend=dir.filter(q=>qPend(q.status)),app=QA.filter(q=>q.status==Q_APP),sent=QA.filter(q=>qCust(q.status)),won=QA.filter(q=>q.status=='Won'),lost=QA.filter(q=>q.status=='Lost');
+ const only=k=>O.filter(t=>st(t)==k&&!QA.includes(quoOfTask(t))),app0=only('app'),sent0=only('sent'),noP=sent0.filter(t=>!t.quoRef).length;
+ const fu=sent.filter(q=>q.nextFU&&q.nextFU<=td()).length,qar=a=>a.length?'QAR '+int(sum(a,q=>q.value)):'',J=a=>a.filter(Boolean).join(' · ');
+ const rev=db.tasks.filter(t=>n==me.emp?canDecide(t)&&t.assignee!=n:canDecideAs(t,n)),revQ=db.quo.filter(q=>qPend(q.status)&&q.approver==n&&!taskOfQ(q)),mgr=['admin','gm','tm','am','pm'].includes((userOf(n)||{}).role);
+ return{T,rev:mgr||rev.length+revQ.length?[...tk(rev),...qk(revQ)]:null,
+  t:[['od','Overdue',tk(O.filter(tOd)),'r',`${O.filter(tSoon).length} more due in 2 days`],['new','New – to accept',tk(nw),'',''],
+   ['work','Working',[...tk(wk),...qk(dPrep)],'v',J([`${prog.length} in progress`,ret.length&&`${ret.length} returned`,hold.length&&`${hold.length} waiting`,dPrep.length&&`${dPrep.length} direct quotation${gdN(dPrep.length)}`])],
+   ['appr','Waiting for approval',[...tk(pend),...qk(dPend)],'w',dPend.length?`${dPend.length} direct quotation${gdN(dPend.length)}`:''],['done','Completed',tk(T.filter(t=>t.status=='Completed')),'g',`of ${T.length} in total`]],
+  q:[['app','Approved – to send',[...qk(app),...tk(app0)],'t',qar(app)],['sent','Sent – waiting for reply',[...qk(sent),...tk(sent0)],'',J([qar(sent),`${fu} follow-up${gdN(fu)} due`,noP&&`${noP} without a price`])],['wl','Won / Lost',qk([...won,...lost]),'g',won.length?`won QAR ${int(sum(won,q=>+q.orderValue||+q.value))}`:'',`${won.length} / ${lost.length}`]]}}
+function empLite(n,isOwn){const D=emp8(n),fn=esc(n.split(' ')[0]),w=isOwn?'My':fn+"'s";
+ const c=(id,l,cls,sub,v)=>{const f=()=>{const x=emp8(n);return id=='rev'?x.rev||[]:[...x.t,...x.q].find(y=>y[0]==id)[2]},i=reg(`${n} – ${l}`,f);return `<div class="kpi c ${cls}" role="button" tabindex="0" title="Click to open the list" onclick="drillK(${i})" onkeydown="if(event.key=='Enter')this.click()" data-c8="${id}"><b>${v}</b><span>${esc(l)} ›</span>${sub?`<small>${esc(sub)}</small>`:''}</div>`};
+ const row=(L,k)=>`<div class="kpis e8 ${k}">${L.map(([id,l,x,cls,sub,v])=>c(id,l,cls,sub,v??x.length)).join('')}</div>`;
+ const em=()=>db.eml.filter(r=>r.assignee==n&&!emDone(r)),en=()=>db.enq.filter(r=>own('enq',r).includes(n)&&!E.enq.done.includes(r.status)),mt=()=>db.meet.filter(r=>r.pm==n&&!E.meet.done.includes(r.status)),op=()=>db.ops.filter(r=>r.assignee==n&&r.status!='Completed'),u=(userOf(n)||{}).u,by=()=>db.tasks.filter(t=>u&&t.assignedByU==u&&t.assignee!=n&&!t.draft&&tkOpen(t));
+ const lk=[['Emails','eml',em],['Enquiries','enq',en],['Meetings','meet',mt],['Activities','ops',op],['Assigned to others','tasks',by]].map(([l,k,f],i)=>[l,k,f,f().length,i]).filter(x=>x[3]||x[4]<2).map(([l,k,f,v])=>`<a role="button" tabindex="0" onclick="${gdDr(`${n} – ${l.toLowerCase()} (open)`,()=>f().map(r=>[k,r]))}">${l} <b>${v}</b></a>`).join('');
+ return `<div class="e8w"><h3 class="kg">${w} tasks</h3>${row(D.t,'')}<h3 class="kg">${w} quotations</h3>${row(D.q,'q3')}${D.rev?`<div class="kpis e8 q1">${c('rev',`Waiting for ${isOwn?'my':fn+"'s"} approval`,'n','',D.rev.length)}</div>`:''}<p class="e8l"><span class="muted">Also open:</span> ${lk}</p></div>`}
+function empPerf(n){const P=perf(n,ad(-29),td());return `<div class="card mb e8p"><h3>Performance – last 30 days</h3><div>${[['Assigned',P.asg],['Completed',P.done],['On time',pc(P.onT)],['Average time to accept',h1(P.ackH)],['Average time to finish',d1(P.doneD)],['Returned for correction',P.ret],['Quotations sent',P.qs],['Last activity',fmtDT(P.last)||'—']].map(([l,v])=>`<span><small>${l}</small><b>${v}</b></span>`).join('')}</div></div>`}
 const empTile=(n,isOwn,k)=>kpiTile(`${n} – ${k.l}`,()=>(empKpis(n,isOwn).find(y=>y.id==k.id)||{fn:()=>[]}).fn(),k.c,k.l,k.g,k.sub);
 function empTiles(n,isOwn){const K=empKpis(n,isOwn),w=isOwn?'My':esc(n.split(' ')[0])+"'s";
  return [['t','tasks'],['x','approvals, emails and enquiries'],['q','quotations']].map(([g,l])=>{const a=K.filter(k=>k.g==g);return a.length?`<h3 class="kg">${w} ${l}</h3><div class="kpis ek">${a.map(k=>empTile(n,isOwn,k)).join('')}</div>`:''}).join('')}
-function empCharts(n){const T=tasksOf(n).filter(t=>!t.draft),by=x=>T.filter(t=>x[2].includes(t.status)),G=TG.filter(x=>x[0]!='can'),Q=db.quo.filter(q=>q.by==n&&q.status!='Cancelled');
+function empCharts(n){const T=tasksOf(n).filter(t=>!t.draft),by=x=>T.filter(t=>x[2].includes(t.status)),G=TG.filter(x=>x[0]!='can'),Q=db.quo.filter(q=>q.by==n&&q.status!='Cancelled'),QS_=Q.filter(qSentC);
  const D=[-6,-5,-4,-3,-2,-1,0].map(i=>{const d=ad(i),a=T.filter(t=>dOf(t.allocatedAt||t.created)==d),b=T.filter(t=>t.status=='Completed'&&dOf(t.completedAt)==d),l=parseD(d).toLocaleDateString('en-GB',{weekday:'short'})+' '+d.slice(8);return{l,a,b,i}}),mx=Math.max(1,...D.map(x=>Math.max(x.a.length,x.b.length)));
  const bar=(v,c)=>`<span><small>${v}</small><i style="height:${Math.round(v/mx*130)}px;background:${c}"></i></span>`;
  return `<div class="rp-g3 mb"><section class="gd-card"><div class="gd-h"><div><h3>Tasks by status</h3><p>Click a line to open the list</p></div></div>${rpDonut(G.map(x=>[x[1],by(x).length,x[4]]),'tasks',G.map(x=>gdDr(n+' – '+x[1],tk_(()=>by(x)))))}</section>
  <section class="gd-card"><div class="gd-h"><div><h3>New and completed</h3><p>Per day, last 7 days</p></div>${gdLeg([['New',GC.navy],['Completed',GC.done]])}</div><div class="gd-tr">${D.map(x=>`<div class="gd-trc" role="button" tabindex="0" title="${esc(x.l)}: ${x.a.length} new, ${x.b.length} completed" onclick="${gdDr(`${n} – ${x.l}`,tk_(()=>[...new Set([...x.a,...x.b])]))}"><div class="gd-tc" style="height:158px">${bar(x.a.length,GC.navy)}${bar(x.b.length,GC.done)}</div><em class="${x.i?'':'td'}">${esc(x.l)}</em></div>`).join('')}</div></section>
- ${inQuoTeam(n)||Q.length?`<section class="gd-card"><div class="gd-h"><div><h3>Quoted value by status</h3><p>${Q.length} quotation${gdN(Q.length)} · QAR ${int(sum(Q,q=>q.value))}</p></div></div>${rpBars(Q.reduce((o,q)=>(o[q.status]=(o[q.status]||0)+(+q.value||0),o),{}),qCol,k=>gdDr(`${n} – ${k}`,()=>Q.filter(q=>q.status==k).map(r=>['quo',r])))}</section>`:''}</div>`}
+ ${inQuoTeam(n)||Q.length?`<section class="gd-card"><div class="gd-h"><div><h3>Quoted value by status</h3><p>${QS_.length} sent to customers · QAR ${int(sum(QS_,q=>q.value))}</p></div></div>${rpBars(QS_.reduce((o,q)=>(o[q.status]=(o[q.status]||0)+(+q.value||0),o),{}),qCol,k=>gdDr(`${n} – ${k}`,()=>QS_.filter(q=>q.status==k).map(r=>['quo',r])))}${nysLine(n+' – not yet sent to customer',Q.filter(qNotSent))}</section>`:''}</div>`}
 const qCol=k=>k=='Won'?'#57a801':k=='Lost'?'#e8590c':qPend(k)?'#d9820b':k==Q_APP?'#0e9aa7':k==Q_RET?'#c2410c':k==Q_DRAFT?'#8d96c7':'#2740a8';
 
 /* ---------- management: consolidated quotation workflow (GM, GN, Technical Manager) ---------- */
@@ -2384,7 +2587,7 @@ function pmDash(){const team=PTEAM(),sel_=gdScope(),S=new Set(sel_),now=Date.now
  const A=[['Total Team Tasks',()=>true,'n'],['Awaiting Acknowledgement',t=>t.status==TS[0],'r'],['Accepted & In Progress',t=>['Acknowledged','In Progress'].includes(t.status),'v'],['Waiting for Information / On Hold',t=>['Waiting for Information','On Hold'].includes(t.status),'w'],['Pending Tasks',tkOpen,'w'],['Completed Tasks',t=>t.status=='Completed','g'],['Overdue Tasks',tOd,'r'],['Pending Review / Approval',t=>t.status=='Pending Review','t'],['Due Within 2 Days',tSoon,'w'],['Additional Tasks Assigned by Management',isMg,'t']];
  const BQ=[['Quotations in Preparation',q=>q.status==Q_DRAFT,'n'],['Submitted for Approval',q=>qPend(q.status),'w'],['Returned for Correction',q=>q.status==Q_RET,'r'],['Approved and Ready for Submission',q=>q.status==Q_APP,'g'],['Submitted to Customers',q=>qCust(q.status),''],['Won',q=>q.status=='Won','g'],['Lost',q=>q.status=='Lost','r'],['Delayed Customer Submissions',qDelayed,'r']];
  const whole=sel_.length==team.length,P=gdRange(),ER=tmER(sel_,P),dlQ=Qs().filter(qDelayed).sort((a,b)=>qAgeD(b)-qAgeD(a));
- const rq=db.tasks.filter(t=>t.status=='Pending Review'&&canReview(t)&&t.assignee!=me.emp&&(whole||S.has(t.assignee))&&tmIn(t)),opn=scopeTasks().filter(t=>tkOpen(t)&&!t.draft&&(whole||S.has(t.assignee))&&tmIn(t));
+ const rq=db.tasks.filter(t=>canDecide(t)&&t.assignee!=me.emp&&(whole||S.has(t.assignee))&&tmIn(t)),opn=scopeTasks().filter(t=>tkOpen(t)&&!t.draft&&(whole||S.has(t.assignee))&&tmIn(t));
  const apQ=f=>()=>db.quo.filter(q=>(sel_.length==team.length||S.has(q.by))&&inD(q.prepDate||q.created)&&f(q)),wait_=apQ(q=>qPend(q.status)&&q.approver==me.emp),rvd=(q,a)=>(q.reviews||[]).some(x=>x.a==a&&x.by==me.emp),done_=apQ(q=>rvd(q,'approve')||rvd(q,'return'));
  const pend=wait_().sort((a,b)=>String(a.submittedForApprovalAt).localeCompare(String(b.submittedForApprovalAt)));
  const per=n=>{const q=()=>db.quo.filter(x=>x.by==n&&inD(x.prepDate||x.created));const L=(l,f)=>kLink(`${n} – ${l}`,f);
@@ -2394,7 +2597,7 @@ function pmDash(){const team=PTEAM(),sel_=gdScope(),S=new Set(sel_),now=Date.now
  const feed=[...db.tasks.filter(t=>team.includes(t.assignee)||t.assignedByU==me.u).flatMap(t=>(t.ev||[]).map(e=>({t:e.t,u:e.u,x:`${ACTL[e.a]||e.a} task ${t.ref} – ${t.title}${e.to&&e.to!=e.u?' → '+e.to:''}`,o:`taskOpen('${t.ref}')`}))),
   ...db.quo.filter(q=>team.includes(q.by)).flatMap(q=>(q.reviews||[]).map(r=>({t:r.t,u:r.by,x:`${QRA[r.a]||r.a} quotation ${q.ref} – ${q.customer||''}${r.text?' ('+r.text.slice(0,80)+')':''}`,o:`quoOpen('${q.ref}')`})))].filter(a=>inD(a.t)&&(sel_.length==team.length||S.has(a.u)||sel_.some(n=>a.x.includes(n)))).sort((a,b)=>String(b.t).localeCompare(String(a.t))).slice(0,30);
  const sec=(id,title,inner,btn)=>`<div class="card mb" id="${id}"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">${title}</h3>${btn||''}</div><div class="tw">${inner}</div></div>`;
- return `<div class="top"><div><h2>Proposal Manager Dashboard</h2><p>${esc(me.name)} · Proposal Manager / Quotation Approver · <b>Team size: ${team.length} members</b> (${team.map(esc).join(', ')})</p></div><div class="row"><button onclick="addTaskDlg({})">+ Create additional task</button><button class="s" onclick="quoOpen(null)">+ New quotation</button><button class="s" onclick="pmExp('xlsx')">Excel</button><button class="s" onclick="pmExp('pdf')">PDF</button></div></div>
+ return `<div class="top"><div><h2>Proposal Manager Dashboard</h2><p>${esc(me.name)} · Proposal Manager / Quotation Approver · <b>Team size: ${team.length} members</b> (${team.map(esc).join(', ')})</p></div><div class="row">${newBtns()}<button class="s" onclick="pmExp('xlsx')">Excel</button><button class="s" onclick="pmExp('pdf')">PDF</button></div></div>
  <div class="card mb"><div class="row"><span class="sm muted">Team member</span>${sel('pm_e',team.map(n=>[n,n]),gd.emp,"gdSetEmp(this.value)",'Entire proposal team (consolidated)')}<span class="sm muted">Date from</span><input type="date" id="pm_f" value="${pmF.from}" onchange="pmF.from=this.value;draw()"><span class="sm muted">to</span><input type="date" id="pm_t" value="${pmF.to}" onchange="pmF.to=this.value;draw()"><button class="s sm" onclick="pmF.from=pmF.to='';gd.dept='';gdSetEmp('')">Clear</button><span class="muted sm">Filters change every card, chart and list below, except “Assigned to me / by me”</span></div></div>
  ${gDash()}${workPanel()}
  ${sec('pmRq',`Tasks waiting for my approval <span class="b ${rq.length?'r':''}" style="margin-left:6px">${rq.length}</span>`,rq.length?tRows(rq,{quick:true}):'<p class="muted sm" style="margin:0">No task is waiting for your approval.</p>')}
@@ -2403,7 +2606,7 @@ function pmDash(){const team=PTEAM(),sel_=gdScope(),S=new Set(sel_),now=Date.now
    (q.attachments||[]).slice(0,2).map(a=>`<a href="/api/files/${esc(a.id)}">${esc(a.name)}</a>`).join('<br>')+((q.attachments||[]).length>2?`<br><span class="muted sm">+${q.attachments.length-2} more</span>`:'')||'<span class="muted sm">none</span>',bdg(q.status)+`<br><span class="muted sm">v${q.version||1}</span>`,`<button class="sm" onclick="quoOpen('${q.ref}')">Open / Review</button>`]}}))+`<p class="muted sm" style="margin:6px 0 0">Amber = expected submission within 2 days or waiting more than 24 h · Red = expected submission date passed</p>`)}
  <div id="pmPerf">${tmPerf(ER,P)}</div>
  <div id="pmBot"><style>#pmBot>.card{max-height:460px;overflow:auto}</style>${tmBot(opn)}${dlQ.length?card('Approved quotations not yet sent to the customer',qDelTbl(dlQ),dlQ.length):''}</div>
- ${homeRep()}
+ ${repOnPage()?repLink():homeRep()}
  <details class="gd-more"><summary>More figures – team task counts, quotation management, departments, management tasks, activities</summary>${sec('pmA','Team overview – tasks',`<div class="kpis" style="margin:0">${A.map(([l,f,c])=>kpiTile(`${who} – ${l}`,tk(f),c,l,'pa')).join('')}</div>`)}
  ${sec('pmB','Quotation management',`<div class="kpis" style="margin:0">${BQ.map(([l,f,c])=>kpiTile(`${who} – ${l}`,qk(f),c,l,'pb')).join('')}</div>`,`<button class="s sm" onclick="go('quo')">Quotation register</button>`)}
  ${sec('pmD','Quotations by team member',tbl([['Employee'],['In preparation',1],['Awaiting approval',1],['Returned for correction',1],['Approved',1],['Submitted to customers',1]],sel_.map(n=>({c:per(n)}))))}
@@ -2443,7 +2646,9 @@ function assignDraft(ref,quiet){const t=db.tasks.find(x=>x.ref==ref);if(!t||!t.d
  note(t.assignee,`New additional management task ${t.ref} from ${me.name}: ${t.title} – awaiting your acknowledgement`,t.ref);log(`Task ${t.ref} (Additional task by management) assigned to ${t.assignee}: ${t.title}`);if(!quiet){save();shell();toast(`${ref} assigned to ${t.assignee}`)}}
 
 /* ---------- views ---------- */
-function myV(){if(me.role=='pm')return pmDash();if(!me.emp){const mine=db.tasks.filter(t=>t.assignedByU==me.u),rq=db.tasks.filter(t=>t.status=='Pending Review'&&canReview(t));
+const newBtns=()=>`<button onclick="${isMgr()?'addTaskDlg({})':'newTaskDlg({})'}">+ Assign task</button>${can('meet')?`<button onclick="edit('meet')">+ New meeting</button>`:''}${can('enq')?`<button onclick="edit('enq')">+ New enquiry</button>`:''}${can('quo')?`<button class="s" onclick="quoOpen(null)">+ New quotation</button>`:''}`;
+function myV(){if(me.role=='pm')return pmDash();
+ if(lite()&&me.emp)return `<div class="top"><div><h2>My Dashboard</h2><p>${esc(me.name)} · ${esc(me.desig||ROLES[me.role])}</p></div><div class="row">${newBtns()}</div></div>${gDash(empLite(me.emp,true))}${repOnPage()?repLink():homeRep()}${empPerf(me.emp)}`;if(!me.emp){const mine=db.tasks.filter(t=>t.assignedByU==me.u),rq=db.tasks.filter(canDecide);
   return `<div class="top"><div><h2>My Dashboard</h2><p>${esc(me.name)} · tasks you allocated and approvals waiting for you.</p></div><div class="row"><button onclick="newTaskDlg({kind:'mgmt'})">+ Assign task</button></div></div>${card('Awaiting your review / approval',tRows(rq,{quick:true}),rq.length)}${card('Tasks allocated by you',tRows(mine.filter(tkOpen)),mine.filter(tkOpen).length)}`}
  return `<div class="top"><div><h2>My Dashboard</h2><p>${esc(me.name)} · ${esc(me.desig||ROLES[me.role])} · tasks, emails and activities allocated to you.</p></div><div class="row"><button onclick="newTaskDlg({})">+ New task / allocate</button>${isMgr()?`<button class="s" onclick="newTaskDlg({kind:'mgmt'})">Assign management task</button>`:''}</div></div>${gDash()}${empDash(me.emp,false)}`}
 let mtTab='new',mtQ='',mtP='';
@@ -2453,7 +2658,7 @@ function mtCards(T){const G=[['My work',['new','ongoing','wait','sub','od','rej'
  return G.map(([g,ks])=>`<div class="mtk-g"><span class="mtk-gl">${g}</span><div class="mtk">${ks.map(k=>{const a=T[k][1],l={new:'New – to accept',alloc:'Assigned by me',mgmt:'Management tasks'}[k]||T[k][0],c=MTK[k];return `<button class="mtk-c ${mtTab==k?'on':''}" style="--c:${c}" onclick="mtTab='${k}';draw()"><b>${a.length}</b><span>${esc(l)}</span>${k=='od'&&a.length?'<i class="mtk-dot"></i>':''}</button>`}).join('')}</div></div>`).join('')}
 function myTasksV(){const n=me.emp,mine=db.tasks.filter(t=>t.assignee==n);
  const T={new:['New – awaiting acknowledgement',mine.filter(t=>t.status==TS[0])],ongoing:['Accepted & ongoing',mine.filter(t=>['Acknowledged','In Progress'].includes(t.status)||(t.status=='Rejected / Reopened'&&t.ack!='Rejected'))],wait:['Waiting / on hold',mine.filter(t=>['Waiting for Information','On Hold'].includes(t.status))],sub:['Submitted for review',mine.filter(t=>t.status=='Pending Review')],
-  rev:['To review / approve',db.tasks.filter(t=>t.status=='Pending Review'&&canReview(t)&&t.assignee!=n)],alloc:['Assigned by me – live status',db.tasks.filter(t=>t.assignedByU==me.u||(n&&(t.watchers||[]).includes(n)&&t.assignee!=n))],mgmt:['Additional management tasks',mine.filter(isMg)],
+  rev:['To review / approve',db.tasks.filter(t=>canDecide(t)&&t.assignee!=n)],alloc:['Assigned by me – live status',db.tasks.filter(t=>t.assignedByU==me.u||(n&&(t.watchers||[]).includes(n)&&t.assignee!=n))],mgmt:['Additional management tasks',mine.filter(isMg)],
   od:['Overdue',mine.filter(tOd)],done:['Completed',mine.filter(t=>t.status=='Completed')],rej:['Rejected / reopened',mine.filter(t=>t.status=='Rejected / Reopened')],all:['All my tasks',mine]};
  const q=mtQ.toLowerCase(),L=T[mtTab][1].filter(t=>(!mtP||t.priority==mtP)&&(!q||[t.ref,t.title,t.desc,t.assignedBy,t.assignee,t.emlRef].join(' ').toLowerCase().includes(q))).sort((a,b)=>String(b.allocatedAt||b.created).localeCompare(String(a.allocatedAt||a.created)));
  window.__mtL=L;
@@ -2538,7 +2743,7 @@ function teamV(){tmP={today:'1',week:'7',month:'m'}[gd.p]||'7';const S=gdScope()
  if(['admin','gm'].includes(me.role))K.push(['Unprocessed company emails',()=>em_().filter(r=>r.status==UNP).map(r=>['eml',r]),'r'],['Emails allocated – '+P.l.toLowerCase(),()=>db.eml.filter(r=>r.assignedAt&&inE(r)&&inR(dOf(r.assignedAt),P.f,P.t)).map(r=>['eml',r]),''],['Emails filed in folders – '+P.l.toLowerCase(),()=>em_().filter(r=>r.status==FILED&&inR(dOf(r.filedAt),P.f,P.t)).map(r=>['eml',r]),''],['Emails returned (wrongly allocated) – '+P.l.toLowerCase(),()=>em_().filter(r=>r.returnedAt&&inR(dOf(r.returnedAt),P.f,P.t)).map(r=>['eml',r]),'w']);
  if(me.role=='am')K.push(['Operational activities pending',()=>db.ops.filter(r=>inE(r)&&r.status!='Completed').map(r=>['ops',r]),'w'],['Operational activities overdue',()=>db.ops.filter(r=>inE(r)&&od('ops',r)).map(r=>['ops',r]),'r']);
  const ER=tmER(S,P);
- const rq=db.tasks.filter(t=>t.status=='Pending Review'&&canReview(t)&&t.assignee!=me.emp);
+ const rq=db.tasks.filter(t=>canDecide(t)&&t.assignee!=me.emp);
  const mgrs=['admin','gm'].includes(me.role)?db.emps.filter(e=>['Abdul Saffdar','Ajeeb Palliyali','Fatima Mir','Muhammad Salah'].includes(e.name)||/manager|executive/i.test(e.desig||'')).map(e=>e.name):[];
  let am='';
  if(me.role=='am'){const op=db.ops,f=zData(),has=!!f._at,Z=has?zFin():null;am=`<div class="g2 mb"><div class="card"><h3>Operational activities</h3><dl class="dl"><dt>Pending</dt><dd>${op.filter(r=>r.status!='Completed').length}</dd><dt>Overdue</dt><dd>${op.filter(r=>od('ops',r)).length}</dd><dt>Completed – ${P.l.toLowerCase()}</dt><dd>${op.filter(r=>r.status=='Completed'&&inR(r.completed,P.f,P.t)).length}</dd></dl><div class="mt">${B(cnt(op.filter(r=>r.status!='Completed'),r=>r.assignee))}</div><button class="s sm mt" onclick="go('ops')">Open operational activities</button></div>
@@ -2553,11 +2758,11 @@ function teamV(){tmP={today:'1',week:'7',month:'m'}[gd.p]||'7';const S=gdScope()
  ${tmPerf(ER,P)}
  ${tmDept(ER,P)}
  ${tmBot(open)}
- ${mgrs.length?card('Department managers – allocation &amp; approvals ('+esc(P.l.toLowerCase())+')',tbl([['Manager'],['Designation'],['Tasks allocated',1],['Approvals given',1],['Awaiting their approval',1],['Own open tasks',1],['Own overdue',1]],mgrs.map(n=>{const u=(userOf(n)||{}).u,p=perf(n,P.f,P.t);return{c:[`<b>${esc(n)}</b>`,esc((empOf(n)||{}).desig||''),db.tasks.filter(t=>t.assignedByU==u&&inR(dOf(t.allocatedAt),P.f,P.t)).length,db.tasks.reduce((s,t)=>s+(t.ev||[]).filter(e=>e.a=='approve'&&e.u==n&&inR(dOf(e.t),P.f,P.t)).length,0),p.appr,p.open,p.od]}}))):''}</details>`}
+ ${mgrs.length?card('Department managers – allocation &amp; approvals ('+esc(P.l.toLowerCase())+')',tbl([['Manager'],['Designation'],['Tasks allocated',1],['Approvals given',1],['Awaiting their approval',1],['Own open tasks',1],['Own overdue',1]],mgrs.map(n=>{const u=(userOf(n)||{}).u,p=perf(n,P.f,P.t);return{c:[`<b>${esc(n)}</b>`,esc((empOf(n)||{}).desig||''),db.tasks.filter(t=>t.assignedByU==u&&inR(dOf(t.allocatedAt),P.f,P.t)).length,db.tasks.reduce((s,t)=>s+(t.ev||[]).filter(e=>(e.a=='approve'||e.a=='approveq')&&e.u==n&&inR(dOf(e.t),P.f,P.t)).length,0),p.appr,p.open,p.od]}}))):''}</details>`}
 let empSel='';
 function empvV(){const S=viewScope();if(!S.includes(empSel))empSel=S[0]||'';const e=empOf(empSel)||{};
  return `<div class="top"><div><h2>Employee Dashboards</h2><p>Select an employee to view their individual dashboard, task status, activities and KPIs.</p></div><div class="row">${sel('',S.map(n=>[n,n+((empOf(n)||{}).desig?' — '+empOf(n).desig:'')]),empSel,"empSel=this.value;draw()")}<button onclick="newTaskDlg({kind:'mgmt',assignee:empSel})">+ Assign task to ${esc(empSel.split(' ')[0]||'')}</button><button class="s" onclick="rp.emp=empSel;exportRep(taskRep('tk_kpi'),'xlsx');rp.emp=''">KPI Excel</button></div></div>
- ${empSel?`<div class="emp-b"><div class="row"><div class="av">${esc(initials(empSel))}</div><div><b>${esc(empSel)}</b><br><span>${esc(e.desig||'')} · ${esc(e.dept||'')} · login: ${esc((userOf(empSel)||{}).u||'—')}</span></div></div></div>${empDash(empSel,true)}`:'<div class="empty">No employees in your scope</div>'}`}
+ ${empSel?`<div class="emp-b"><div class="row"><div class="av">${esc(initials(empSel))}</div><div><b>${esc(empSel)}</b><br><span>${esc(e.desig||'')} · ${esc(e.dept||'')} · login: ${esc((userOf(empSel)||{}).u||'—')}</span></div></div></div>${lite()?`${empLite(empSel,empSel==me.emp)}${empCharts(empSel)}${empPerf(empSel)}`:empDash(empSel,true)}`:'<div class="empty">No employees in your scope</div>'}`}
 const TC0={emp:'',dept:'',st:'',gr:'',pr:'',kind:'',by:'',q:'',od:false};let tc={...TC0};
 /* v26: Task Control – 7 colourful cards, an overview panel, and completed work in its own list. The cards, charts and lists all use the
  same filters. A card also filters by its status; the other cards keep their numbers then, so you can move from one to the next. */
@@ -2565,7 +2770,7 @@ const TG=[['done','Completed',['Completed'],'g','#57a801'],['new','New – await
 const tcSub=t=>`<b>${esc(t.title)}</b>${t.demo?' <span class="b w">DEMO</span>':''}${t.newReply?' <span class="b bl">📩 New reply</span>':''}${tPriceB(t)}`;
 const tcOpen=t=>`<button class="s sm" onclick="taskOpen('${t.ref}')">Open</button>`;
 function tcRows(L){return tbl([['Ref'],['Task','','clip'],['Allocated by'],['Assigned to'],['Department'],['Allocated'],['Priority'],['Due'],['Ack.'],['Status'],['%',1],['','','act']],L.map(t=>({cls:tOd(t)?'od':t.status==TS[0]?'un':'',c:[esc(t.ref),tcSub(t)+`<br><span class="muted sm">${esc([isMg(t)?'Management task':'Allocated task',t.emlRef||t.enqRef||t.src].filter(Boolean).join(' · '))}</span>`,esc(t.assignedBy||''),esc(t.assignee),esc(t.dept||''),fmtDT(t.allocatedAt)||fmtD(t.created),bdg(t.priority),fmtD(t.deadline)||'—',bdg(t.ack||'Pending'),bdg(t.status)+stgB(t),(+t.progress||0),tcOpen(t)]})))}
-function tcDone(L){return tbl([['Ref'],['Task','','clip'],['Type'],['Assigned to'],['Department'],['Allocated by'],['Allocated'],['Due'],['Completed'],['Approved by'],['','','act']],L.slice().sort((a,b)=>String(b.completedAt||'').localeCompare(String(a.completedAt||''))).map(t=>({c:[esc(t.ref),tcSub(t),isMg(t)?'Management':'Allocated',`<b>${esc(t.assignee)}</b>`,esc(t.dept||''),esc(t.assignedBy||''),fmtDT(t.allocatedAt)||fmtD(t.created),fmtD(t.deadline)||'—',(String(t.completedAt||'').length>10?fmtDT(t.completedAt):fmtD(t.completedAt)||'—')+(t.deadline&&t.completedAt&&dOf(t.completedAt)>t.deadline?' <span class="b w">late</span>':''),esc(t.approvedBy||'—'),tcOpen(t)]})))}
+function tcDone(L){return tbl([['Ref'],['Task','','clip'],['Type'],['Assigned to'],['Department'],['Allocated by'],['Allocated'],['Due'],['Completed'],['Approved by'],['','','act']],L.slice().sort((a,b)=>String(b.completedAt||'').localeCompare(String(a.completedAt||''))).map(t=>({c:[esc(t.ref),tcSub(t),isMg(t)?'Management':'Allocated',`<b>${esc(t.assignee)}</b>`,esc(t.dept||''),esc(t.assignedBy||''),fmtDT(t.allocatedAt)||fmtD(t.created),fmtD(t.deadline)||'—',(String(t.completedAt||'').length>10?fmtDT(t.completedAt):fmtD(t.completedAt)||'—')+(t.deadline&&t.completedAt&&tDoneOn(t)>t.deadline?' <span class="b w">late</span>':''),esc(t.approvedBy||'—'),tcOpen(t)]})))}
 function tctlV(){const T=isBse()?db.tasks.slice():[...new Set([...scopeTasks(),...db.tasks.filter(isMg)])],q=tc.q.toLowerCase(),g=TG.find(x=>x[0]==tc.gr);
  const base=T.filter(t=>(!tc.emp||t.assignee==tc.emp)&&(!tc.dept||t.dept==tc.dept)&&(!tc.pr||t.priority==tc.pr)&&(!tc.kind||(tc.kind=='mgmt'?isMg(t):isWf(t)))&&(!tc.by||t.assignedBy==tc.by)&&(!tc.od||tOd(t))&&(!q||[t.ref,t.title,t.desc,t.emlRef,t.enqRef].join(' ').toLowerCase().includes(q))).sort((a,b)=>String(b.allocatedAt||b.created).localeCompare(String(a.allocatedAt||a.created)));
  const L=base.filter(t=>(!tc.st||t.status==tc.st)&&(!g||g[2].includes(t.status)));window.__tcL=L;
@@ -2608,7 +2813,7 @@ function taskRep(id){const p=period(rp.mode,rp.date,rp.from,rp.to),emp=priv()?rp
  if(id=='tk_dept'){const L=base.filter(inP),ds=[...new Set(L.map(t=>t.dept||'—'))];return{...hd,title:'Department-wise Activity Report',sections:[{name:'Departments',cols:[{h:'Department'},{h:'Tasks',t:'int'},{h:'Open',t:'int'},{h:'Completed',t:'int'},{h:'Overdue',t:'int'},{h:'Pending review',t:'int'}],rows:ds.map(d=>{const X=L.filter(t=>(t.dept||'—')==d);return[d,X.length,X.filter(tkOpen).length,X.filter(t=>t.status=='Completed').length,X.filter(tOd).length,X.filter(t=>t.status=='Pending Review').length]}),total:true},{name:'Tasks',cols:TCOL,rows:L.sort((a,b)=>String(a.dept).localeCompare(String(b.dept))).map(tRow)}]}}
  if(id=='tk_email'){const L=db.eml.filter(r=>r.assignedAt&&inR(dOf(r.assignedAt),p.f,p.t)&&(!emp||r.assignee==emp)&&(!rp.dept||r.dept==rp.dept));return{...hd,title:'Email Allocation Report',sections:[{name:'Email allocations',cols:[{h:'Email ref'},{h:'Received'},{h:'Sender'},{h:'Subject'},{h:'Category'},{h:'Allocated by'},{h:'Allocated to'},{h:'Allocated at'},{h:'Task'},{h:'Acknowledgement'},{h:'Task status'},{h:'Email status'},{h:'Demo'}],rows:L.map(r=>{const t=r.taskRef&&db.tasks.find(x=>x.ref==r.taskRef)||{};return[r.ref,fmtDT(r.received),r.fromName||r.fromEmail,r.subject,r.category,r.allocBy||'',r.assignee,fmtDT(r.assignedAt),r.taskRef||'',t.ack||'',t.status||'',r.status,r.demo?'DEMO DATA':'']})},{name:'By allocator',cols:[{h:'Allocated by'},{h:'Emails',t:'int'}],rows:Object.entries(cnt(L,r=>r.allocBy||'—')),total:true}]}}
  if(id=='tk_pend'){const L=base.filter(tkOpen).sort((a,b)=>String(a.deadline||'9').localeCompare(String(b.deadline||'9')));return{...hd,period:'As at '+fmtD(td()),title:'Pending & Overdue Task Report',sections:[sumS(L),{name:'Overdue',cols:TCOL,rows:L.filter(tOd).map(tRow)},{name:'All pending',cols:TCOL,rows:L.map(tRow)}]}}
- if(id=='tk_done'){const L=base.filter(t=>t.status=='Completed'&&inR(dOf(t.completedAt),p.f,p.t));return{...hd,title:'Completed Task Report',sections:[{name:'Completed tasks',cols:[...TCOL,{h:'Approved by'},{h:'On time'}],rows:L.map(t=>[...tRow(t),t.approvedBy||'',!t.deadline||dOf(t.completedAt)<=t.deadline?'Yes':'Late'])}]}}
+ if(id=='tk_done'){const L=base.filter(t=>t.status=='Completed'&&inR(dOf(t.completedAt),p.f,p.t));return{...hd,title:'Completed Task Report',sections:[{name:'Completed tasks',cols:[...TCOL,{h:'Approved by'},{h:'On time'}],rows:L.map(t=>[...tRow(t),t.approvedBy||'',!t.deadline||tDoneOn(t)<=t.deadline?'Yes':'Late'])}]}}
  if(id=='tk_mgmt'){const L=base.filter(isMg).filter(t=>inP(t)||tkOpen(t));return{...hd,title:'Additional Management Task Report',sections:[sumS(L),{name:'Management tasks',cols:[...TCOL,{h:'Deliverable'},{h:'Verified'},{h:'Rating'}],rows:L.map(t=>[...tRow(t),t.deliverable||'',t.verified||'',t.rating||''])}]}}
  if(id=='tk_kpi')return{...hd,title:'Employee KPI & Performance Report',sections:[{name:'Employee KPIs',cols:KC,rows:kr()}]};
  if(id=='tk_mgr'){const L=base,open=L.filter(tkOpen);return{...hd,title:'Management Summary Report',sections:[{name:'Overall position',cols:[{h:'Measure'},{h:'Value',t:'int'}],rows:[['Open tasks',open.length],['Awaiting acknowledgement',open.filter(t=>t.status==TS[0]).length],['Pending review / approval',open.filter(t=>t.status=='Pending Review').length],['Overdue',open.filter(tOd).length],['Tasks allocated in period',L.filter(inP).length],['Tasks completed in period',L.filter(t=>t.status=='Completed'&&inR(dOf(t.completedAt),p.f,p.t)).length],['Additional management tasks open',open.filter(isMg).length],['Unprocessed company emails (now)',db.eml.filter(r=>(r.box||'company')=='company'&&r.status==UNP).length]]},sumS(L),{name:'Employee KPIs',cols:KC,rows:kr()},{name:'Overdue tasks',cols:TCOL,rows:open.filter(tOd).map(tRow)}]}}

@@ -106,6 +106,7 @@ async function threadMail() {
   fs.writeFileSync(stub, `const fs = require('fs'), real = global.fetch;
 global.fetch = async (url, opt = {}) => { url = String(url);
   if (url.startsWith('https://login.microsoftonline.com/')) return new Response(JSON.stringify({ access_token: 't', expires_in: 3600 }), { status: 200 });
+  if (/graph.microsoft.com.*attachments/.test(url)) return new Response(JSON.stringify({ value: [{ name: 'Quotation.pdf', size: 9, contentType: 'application/pdf' }] }), { status: 200 });
   if (url.startsWith('https://graph.microsoft.com/')) return new Response(JSON.stringify({ value: JSON.parse(fs.readFileSync(${JSON.stringify(inbox)}, 'utf8')) }), { status: 200 });
   return real(url, opt) };`);
   const port = PORT + 6, base = `http://127.0.0.1:${port}`, at = n => new Date(Date.now() - (10 - n) * 60000).toISOString();
@@ -137,14 +138,76 @@ global.fetch = async (url, opt = {}) => { url = String(url);
     assert.equal(t.status, 'Rejected / Reopened'); assert.equal(t.newReply, e(2).ref); assert.ok(t.hist.some(h => /reply received from Buyer/.test(h)));
     assert.equal(E(S, 'm1').status, 'Assigned');
     ok('a reply to an allocated email joins its task (not Unprocessed); the completed task is reopened');
-    assert.equal(e(6).status, 'Linked to thread'); assert.equal(e(6).linkKind, 'staff'); assert.ok(t.hist.some(h => /mail sent by Asif Ahamed/.test(h))); assert.equal(t.stage, 'Quotation sent to customer');
+    assert.equal(e(6).status, 'Linked to thread'); assert.equal(e(6).linkKind, 'staff'); assert.ok(t.hist.some(h => /mail sent by Asif Ahamed/.test(h))); assert.ok(!t.stage);
     assert.equal(e(3).status, 'Filed'); assert.equal(e(3).folder, 'Sent by our staff'); assert.ok(S.recs.find(x => x.id === 'mfold').d.v.includes('Sent by our staff'));
     assert.equal(e(5).status, 'Filed'); assert.equal(e(5).folder, 'Sent by our staff'); assert.equal(e(5).parentRef, e(3).ref);
-    ok('staff mails with contact@ in CC: recorded on the task of their conversation (an offer sets “Quotation sent to customer”), otherwise filed in “Sent by our staff” (with replies to them)');
+    ok('staff mails with contact@ in CC: recorded on the task of their conversation (the step does not move without an approved quotation), otherwise filed in “Sent by our staff” (with replies to them)');
     assert.equal(e(4).status, 'New / Unprocessed'); assert.equal(e(7).status, 'New / Unprocessed'); assert.equal(e(8).status, 'New / Unprocessed');
     ok('new customer mails, staff mails addressed To contact@ and forwards still come to Unprocessed');
     const N = (await st(as)).recs.filter(x => x.c === 'notes').map(x => x.d.text).join('\n');
     assert.match(N, /New reply on .* from Buyer/);
+    const sf = await login('saffdar', 'Saffdar#Mine1'), qr = (await as.req('/api/seq/quo', { method: 'POST', base })).j.ref, sq = async (c, set) => { const x = await c.req('/api/sync', { body: { ops: [{ c: 'quo', id: qr, set }], audit: [] }, base }); assert.equal(x.j.applied, 1, JSON.stringify(x.j)) };
+    await sq(as, { ref: qr, taskRef: tk, by: 'Asif Ahamed', client: 'Buyer', value: 500, status: 'Submitted for Approval', hist: [] }); await sq(sf, { status: 'Approved and Ready for Submission' });
+    const out = (n, name) => ({ ...msg(n, 'A', 'asif@servegas.qa', 'Asif Ahamed', 'RE: RFQ gas detectors – our quotation', ['buyer@customer.example'], ['contact@servegas.qa']), hasAttachments: name });
+    put([out(9, false)]); await fa.req('/api/mail/sync', { body: {}, base }); S = await st(fa); assert.equal(S.recs.find(x => x.id === qr).d.status, 'Approved and Ready for Submission');
+    put([out(10, true)]); await fa.req('/api/mail/sync', { body: {}, base }); S = await st(fa); assert.equal(S.recs.find(x => x.id === qr).d.status, 'Submitted'); assert.equal(S.recs.find(x => x.id === tk).d.stage, 'Quotation sent to customer');
+    ok('an approved quotation mailed to the customer with its file marks quotation and task as sent; a mail without a file does not');
+  } finally { await stop(s) }
+}
+
+/* The step block is kept twice (server and browser test backend): both must be the same text */
+function sameSteps() {
+  const cut = f => { const m = /\/\* ---- task steps \(v29\)[\s\S]*?end of task steps ---- \*\//.exec(fs.readFileSync(path.join(__dirname, f), 'utf8')); assert.ok(m, f); return m[0] };
+  assert.equal(cut('core.js'), cut('../index.html')); ok('the task step rules are identical in the server and in the test version');
+}
+
+/* Estimation → review with price → one approval → sent → waiting → won, seen from both people */
+async function stepFlow(asif, fathima, absar) {
+  const TS0 = 'Assigned – Awaiting Acknowledgement', PENDING = 'Submitted for Approval', APPROVED = 'Approved and Ready for Submission', q0 = 'Muhammed Absar';
+  const get = async (c, id) => ((await fathima.state()).recs.find(x => x.c === c && x.id === id) || {}).d;
+  const make = async () => { const ref = await fathima.ref('tasks'); const r = await fathima.sync([{ c: 'tasks', id: ref, set: { ref, kind: 'wf', title: 'RFQ ' + ref, assignee: q0, status: TS0, priority: 'High', deadline: '2030-01-01', hist: [] } }]); assert.equal(r.applied, 1); return ref };
+  const price = async t => { const ref = await absar.ref('quo'); const r = await absar.sync([{ c: 'quo', id: ref, set: { ref, taskRef: t, by: q0, client: 'QatarEnergy', subject: 'Detectors', value: 125000, currency: 'QAR', status: PENDING, version: 1, hist: [] } }]); assert.equal(r.applied, 1, JSON.stringify(r)); return ref };
+  const set = (c, k, id, s) => c.sync([{ c: k, id, set: s }]);
+  const tk = await make(), qu = await price(tk);
+  let t = await get('tasks', tk), r; assert.equal(t.status, 'Pending Review'); assert.equal(t.quoRef, qu); assert.equal(t.quoVal, 125000); assert.equal(t.quoAppr, 'Asif Ahamed');
+  r = await set(fathima, 'tasks', tk, { status: 'Completed', review: 'Approved' }); assert.equal(r.applied, 0); assert.match(r.rejected[0].reason, /waiting for approval by Asif/);
+  r = await set(absar, 'quo', qu, { status: 'Submitted' }); assert.equal(r.applied, 0);
+  r = await set(asif, 'quo', qu, { status: 'Returned for Correction', returnNote: 'Check the freight' }); assert.equal(r.applied, 1, JSON.stringify(r));
+  t = await get('tasks', tk); assert.equal(t.status, 'Rejected / Reopened'); assert.equal(t.stage, ''); assert.ok(t.comments.some(c => /freight/.test(c.text)));
+  ok('submitting the price sends task and quotation to the approver together; a return brings both back with the comment');
+  r = await set(absar, 'quo', qu, { status: PENDING, value: 130000 }); assert.equal(r.applied, 1, JSON.stringify(r)); assert.equal((await get('tasks', tk)).quoVal, 130000);
+  r = await set(asif, 'quo', qu, { status: APPROVED }); assert.equal(r.applied, 1);
+  t = await get('tasks', tk); assert.equal(t.stage, 'Approved'); assert.equal(t.status, 'In Progress'); assert.equal(t.approvedBy, 'Asif Ahamed');
+  r = await set(absar, 'tasks', tk, { stage: 'Waiting for customer reply' }); assert.equal(r.applied, 0);
+  r = await set(fathima, 'tasks', tk, { status: 'Completed' }); assert.equal(r.applied, 0);
+  ok('one approval moves the task to “Approved”; it can neither skip a step nor be completed there');
+  r = await set(absar, 'quo', qu, { status: 'Submitted', submitted: '2026-12-24' }); assert.equal(r.applied, 1, JSON.stringify(r)); t = await get('tasks', tk); assert.equal(t.stage, 'Quotation sent to customer'); assert.equal(t.sentAt, '2026-12-24');
+  r = await set(absar, 'quo', qu, { status: 'Under Customer Review' }); assert.equal(r.applied, 1); assert.equal((await get('tasks', tk)).stage, 'Waiting for customer reply');
+  r = await set(absar, 'quo', qu, { status: 'Won', po: 'PO-77', orderValue: 128000 }); assert.equal(r.applied, 1, JSON.stringify(r));
+  t = await get('tasks', tk); assert.equal(t.status, 'Completed'); assert.equal(t.outcome, 'Won'); assert.ok(t.ev.some(e => e.a === 'won' && /PO-77/.test(e.note)));
+  ok('sent → waiting → won on the quotation moves the task each time and completes it');
+}
+
+/* A database from v28 with tasks at every stage */
+async function stepMigration() {
+  const { DatabaseSync } = require('node:sqlite'), dir = tmpDir('sg-erp-steps-'), port = PORT + 7, base = `http://127.0.0.1:${port}`;
+  const start = async () => { const s = spawn(process.execPath, SERVER, { env: { ...process.env, PORT: String(port), DATA_DIR: dir, HOST: '127.0.0.1', LIVE_DB_DIR: '', INIT_ADMIN_PASSWORD: '', INIT_STAFF_PASSWORD: STAFF_PW, WEBSITE_SITE_NAME: '' }, stdio: ['ignore', 'ignore', 'inherit'] }); PROCS.push(s); await waitReady(base); return s };
+  let s = await start(); await stop(s);
+  const T = (n, d) => ['tasks', 'TSK-' + n, { ref: 'TSK-' + n, kind: 'wf', title: 'T' + n, assignee: 'Muhammed Absar', assignedByU: 'fathima', deadline: '2026-01-01', hist: ['old note'], ...d }], Qo = (n, status, d) => ['quo', 'QUO-' + n, { ref: 'QUO-' + n, by: 'Muhammed Absar', status, value: 1000, approver: 'Asif Ahamed', hist: [], ...d }];
+  const SENT = 'Quotation sent to customer', WAIT = 'Waiting for customer reply';
+  const db = new DatabaseSync(path.join(dir, 'erp.sqlite')); db.exec("DELETE FROM kv WHERE k='mig:step29'"); let rev = 900000;
+  for (const [c, id, d] of [T(1, { status: 'In Progress', stage: SENT, stageAt: '2026-12-01T08:00:00Z' }), T(2, { status: 'In Progress', stage: WAIT, quoRef: 'QUO-2' }), Qo(2, 'Approved and Ready for Submission'),
+    T(3, { status: 'In Progress', stage: SENT, quoRef: 'QUO-3' }), Qo(3, 'Submitted for Approval'), T(4, { status: 'Pending Review' }), Qo(4, 'Approved and Ready for Submission', { taskRef: 'TSK-4' }), T(5, { status: 'In Progress', quoRef: 'QUO-5' }), Qo(5, 'Won'), T(6, { status: 'Completed', stage: '', quoRef: 'QUO-6' }), Qo(6, 'Submitted'), T(7, { status: 'In Progress', stage: 'Estimation in progress' })])
+    db.prepare('INSERT INTO rec (coll,id,rev,data) VALUES (?,?,?,?)').run(c, id, ++rev, JSON.stringify(d));
+  db.close(); s = await start();
+  try {
+    const c = new Client(); let r = await c.req('/api/login', { body: { u: 'fathima', p: STAFF_PW }, base }); assert.equal(r.s, 200); await c.req('/api/password', { body: { pw: 'Fathima#Mine1' }, base });
+    const S = (await c.req('/api/state?since=0', { base })).j.recs, g = id => S.find(x => x.id === id).d, is = (n, status, stage) => { const t = g('TSK-' + n); assert.deepEqual([t.status, t.stage || ''], [status, stage], 'TSK-' + n); assert.equal(t.hist[0], 'old note'); return t };
+    assert.equal(is(1, 'In Progress', SENT).sentOld.at, '2026-12-01T08:00:00Z');
+    is(2, 'In Progress', WAIT); assert.equal(g('QUO-2').status, 'Under Customer Review');
+    assert.ok(is(3, 'Pending Review', '').sentOld); assert.equal(g('QUO-3').status, 'Submitted for Approval');
+    is(4, 'In Progress', 'Approved'); assert.equal(g('TSK-4').quoRef, 'QUO-4'); is(5, 'Completed', ''); is(6, 'Completed', ''); is(7, 'In Progress', 'Estimation in progress');
+    ok('tasks from v28 at every stage land on the right step; none is lost, notes stay, tasks marked as sent without a price keep their place');
   } finally { await stop(s) }
 }
 
@@ -181,11 +244,12 @@ async function main() {
   r = await fathima.sync([{ c: 'tasks', id: tref, set: { ref: tref, kind: 'wf', title: 'Collect supplier quotes', assignee: 'Asif Ahamed', status: 'Assigned – Awaiting Acknowledgement', priority: 'High', deadline: '2030-01-01', hist: [] } }]);
   assert.equal(r.applied, 1, JSON.stringify(r)); ok('Fathima assigns a task to Asif');
   st = await asif.state(); let t = st.recs.find(x => x.c === 'tasks' && x.id === tref); assert.ok(t); assert.equal(t.d.assignedByU, 'fathima'); ok('Asif sees it on his own computer');
-  r = await asif.sync([{ c: 'tasks', id: tref, set: { stage: 'Estimation submitted' } }]); assert.equal(r.applied, 1);
-  assert.equal((await asif.state()).recs.find(x => x.id === tref).d.stage, 'Quotation sent to customer'); ok('the old work stage “Estimation submitted” is saved as “Quotation sent to customer”');
+  for (const stage of ['Estimation submitted', 'Quotation sent to customer', 'Waiting for customer reply', 'Approved']) { r = await asif.sync([{ c: 'tasks', id: tref, set: { stage } }]); assert.equal(r.applied, 0); assert.match(r.rejected[0].reason, /earlier steps/) }
+  ok('no task step can be skipped: “sent” and “waiting” are refused before the price is approved, also from an older page');
   st = await absar.state(); assert.ok(!st.recs.some(x => x.c === 'tasks')); ok('Absar (not involved) does not see it');
   r = await asif.sync([{ c: 'tasks', id: tref, set: { status: 'In Progress', priority: 'Low' }, app: { hist: ['started'] } }]);
   st = await fathima.state(); t = st.recs.find(x => x.id === tref).d; assert.equal(t.status, 'In Progress'); assert.equal(t.priority, 'High'); assert.deepEqual(t.hist, ['started']); ok('Asif’s status flows back to Fathima; locked fields (priority) stay');
+  sameSteps(); await stepFlow(asif, fathima, absar);
   { // every staff member can assign work to every other staff member, both directions
     const ajeeb = await new Client().ready('ajeeb', STAFF_PW, 'Ajeeb#2026');
     const pairs = [[asif, 'asif', 'Ajeeb Palliyali', ajeeb, 'mgmt'], [absar, 'absar', 'Asif Ahamed', asif, 'wf'], [ajeeb, 'ajeeb', 'Muhammed Absar', absar, 'mgmt'], [absar, 'absar', 'Fatima Mir', fathima, 'wf']];
@@ -327,6 +391,7 @@ async function main() {
   }
   await forgotWithMail();
   await threadMail();
+  await stepMigration();
   { // go-live: GN Master clears trial data; staff and logins stay
     r = await asif.req('/api/admin/clear-trial', { body: { confirm: 'CLEAR', fromDate: '2027-01-01' } }); assert.ok([401, 403].includes(r.s));
     r = await gn.req('/api/admin/clear-trial', { body: { fromDate: '2027-01-01' } }); assert.equal(r.s, 400);

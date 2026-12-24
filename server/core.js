@@ -268,7 +268,7 @@ function quoGuard(U, old, set, X, op) {
     const finalOnly = op.app && op.app.attachments && op.app.attachments.every(a => a && a.final === true) && os === 'Approved and Ready for Submission' && ns === 'Submitted';
     if (ch.length || (op.app && op.app.attachments && !finalOnly)) return `Quotation is locked (${os}) – use Revise; any change needs a fresh approval`;
   }
-  const owner = me === old.by || old.createdBy === U.u || ['admin', 'gm', 'bse'].includes(U.role);
+  const owner = me === old.by || holdsQuo(U, old) || old.createdBy === U.u || ['admin', 'gm', 'bse'].includes(U.role);
   if (ns !== os) {
     if (['Submitted for Approval', 'Submitted', 'Draft'].includes(ns) && !owner) return 'Only the quotation preparer (or management) can do this';
     if (ns === 'Submitted for Approval') {
@@ -418,10 +418,124 @@ function migrateStages() { // 2026-12 (v26): work stage "Estimation submitted" m
     if (n) audit(null, `Work stages simplified: ${n} tasks moved to the new stages`);
     setkv('mig:stage26', true) });
 }
+/* ---- task steps (v29) ----
+   One order for quotation work: Estimation in progress → Submit for review → Approved → Quotation sent to customer → Waiting for customer
+   reply → Won / Lost. The quotation is the one source: whenever its status changes, the tasks linked to it move with it, so the approver
+   approves once. This block is the same text in server/core.js and in the browser test backend of index.html (npm test compares them). */
+const STEP = ['Estimation in progress', 'Approved', 'Quotation sent to customer', 'Waiting for customer reply'];
+const stepOfQuo = s => s === 'Approved and Ready for Submission' ? STEP[1] : s === 'Submitted' ? STEP[2] : s === 'Under Customer Review' ? STEP[3] : '';
+const taskOpen_ = t => !t.draft && t.status !== 'Completed' && t.status !== 'Cancelled';
+const withCustomer = t => !!t.sentOld || t.stage === STEP[2] || t.stage === STEP[3]; // the quotation has gone out: the task is not counted overdue
+const enqOfTask = t => t.enqRef || (t.emlRef && (getRec('eml', t.emlRef) || {}).enqRef) || '';
+function tasksOfQuo(q) { // open tasks this quotation belongs to; one made from the enquiry itself belongs to its preparer's task for that enquiry
+  const L = Q.recColl.all('tasks').map(r => JSON.parse(r.data)).filter(taskOpen_);
+  let R = L.filter(t => t.quoRef === q.ref);
+  if (!R.length && q.taskRef) R = L.filter(t => t.ref === q.taskRef && !t.quoRef);
+  if (!R.length && q.enqRef && q.status !== 'Cancelled') R = L.filter(t => t.assignee === q.by && !t.quoRef && enqOfTask(t) === q.enqRef).slice(-1);
+  return R;
+}
+const holdsQuo = (U, q) => !!U.emp && Q.recColl.all('tasks').some(r => { const t = JSON.parse(r.data); return t.quoRef === q.ref && t.assignee === U.emp && taskOpen_(t) });
+function linkQuo(t, q) { Object.assign(t, { quoRef: q.ref, quoVal: +q.value || 0, quoCur: q.currency || 'QAR', quoSt: q.status || 'Draft', quoAppr: q.approver || '' }) }
+function moveTask(t, q, os, who, un) { // the quotation went from os to q.status: put the task on the matching step; returns what happened, '' = nothing
+  const ns = q.status, was = t.status, held = was === TS0, now = nowISO(), st = new Date().toLocaleString('en-GB', { timeZone: 'Asia/Qatar' });
+  let a = '', what = '', note = '';
+  t.ev = t.ev || []; t.hist = t.hist || [];
+  if (qPendS(ns)) {
+    if (qPendS(os)) return '';
+    a = 'submit'; what = 'submitted for review'; t.status = 'Pending Review'; t.review = 'Pending Review'; t.submittedAt = now; t.stage = '';
+    if (t.assignee === q.by && t.ack !== 'Acknowledged') { t.ack = 'Acknowledged'; t.ackAt = t.ackAt || now }
+  } else if (ns === 'Returned for Correction') {
+    a = 'return'; what = 'returned for correction'; note = q.returnNote || ''; if (!held) t.status = 'Rejected / Reopened'; t.review = 'Returned'; t.stage = '';
+    if (note) t.comments = (t.comments || []).concat({ t: now, by: who, text: note });
+  } else if (ns === 'Draft') {
+    if (!os || os === 'Returned for Correction') return '';
+    a = 'revise'; what = 'quotation taken back for changes'; if (!held) t.status = 'In Progress'; t.review = 'Not submitted'; t.stage = STEP[0];
+  } else if (ns === 'Cancelled') {
+    a = 'quocancel'; what = 'quotation cancelled'; if (!held) t.status = 'In Progress'; t.review = 'Not submitted'; t.stage = STEP[0];
+    for (const k of ['quoRef', 'quoVal', 'quoCur', 'quoSt', 'quoAppr']) delete t[k];
+  } else if (ns === 'Won' || ns === 'Lost') {
+    a = ns.toLowerCase(); what = `quotation ${a} – task completed`; note = (ns === 'Won' ? q.po && 'PO ' + q.po : q.reason) || '';
+    Object.assign(t, { status: 'Completed', review: 'Approved', completedAt: now, progress: 100, outcome: ns, stage: '', approvedBy: q.approvedBy || t.approvedBy || '' });
+  } else if (stepOfQuo(ns)) {
+    a = ns === 'Approved and Ready for Submission' ? 'approveq' : 'stage'; t.stage = stepOfQuo(ns); note = a === 'stage' ? t.stage : ''; what = a === 'stage' ? t.stage : 'approved – send the quotation to the customer';
+    if (!held) t.status = 'In Progress'; t.review = 'Approved'; t.approvedBy = q.approvedBy || who; t.stageAt = now; t.stageBy = who;
+  } else return '';
+  if (Q_AFTER.includes(ns) && !t.sentAt) t.sentAt = q.submitted || now;
+  t.ev.push({ t: now, u: who, un, a, s: t.status, from: was, note });
+  t.hist.push(`${st} ${what} (${q.ref}) by ${who}${note && a !== 'stage' ? ': ' + note : ''}`);
+  return what;
+}
+function mirrorMail(t, rev, who) { // the email the task came from shows the same position (index.html mirrorEml)
+  const e = t.emlRef && getRec('eml', t.emlRef); if (!e || e.status === 'Filed') return;
+  const m = { 'In Progress': 'In Progress', 'Waiting for Information': 'On Hold', 'On Hold': 'On Hold', 'Pending Review': 'In Progress', 'Completed': 'Completed' }[t.status] || 'Assigned';
+  if (e.status === m && e.taskStatus === t.status) return;
+  e.taskRef = t.ref; e.taskStatus = t.status; e.hist = e.hist || [];
+  if (e.status !== m) { e.hist.push(`${new Date().toLocaleString('en-GB', { timeZone: 'Asia/Qatar' })} ${e.status} → ${m} (task ${t.ref}: ${t.status}, ${who})`); e.status = m; if (m === 'Completed') e.completedAt = nowISO() }
+  putRec('eml', e.ref, e, rev);
+}
+function quoMoveTasks(U, q, old, rev, ops) { // after a quotation was saved
+  const os = old ? old.status || '' : '', who = U.emp || U.name;
+  if (old && os === q.status && old.value === q.value && old.approver === q.approver) return;
+  for (const t of tasksOfQuo(q)) {
+    linkQuo(t, q);
+    const own = ops.some(o => o && o.c === 'tasks' && String(o.id) === t.ref && o.set && 'status' in o.set); // the page moves this task itself in the same save
+    const what = own || os === q.status ? '' : moveTask(t, q, os, who, U.u);
+    putRec('tasks', t.ref, t, rev);
+    if (!what) continue;
+    mirrorMail(t, rev, who);
+    serverNote(rev, [...new Set([t.assignee, t.assignedByU, ...(t.watchers || [])])].filter(x => x && x !== U.u && x !== U.emp && x !== q.by && x !== q.approver), `${t.ref} – ${what} (${who}): ${t.title || ''}`, t.ref);
+  }
+}
+function stepGuard(old, set) { // no step can be skipped, whatever page or older version sends it
+  const q = old.quoRef ? getRec('quo', old.quoRef) : null, s = q ? q.status : '', step = stepOfQuo(s);
+  if (STEP.indexOf(set.stage) > 0 && set.stage !== old.stage && set.stage !== step) return `“${set.stage}” opens only after the earlier steps are done (price approved by the manager first). Please reload the page.`;
+  if (!step && !qPendS(s)) return null;
+  if (set.status === 'Completed' && old.status !== 'Completed') return qPendS(s) ? `quotation ${q.ref} is waiting for approval by ${q.approver || 'the approver'} – approve the quotation, the task moves with it. Please reload the page.` : `quotation ${q.ref} is still open – the task is completed when it is marked Won or Lost. Please reload the page.`;
+  if (set.status === 'Pending Review' && old.status !== 'Pending Review' && step) return `quotation ${q.ref} is already approved – continue with the next step. Please reload the page.`;
+  if (set.status === 'Rejected / Reopened' && set.review === 'Returned' && qPendS(s)) return `quotation ${q.ref} is with ${q.approver || 'the approver'} – only the approver can return it`;
+  return null;
+}
+function migrateSteps() { // 2026-12 (v29): put every open task on the new step order. Nothing is deleted or completed without a decided quotation; notes stay in the task history
+  if (kv('mig:step29', false)) return;
+  tx(() => {
+    const rev = nextRev(), n = { moved: 0, sent: 0, noPrice: 0 }, st = new Date().toLocaleString('en-GB', { timeZone: 'Asia/Qatar' });
+    const quos = Q.recColl.all('quo').map(r => JSON.parse(r.data)).filter(q => q.status !== 'Cancelled');
+    for (const r of Q.recColl.all('tasks')) {
+      const t = JSON.parse(r.data); if (!taskOpen_(t)) continue;
+      const before = JSON.stringify(t), sent = t.stage === STEP[2] || t.stage === STEP[3], was = t.stage, er = enqOfTask(t);
+      const hard = quos.find(q => q.ref === t.quoRef) || (!t.quoRef && quos.find(q => q.taskRef === t.ref));
+      const q = hard || (!t.quoRef && er && quos.filter(x => x.enqRef === er && x.by === t.assignee && x.status !== 'Lost' && x.status !== 'Won').pop()) || null;
+      const say = x => { t.hist = (t.hist || []).concat(`${st} new step order: ${x}`) };
+      if (!q) { // sent without a price or an approval: it stays where it is and shows what is missing
+        if (sent && !t.sentOld) { t.sentOld = { at: t.stageAt || '', by: t.stageBy || '' }; n.noPrice++; say(`“${was}” was set before prices and approvals were recorded – add the price to bring it into the sales pipeline`) }
+      } else {
+        if (sent && q.status === 'Approved and Ready for Submission') { // approved, and the task says it was sent: the quotation follows
+          q.status = was === STEP[3] ? 'Under Customer Review' : 'Submitted'; q.submitted = q.submitted || isoD(new Date(t.stageAt || nowISO())); q.submittedBy = q.submittedBy || t.stageBy || ''; q.custSubmittedAt = q.custSubmittedAt || t.stageAt || nowISO();
+          q.method = q.method || 'Email'; q.subDetails = q.subDetails || `Marked as sent on task ${t.ref}`; q.hist = (q.hist || []).concat(`${st} Approved and Ready for Submission → ${q.status}: task ${t.ref} already said “${was}”`); putRec('quo', q.ref, q, rev); n.sent++;
+        } else if (sent && !Q_AFTER.includes(q.status)) t.sentOld = { at: t.stageAt || '', by: t.stageBy || '' };
+        linkQuo(t, q);
+        const s = q.status, step = stepOfQuo(s), pause = [TS0, 'Waiting for Information', 'On Hold'].includes(t.status);
+        if (qPendS(s)) { if (t.status !== TS0) t.status = 'Pending Review'; t.review = 'Pending Review'; t.submittedAt = t.submittedAt || q.submittedForApprovalAt || nowISO(); t.stage = '' }
+        else if (step) { t.stage = step; if (!pause && !(t.status === 'Rejected / Reopened' && t.review === 'Returned')) { t.status = 'In Progress'; t.review = 'Approved' } t.approvedBy = q.approvedBy || t.approvedBy || ''; if (step !== STEP[1] && !t.sentAt) t.sentAt = q.submitted || nowISO() }
+        else if (s === 'Won' || s === 'Lost') { t.stage = ''; if (hard && t.status !== 'Rejected / Reopened') Object.assign(t, { status: 'Completed', review: 'Approved', completedAt: s === 'Won' && q.wonAt || nowISO(), progress: 100, outcome: s, sentAt: q.submitted || '' }) }
+        else { t.stage = t.status === 'In Progress' ? STEP[0] : ''; if (t.status === 'Pending Review') { t.status = s === 'Returned for Correction' ? 'Rejected / Reopened' : 'In Progress'; t.review = s === 'Returned for Correction' ? 'Returned' : 'Not submitted'; if (t.status === 'In Progress') t.stage = STEP[0] } }
+        const o = JSON.parse(before); if (o.status !== t.status || (o.stage || '') !== (t.stage || '')) say(`${[o.status, o.stage].filter(Boolean).join(' / ')} → ${[t.status, t.stage].filter(Boolean).join(' / ')} (quotation ${q.ref}: ${s})`);
+      }
+      if (JSON.stringify(t) !== before) { putRec('tasks', t.ref, t, rev); mirrorMail(t, rev, 'new step order'); n.moved++ }
+    }
+    if (n.moved) audit(null, `Tasks put on the new step order: ${n.moved} open tasks updated, ${n.sent} approved quotations marked as sent because their task said so, ${n.noPrice} tasks marked as sent earlier without a price`);
+    setkv('mig:step29', true);
+  });
+}
+/* ---- end of task steps ---- */
 function migrate() { // upgrade older databases: Asif's designation, quotation workflow settings and statuses
   migratePM(); migrateStaff(); migrateCats(); migrateStages();
   if (!getRec('doc', 'mfold')) tx(() => putRec('doc', 'mfold', { v: MFOLD.slice() }, nextRev()));
-  if (kv('mig:quo2', false)) return;
+  if (!kv('mig:quo2', false)) migrateQuo();
+  if (!kv('mig:step29', false) && Q.recColl.all('tasks').length) try { snapshotTo(path.join(BACKUP_DIR, `erp-${isoD(new Date()).replace(/-/g, '')}-${[new Date().getHours(), new Date().getMinutes(), new Date().getSeconds()].map(pad).join('')}.sqlite`)) } catch (e) { console.error('Backup before the new step order failed', e) }
+  migrateSteps();
+}
+function migrateQuo() {
   tx(() => { const rev = nextRev(); const st = getRec('doc', 'settings');
     if (st) { delete st.v.quoApprovers; st.v = { ...QUO_DEFAULTS, ...st.v }; putRec('doc', 'settings', st, rev) }
     for (const r of Q.recColl.all('emps')) { const e = JSON.parse(r.data); if (e.name === 'Asif Ahamed' && e.desig === 'Projects') { e.desig = 'Projects / Quotation Approver'; putRec('emps', e.id, e, rev) } }
@@ -495,6 +609,7 @@ function guard(U, c, id, old, op, X) {
     const pass = !mgr && !!U.emp && old.assignee === U.emp && old.kind === 'wf' && !!old.emlRef && typeof set.assignee === 'string' && set.assignee !== U.emp && X.emps.some(e => e.name === set.assignee && e.active !== false);
     if (!mgr) { TASK_LOCK.forEach(k => { if (pass && (k === 'assignee' || k === 'dept')) return; delete set[k] }); if (op.app && !pass) delete op.app.watchers; if (set.status === 'Completed' && old.status !== 'Completed') set.status = 'Pending Review'; if (set.review === 'Approved') delete set.review }
     if ('deadline' in set && set.deadline !== old.deadline) { set.dueN = ''; set.odN = '' }
+    const w = stepGuard(old, set); if (w) return w;
   }
   return null
 }
@@ -542,6 +657,7 @@ function applySync(U, ops, audits) {
       d.updatedAt = nowISO(); d.updatedBy = U.u;
       const js = JSON.stringify(d); if (js.length > REC_MAX) { rejected.push({ c, id, reason: `record too large (over ${REC_MAX / 1024} KB)` }); continue }
       putRec(c, id, d, rev, js); applied.push({ c, id });
+      if (c === 'quo') quoMoveTasks(U, d, old, rev, ops);
     }
     for (const a of (Array.isArray(audits) ? audits : []).slice(0, 500)) if (a && a.x) audit(U, a.x);
   });
@@ -583,7 +699,7 @@ function deadlineJob() {
     tx(() => {
       let rev = 0; const R = () => rev || (rev = nextRev());
       for (const row of Q.recColl.all('tasks')) {
-        const x = JSON.parse(row.data); if (!x.deadline || ['Completed'].includes(x.status)) continue;
+        const x = JSON.parse(row.data); if (!x.deadline || x.status === 'Completed' || withCustomer(x)) continue;
         const to = [x.assignee, x.assignedByU].filter(Boolean);
         if (x.deadline < t && x.odN !== x.deadline) { x.odN = x.deadline; serverNote(R(), to, `Overdue: ${x.ref} – ${x.title} (due ${x.deadline})`, x.ref); putRec('tasks', x.ref, x, R()); changed = true }
         else if (x.deadline >= t && x.deadline <= soon && x.dueN !== x.deadline) { x.dueN = x.deadline; serverNote(R(), x.assignee, `Deadline approaching: ${x.ref} – ${x.title} (due ${x.deadline})`, x.ref); putRec('tasks', x.ref, x, R()); changed = true }
@@ -619,7 +735,7 @@ function init() {
     if (!allUsers().length) { putUser(mkUser('gn', 'GN Master Management', 'admin', '', INIT_PW.admin)); EMPS.forEach(([name, , , u, role]) => putUser(mkUser(u, name, role, name, INIT_PW.staff))) }
     if (process.env.SEED_DEMO === '1') seedDemo(rev);
     // these one-time upgrades describe changes already built into EMPS above
-    setkv('mig:pm1', true); setkv('mig:amal1', true); setkv('mig:sid1', true); setkv('mig:fatima1', true); setkv('mig:quo2', true); setkv('mig:cat5', true); setkv('mig:stage26', true);
+    setkv('mig:pm1', true); setkv('mig:amal1', true); setkv('mig:sid1', true); setkv('mig:fatima1', true); setkv('mig:quo2', true); setkv('mig:cat5', true); setkv('mig:stage26', true); setkv('mig:step29', true);
     setkv('init', true);
     audit(null, `Server database initialised (${EMPS.length} employee accounts and GN Master; every account must set a new password at first sign-in)`);
   });
@@ -633,7 +749,7 @@ function wipe() { // GN Master "Reset all data": business data, counters and fil
 
 module.exports = {
   get db() { return db }, Q, tx, uid, kv, setkv, nowISO, isoD, nextRev, getRec, putRec, delRec, audit, findRef, nextRef, serverNote, clearTrial,
-  getUser, putUser, allUsers, pubUser, mkUser, checkPw, setPw, checkPwAsync, hashPwAsync, ctx, canSee, stateFor, applySync, importLegacy, deadlineJob,
+  getUser, putUser, allUsers, pubUser, mkUser, checkPw, setPw, checkPwAsync, hashPwAsync, ctx, moveTask, linkQuo, canSee, stateFor, applySync, importLegacy, deadlineJob,
   seedDemo, renameEmpCore, ensure, wipe, init, migrate, open, configProblems, acquireLease, releaseLease, listBackups,
   COMPANY, MAILBOX, ROLES, BUS, INIT_PW, INIT_PW_PUBLIC, CAT_DEPT, CAT_NEW, DATA_DIR, FILES_DIR, BACKUP_DIR, DB_FILE, LIVE_FILE, LIVE: !!LIVE_DIR, ON_AZURE, PROD,
   snapshotTo, snapshotToAsync, persist,
