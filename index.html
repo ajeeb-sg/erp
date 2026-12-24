@@ -38,12 +38,21 @@ h2{margin:0;font-size:20px;font-weight:650}h3{margin:0 0 10px;font-size:12px;col
 .top{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:14px}.top p{margin:4px 0 0;color:var(--mut);font-size:13px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:14px;box-shadow:0 1px 2px rgba(10,17,80,.04)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px;margin-bottom:14px}
-.kpi{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:12px 14px 12px 16px;position:relative;min-width:0}
-.kpi.c{cursor:pointer;transition:border-color .15s,box-shadow .15s}.kpi.c:hover{border-color:var(--blue);box-shadow:0 3px 10px rgba(10,17,80,.08)}
-.kpi b{font-size:24px;display:block;font-weight:650;line-height:1.2;overflow-wrap:anywhere}.kpi span{color:var(--mut);font-size:12px;display:block}.kpi small{color:var(--mut);font-size:11px}
-.kpi::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:2px;background:var(--blue)}
-.kpi.r::before{background:var(--bad)}.kpi.g::before{background:var(--ok)}.kpi.w::before{background:var(--warn)}.kpi.n::before{background:#94a3b8}
-.kpi.sel{border-color:var(--blue);box-shadow:0 0 0 2px rgba(39,64,168,.18)}
+/* v26: the whole card carries the colour. Same meaning everywhere: green = done / won, red = overdue / returned, amber = waiting,
+ teal = in review, violet = in work, blue = new, slate = neutral. White text keeps at least 4.5:1 on every one of them. */
+.kpi{--k1:#1e2f8a;--k2:#3f5bcf;background:linear-gradient(135deg,var(--k1),var(--k2));color:#fff;border-radius:14px;padding:14px 16px;position:relative;min-width:0;overflow:hidden;box-shadow:0 6px 16px color-mix(in srgb,var(--k1) 24%,transparent)}
+.kpi::before{content:"";position:absolute;right:-26px;top:-30px;width:88px;height:88px;border-radius:50%;background:rgba(255,255,255,.1);pointer-events:none}
+.kpi.g{--k1:#2a6100;--k2:#3a7f00}.kpi.r{--k1:#a32310;--k2:#c93f1c}.kpi.w{--k1:#8a3c06;--k2:#b45309}.kpi.t{--k1:#075a62;--k2:#0b7782}.kpi.v{--k1:#4c2fb3;--k2:#6d4fe6}.kpi.n{--k1:#3b4566;--k2:#5c6788}
+.kpi.c{cursor:pointer;transition:filter .15s,transform .15s}.kpi.c:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.kpi b{font-size:26px;display:block;font-weight:800;line-height:1.2;overflow-wrap:anywhere}.kpi span{font-size:12.5px;display:block;font-weight:600}.kpi small{display:block;font-size:11.5px;margin-top:3px}
+.kpi.sel{outline:3px solid #0a1150;outline-offset:2px}.kpi:focus-visible{outline:3px solid #a9b6ea;outline-offset:2px}
+.kg{margin:14px 0 8px;color:#0a1150}
+.kpis.ek{grid-template-columns:repeat(auto-fit,minmax(138px,1fr))}@media(min-width:1100px){.kpis.tc-k{grid-template-columns:1.7fr repeat(6,minmax(0,1fr))}}.tc-k .kpi:first-child b{font-size:34px}.tc-k.picked .kpi:not(.sel){opacity:.72}
+.tc-s{margin:0 0 18px}.tc-sh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;border-radius:14px 14px 0 0;color:#fff;background:linear-gradient(90deg,#1e2f8a,#3f5bcf)}.tc-s.d .tc-sh{background:linear-gradient(90deg,#2a6100,#3a7f00)}.tc-s.c .tc-sh{background:linear-gradient(90deg,#3b4566,#5c6788)}
+.tc-sh h3{margin:0;color:#fff;font-size:14px;text-transform:none;letter-spacing:0}.tc-sh b{background:rgba(255,255,255,.2);border-radius:99px;padding:1px 10px}.tc-sh span{font-size:12px;margin-left:auto}#content .tc-s .card{border-radius:0 0 14px 14px}
+.emp-b{background:linear-gradient(120deg,#0a1150,#2740a8 70%,#0b7782);color:#fff;border-radius:16px;padding:16px 18px;margin-bottom:14px}.emp-b b{font-size:17px}.emp-b span{font-size:12.5px}
+.sr-px{background:#f1f8e9;border:1px solid #cfe6b4;border-radius:12px;padding:4px 14px 12px;margin:10px 0}.sr-px #sr_p{font-size:18px;font-weight:700}.form .sr-no{display:flex;align-items:center;gap:8px;margin-top:10px}.form .sr-no input{width:18px;height:18px;min-height:0}
+.px{font-size:16px;color:var(--green2)}
 .kpis .kx{display:none}.kpis.kxo .kx{display:block}
 .kmore{grid-column:1/-1;justify-self:start;background:none;border:0;color:var(--blue);padding:2px 4px;min-height:28px;font-size:13px;font-weight:600}.kmore:hover{text-decoration:underline;filter:none}
 #wpanel{border-left:4px solid var(--green)}#wpanel td:first-child,#wpanel td:nth-child(2){white-space:nowrap}#wpanel2{border-left:4px solid var(--blue)}
@@ -103,7 +112,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px}
  .lg{display:none}.shrt{display:inline}.user .nm{display:none}
  .g2,.fg{grid-template-columns:1fr}
  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- .kpi{padding:10px 10px 10px 14px}.kpi b{font-size:20px}
+ .kpi{padding:11px 12px}.kpi b{font-size:20px}
  select,input,textarea{font-size:16px}
  table.rt,table.rt tbody,table.rt tr,table.rt td{display:block;width:100%}
  table.rt tr.hd{display:none}
@@ -141,10 +150,10 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px}
 /* v20 graphical dashboard + mail types */
 .mtk-g{margin:0 0 12px}.mtk-gl{display:block;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0 0 6px 2px}
 .mtk{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
-.mtk-c{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:#fff;color:#28305a;border:1px solid var(--bd);border-left:5px solid var(--c);border-radius:14px;padding:12px 14px;cursor:pointer;box-shadow:0 1px 2px rgba(10,17,80,.04),0 6px 16px rgba(10,17,80,.05);font-weight:500;min-height:0}
-.mtk-c span{white-space:normal}.mtk-c b{font-size:24px;line-height:1.1;color:var(--c);font-weight:800}.mtk-c span{font-size:12.5px;line-height:1.3}
-.mtk-c:hover{border-color:var(--c2)}.mtk-c.on{background:linear-gradient(135deg,var(--c),var(--c2));color:#fff;border-color:transparent}.mtk-c.on b{color:#fff}
-.mtk-dot{position:absolute;top:10px;right:10px;width:9px;height:9px;border-radius:50%;background:#e8590c;box-shadow:0 0 0 4px rgba(232,89,12,.18)}
+.mtk-c{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 80%,#000),var(--c));color:#fff;border:0;border-radius:14px;padding:12px 14px;cursor:pointer;box-shadow:0 6px 16px color-mix(in srgb,var(--c) 24%,transparent);font-weight:500;min-height:0}
+.mtk-c span{white-space:normal}.mtk-c b{font-size:24px;line-height:1.1;font-weight:800}.mtk-c span{font-size:12.5px;line-height:1.3}
+.mtk-c:hover{filter:brightness(1.08)}.mtk-c.on{outline:3px solid #0a1150;outline-offset:2px}
+.mtk-dot{position:absolute;top:10px;right:10px;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.3)}
 .mtk-h h3{margin:6px 0 10px;font-size:15px;color:#0a1150;text-transform:none;letter-spacing:0}
 .kr{background:#fff;border:1px solid var(--bd);border-radius:18px;padding:18px 20px;margin-bottom:16px;box-shadow:0 1px 2px rgba(10,17,80,.04),0 6px 18px rgba(10,17,80,.05)}
 .kr-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px;margin-bottom:14px}.kr-h h3{margin:0;font-size:18px;color:#0a1150;text-transform:none;letter-spacing:0}.kr-h span{font-size:13px;color:var(--mut)}.kr-h small{font-size:12px;color:var(--mut)}
@@ -154,7 +163,6 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px}
 /* v25: one premium look on every home – cards, tiles and folds match the graphical dashboard */
 #content .card{border-radius:16px;border-color:#e3e7f3;box-shadow:0 1px 2px rgba(10,17,80,.04),0 6px 18px rgba(10,17,80,.05)}
 #content .card>h3,#content .card>.row>h3{color:#0a1150;font-size:12.5px;letter-spacing:.6px}
-#content .kpi{border-radius:14px;box-shadow:0 1px 2px rgba(10,17,80,.04)}#content .kpi.c{transition:border-color .15s,transform .15s}#content .kpi.c:hover{border-color:#a9b6ea;transform:translateY(-1px)}
 .gd-more{border-radius:16px!important;box-shadow:0 1px 2px rgba(10,17,80,.04),0 6px 18px rgba(10,17,80,.05)}.gd-more>summary{font-size:14px}
 .gd-dlc,.gd-trc{cursor:pointer;border-radius:8px}.gd-dlc:hover{background:#f4f6fc}.gd-trc:hover em{color:#2740a8;text-decoration:underline}
 .rp-t[role=button]:hover{filter:brightness(1.06)}.rp-st{flex-wrap:wrap}.rp-sl{margin-left:auto;gap:6px}.rp-sl select,.rp-sl input{width:auto;padding:5px 8px;font-size:12.5px}
@@ -176,7 +184,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px}
 .rp-cl:hover{background:#f6f8fd}.rp-cl b{color:#0a1150}.rp-cl small{color:var(--mut);text-align:right}
 .rp-g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px;align-items:start}
 .rp-br{display:grid;grid-template-columns:minmax(0,130px) minmax(0,1fr) auto;align-items:center;gap:10px;padding:5px 0;font-size:13px}
-.rp-br span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rp-br span:first-child{overflow:hidden;line-height:1.25}
 .rp-bt{height:11px;border-radius:99px;background:#f0f2f8;overflow:hidden}.rp-bt i{display:block;height:100%;border-radius:99px}
 .rp-br b{color:#0a1150;font-size:12.5px}.rp-empty{color:var(--mut);font-size:13px;margin:18px 0;text-align:center}
 .gd-more{margin:0 0 14px;background:#fff;border:1px solid var(--bd);border-radius:14px;padding:4px 14px}.gd-more>summary{cursor:pointer;font-weight:600;color:var(--navy);padding:10px 0;min-height:24px}.gd-more[open]>summary{margin-bottom:6px}.gd-more>.kpis,.gd-more>.card{margin-bottom:10px}
@@ -190,19 +198,20 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px}
 .gd-flt label{display:flex;align-items:center;gap:6px;margin:0;color:var(--mut);font-size:13px}.gd-flt select{min-height:40px}
 .gd-live{margin-left:auto;color:var(--mut);font-size:12.5px;padding-right:6px}
 .gd-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:14px}
-.gd-kpi{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:8px;cursor:pointer;box-shadow:0 1px 2px rgba(10,17,80,.04),0 6px 18px rgba(10,17,80,.05);transition:border-color .15s}
-.gd-kpi:hover{border-color:var(--c)}
-.gd-kh{display:flex;align-items:center;gap:9px;font-size:13.5px;font-weight:600;color:var(--mut)}
-.gd-ki{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 11%,#fff)}
+.gd button.gd-kpi{color:#fff}
+.gd-kpi{background:linear-gradient(135deg,var(--c),var(--c2));border:0;border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:8px;cursor:pointer;box-shadow:0 8px 20px color-mix(in srgb,var(--c) 26%,transparent);transition:filter .15s}
+.gd-kpi:hover{filter:brightness(1.08)}
+.gd-kh{display:flex;align-items:center;gap:9px;font-size:13.5px;font-weight:600}
+.gd-ki{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.18)}
 .gd-kb{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
-.gd-kb b{font-size:38px;font-weight:800;line-height:1;letter-spacing:-1px;display:block;color:var(--ink)}
-.gd-ks{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:12.5px;color:var(--mut)}
-.gd-ks i{font-style:normal;font-weight:700;padding:1px 8px;border-radius:99px}.gd-ks i.up{color:#3f8a00;background:#3f8a0014}.gd-ks i.dn{color:#e8590c;background:#e8590c14}
-.gd-sp{display:flex;align-items:flex-end;gap:3px;width:72px;height:40px;flex:none}.gd-sp i{flex:1;background:var(--c);border-radius:3px 3px 0 0}
+.gd-kb b{font-size:38px;font-weight:800;line-height:1;letter-spacing:-1px;display:block}
+.gd-ks{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:12.5px}
+.gd-ks i{font-style:normal;font-weight:700;padding:1px 8px;border-radius:99px;background:#fff;color:#2f6b00}.gd-ks i.dn{color:#b93a08}
+.gd-sp{display:flex;align-items:flex-end;gap:3px;width:72px;height:40px;flex:none}.gd-sp i{flex:1;background:#fff;border-radius:3px 3px 0 0}
 .gd-mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}
-.gd-mod{display:flex;align-items:center;gap:12px;padding:12px 14px;background:#fff;border:1px solid var(--bd);border-radius:14px;cursor:pointer}.gd-mod:hover{border-color:var(--blue)}
-.gd-mi{width:42px;height:42px;flex:none;border-radius:12px;display:grid;place-items:center}
-.gd-mod small{display:block;color:var(--mut);font-size:12.5px}.gd-mod b{display:block;font-size:20px;font-weight:800;line-height:1.2}
+.gd-mod{display:flex;align-items:center;gap:12px;padding:12px 14px;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 22%,#fff),color-mix(in srgb,var(--c) 9%,#fff));border:1px solid color-mix(in srgb,var(--c) 30%,#fff);border-radius:14px;cursor:pointer}.gd-mod:hover{border-color:var(--c)}
+.gd-mi{background:var(--c);width:42px;height:42px;flex:none;border-radius:12px;display:grid;place-items:center}
+.gd-mod small{display:block;color:#414a6b;font-size:12.5px}.gd-mod b{display:block;font-size:20px;font-weight:800;line-height:1.2}
 .gd-g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px;align-items:start}
 .gd-col{display:flex;flex-direction:column;gap:16px}
 .gd-card{background:#fff;border:1px solid var(--bd);border-radius:18px;padding:18px 20px;box-shadow:0 1px 2px rgba(10,17,80,.04),0 6px 18px rgba(10,17,80,.05);min-width:0}
@@ -307,13 +316,16 @@ function quoGuard(U, old, set, X, op) {
   delete set.approvedBy; delete set.approvedAt; delete set.approver;
   if (!old) {
     const team = c.quoTeam.includes(set.by); set.version = set.version || 1;
-    if (!team || U.role === 'admin') { if (U.role === 'admin') for (const k in keep) if (keep[k] !== undefined) set[k] = keep[k]; return null }
+    if (!team || U.role === 'admin') { if (U.role === 'admin') for (const k in keep) if (keep[k] !== undefined) set[k] = keep[k]; if (!team && set.status === 'Submitted for Approval' && !set.approver) set.approver = set.by === c.quoApprover ? c.quoAltApprover : c.quoApprover; return null }
     if (!['Draft', 'Submitted for Approval'].includes(set.status || 'Draft')) set.status = 'Draft';
     if (set.status === 'Submitted for Approval') set.approver = set.by === c.quoApprover ? c.quoAltApprover : c.quoApprover;
     return null;
   }
   const by = 'by' in set ? set.by : old.by, team = c.quoTeam.includes(by) || c.quoTeam.includes(old.by);
-  if (!team) return null;
+  if (!team) { // prepared outside the proposal team: not restricted, but the approver and the approval are recorded
+    if (set.status === 'Submitted for Approval') set.approver = by === c.quoApprover ? c.quoAltApprover : c.quoApprover;
+    if (set.status === 'Approved and Ready for Submission' && me && me === old.approver && me !== old.by) { set.approvedBy = me; set.approvedAt = new Date().toISOString() }
+    return null }
   const os = old.status, ns = 'status' in set ? set.status : os, apr = old.approver;
   const locked = !!os && !['Draft', 'Returned for Correction'].includes(os);
   if (locked && ns !== 'Draft' && ns !== 'Cancelled') {
@@ -463,8 +475,16 @@ function migrateCats() { // 2026-12 (v23): 10 email categories reduced to 5; dep
     if (n) audit(null, `Email categories reduced to 5: ${n} emails moved to the new categories`);
     setkv('mig:cat5', true) });
 }
+const STAGE_OLD = { 'Estimation submitted': 'Quotation sent to customer', 'Task completed': '' };
+function migrateStages() { // 2026-12 (v26): work stage "Estimation submitted" merged into "Quotation sent to customer"; "Task completed" is no longer a stage
+  if (kv('mig:stage26', false)) return;
+  tx(() => { const rev = nextRev(); let n = 0;
+    for (const r of Q.recColl.all('tasks')) { const t = JSON.parse(r.data); if (Object.hasOwn(STAGE_OLD, t.stage)) { t.stage = STAGE_OLD[t.stage]; putRec('tasks', t.ref, t, rev); n++ } }
+    if (n) audit(null, `Work stages simplified: ${n} tasks moved to the new stages`);
+    setkv('mig:stage26', true) });
+}
 function migrate() { // upgrade older databases: Asif's designation, quotation workflow settings and statuses
-  migratePM(); migrateStaff(); migrateCats();
+  migratePM(); migrateStaff(); migrateCats(); migrateStages();
   if (!getRec('doc', 'mfold')) tx(() => putRec('doc', 'mfold', { v: MFOLD.slice() }, nextRev()));
   if (kv('mig:quo2', false)) return;
   tx(() => { const rev = nextRev(); const st = getRec('doc', 'settings');
@@ -520,6 +540,7 @@ function guard(U, c, id, old, op, X) {
   if (c === 'mailLog' || c === 'zohoLog') return old ? 'append only' : (priv ? null : 'not permitted');
   if (c === 'notes') { if (!old) return null; if (!canSee(U, c, old, X)) return 'not permitted'; for (const k of Object.keys(set)) if (k !== 'read') delete set[k]; return null }
   if (!BUS.includes(c)) return 'unknown collection';
+  if (c === 'tasks' && Object.hasOwn(STAGE_OLD, set.stage)) set.stage = STAGE_OLD[set.stage]; // a page still open on the older version
   if (op.del) return r === 'admin' ? null : 'only GN Master can delete records';
   if (!old) {
     const d = set;
@@ -603,7 +624,7 @@ function importLegacy(U, o) {
         const r = { ...r0, hist: r0.hist || [] }; const f = OWN[k]; if (r[f]) r[f] = mp(r[f]);
         if (k === 'eml') r.box = r.box || 'company';
         if (k === 'quo') quoLegacy(r);
-        if (k === 'tasks') { r.kind = r.kind || 'mgmt'; if (r.status === 'Assigned') r.status = TS0 }
+        if (k === 'tasks') { r.kind = r.kind || 'mgmt'; if (r.status === 'Assigned') r.status = TS0; if (Object.hasOwn(STAGE_OLD, r.stage)) r.stage = STAGE_OLD[r.stage] }
         putRec(k, r.ref, r, rev); added++;
         const num = +String(r.ref).split('-')[1] || 0; if (num > kv('n:' + k, 0)) setkv('n:' + k, num);
       }
@@ -894,18 +915,22 @@ function sessionLost(){liveStop();me=null;SY.ready=false;clearInterval(window.__
 const TK={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},set(k,v){sessionStorage.setItem(k,JSON.stringify(v))},del(k){sessionStorage.removeItem(k)}};
 
 /* ---------- permissions & helpers ---------- */
-const MODS=[['dash','Dashboard'],['day','Day-wise Report & Review'],['eml','Unprocessed Emails'],['sync','Email Synchronisation'],['enq','Enquiries'],['alloc','Workload'],['quo','Quotations'],['meet','Meetings & Site Visits'],['ops','Operational Activities'],['tasks','Management Tasks'],['zoho','Zoho Books'],['rep','Reports'],['notes','Notifications'],['admin','Settings & Masters'],['audit','Audit Trail']];
+const MODS=[['dash','Dashboard'],['day','Day-wise Report & Review'],['eml','Unprocessed Emails'],['sync','Email Synchronisation'],['enq','Enquiries'],['alloc','Workload'],['quo','Quotations'],['meet','Meetings & Site Visits'],['ops','Operational Activities'],['zoho','Zoho Books'],['rep','Reports'],['notes','Notifications'],['admin','Settings & Masters'],['audit','Audit Trail']];
 const LEGM=MODS.map(m=>m[0]);
 MODS.push(['my','My Dashboard'],['mytasks','My Tasks'],['mbox','My Mailbox'],['msync','My Email Account'],['team','Company / Team Overview'],['empv','Employee Dashboards'],['tctl','Task Control'],['act','Activity Monitor']);
 const ALLM=MODS.map(m=>m[0]);
-const WS=['my','mytasks','tasks','mbox','msync'],MGV=['team','empv','tctl','act'];
-const ROLE_MODS={admin:ALLM,bse:[...LEGM.filter(m=>!['admin','audit'].includes(m)),'mytasks'],
+const WS=['my','mytasks','mbox','msync'],MGV=['team','empv','tctl','act'];
+const ROLE_MODS={admin:ALLM,bse:[...LEGM.filter(m=>!['admin','audit'].includes(m)),'mytasks','tctl'],
  gm:[...MGV,...WS,'dash','day','eml','sync','alloc','enq','quo','meet','ops','zoho','rep','notes','audit'],
  tm:[...MGV,...WS,'enq','quo','meet','ops','day','rep','notes'],
  am:[...MGV,...WS,'ops','zoho','enq','quo','meet','day','rep','notes'],
  pm:[...MGV,...WS,'enq','quo','meet','ops','day','rep','notes'],
  emp:[...WS,'enq','quo','meet','ops','day','rep','notes']};
-const can=m=>me&&(me.mods||ROLE_MODS[me.role]).includes(m);
+/* v26: the separate "Additional Tasks (Management)" page is gone – own ones are in My Tasks, everyone else's in Task Control. A personal
+ module list saved before v26 with that page ticked opens the page that took its place. */
+const tasksTo=role=>role=='emp'?'mytasks':'tctl';
+const modsOf=u=>{const m=u.mods||ROLE_MODS[u.role];return m.includes('tasks')?[...m.filter(x=>x!='tasks'),tasksTo(u.role)]:m};
+const can=m=>me&&modsOf(me).includes(m);
 const priv=()=>me.role!='emp',isAdm=()=>me.role=='admin',isMgr=()=>['admin','gm','tm','am','pm'].includes(me.role),isBse=()=>me.role=='bse';
 const own=(k,r)=>String(r[E[k].own]||'').split(', ').filter(Boolean);
 const empOf=n=>db.emps.find(e=>e.name==n);
@@ -964,6 +989,7 @@ async function start(u,fresh){me={u:u.u,name:u.emp||u.name,role:u.role,emp:u.emp
  if(u.mustChange)return pwV(false);
  const s=await loadAll();me.desig=(s.me&&s.me.desig)||'';
  if(pending===undefined){try{pending=await handleRedirect()||null}catch(e){console.error(e);pending=null}}
+ if(fresh){gd.dept=gd.emp='';pmF={emp:'',from:'',to:''};qmF={emp:'',dept:''};tc={...TC0};flt.e=flt.dep=''} // the last person's filters do not stay on a shared computer
  if(!priv()){flt.e=me.emp;dw.emp=me.emp}
  const home=isBse()?'dash':me.role=='pm'?'my':isMgr()?'team':'my';
  view=can(view)&&!(fresh&&view=='dash'&&!isBse())?view:(can(home)?home:MODS.find(m=>can(m[0]))[0]);SY.ready=true;liveStart();shell();afterLogin()}
@@ -974,13 +1000,13 @@ async function setPw(vol){const a=$('#np1').value,b=$('#np2').value;if(a.length<
 async function signOut(){drClose();try{await api('/api/logout',{body:{}})}catch(e){}liveStop();me=null;SY.ready=false;sessionStorage.clear();clearInterval(window.__tick);db=blank();SY.snap=new Map();loginV()}
 
 /* ---------- shell & navigation ---------- */
-const NAV=[['Overview',[['dash','Dashboard'],['mytasks','My Tasks'],['day','Day-wise Report & Review']]],['Email',[['eml','Unprocessed Emails'],['sync','Email Synchronisation']]],['Sales & Projects',[['enq','Enquiries'],['alloc','Workload'],['quo','Quotations'],['meet','Meetings & Site Visits']]],['Support',[['ops','Operational Activities'],['tasks','Management Tasks']]],['Finance',[['zoho','Zoho Books']]],['Reporting',[['rep','Reports'],['notes','Notifications']]],['Administration',[['admin','Settings & Masters'],['audit','Audit Trail']]]];
-const NAV_W=[['My Work',[['my','My Dashboard'],['mytasks','My Tasks'],['tasks','Additional Tasks (Management)']]],['Email',[['mbox','My Mailbox'],['msync','My Email Account'],['eml','Company Emails'],['sync','Company Mailbox Sync']]],['Sales & Projects',[['dash','Sales & Email Overview'],['enq','Enquiries'],['alloc','Workload'],['quo','Quotations'],['meet','Meetings & Site Visits']]],['Operations & Finance',[['ops','Operational Activities'],['zoho','Zoho Books']]],['Reporting',[['day','Day-wise Report & Review'],['rep','Reports'],['notes','Notifications']]],['Administration',[['admin','Settings & Masters'],['audit','Audit Trail']]]];
+const NAV=[['Overview',[['dash','Dashboard'],['mytasks','My Tasks'],['day','Day-wise Report & Review']]],['Email',[['eml','Unprocessed Emails'],['sync','Email Synchronisation']]],['Sales & Projects',[['enq','Enquiries'],['alloc','Workload'],['quo','Quotations'],['meet','Meetings & Site Visits']]],['Support',[['ops','Operational Activities'],['tctl','Task Control']]],['Finance',[['zoho','Zoho Books']]],['Reporting',[['rep','Reports'],['notes','Notifications']]],['Administration',[['admin','Settings & Masters'],['audit','Audit Trail']]]];
+const NAV_W=[['My Work',[['my','My Dashboard'],['mytasks','My Tasks']]],['Email',[['mbox','My Mailbox'],['msync','My Email Account'],['eml','Company Emails'],['sync','Company Mailbox Sync']]],['Sales & Projects',[['dash','Sales & Email Overview'],['enq','Enquiries'],['alloc','Workload'],['quo','Quotations'],['meet','Meetings & Site Visits']]],['Operations & Finance',[['ops','Operational Activities'],['zoho','Zoho Books']]],['Reporting',[['day','Day-wise Report & Review'],['rep','Reports'],['notes','Notifications']]],['Administration',[['admin','Settings & Masters'],['audit','Audit Trail']]]];
 const NAV_M=['Management',[['team','Company / Team Overview'],['empv','Employee Dashboards'],['tctl','Task Control'],['act','Activity Monitor']]];
 const RTITLE={admin:['GN MASTER MANAGEMENT DASHBOARD','GN MASTER'],gm:['GENERAL MANAGER DASHBOARD','GM DASHBOARD'],tm:['TECHNICAL MANAGER DASHBOARD','TECHNICAL MANAGER'],am:['ACCOUNTS & OPERATIONS DASHBOARD','ACCOUNTS & OPS'],pm:['PROPOSAL MANAGER DASHBOARD','PROPOSAL MANAGER']};
 function counts(){return{un:db.eml.filter(r=>r.status==UNP&&!updHold(r)&&(isBse()?(priv()||mine('eml',r)):(r.box==me.u||(!!me.emp&&r.assignee==me.emp)))).length,nn:db.notes.filter(n=>!n.read&&myNote(n)).length,nt:db.tasks.filter(t=>t.kind=='wf'||t.kind=='mgmt'||!t.kind).filter(t=>t.assignee==me.emp&&t.status==TS[0]).length}}
 function shell(){const {un,nn,nt}=counts(),L=isBse();
- const nav=L?NAV:me.role=='pm'?[['Proposal Manager',[['my','Proposal Manager Dashboard'],['mytasks','My Tasks'],['tasks','Additional Tasks (Management)']]],['Team monitoring',[['team','Proposal Team Overview'],['empv','Team Member Dashboards'],['tctl','Task Control'],['act','Activity Monitor']]],...NAV_W.slice(1)]:(isMgr()?[NAV_M,...NAV_W]:NAV_W),bs=L?'Business Support Executive':(ROLES[me.role]=='Department Employee'?'Employee Workspace':ROLES[me.role]);
+ const nav=L?NAV:me.role=='pm'?[['Proposal Manager',[['my','Proposal Manager Dashboard'],['mytasks','My Tasks']]],['Team monitoring',[['team','Proposal Team Overview'],['empv','Team Member Dashboards'],['tctl','Task Control'],['act','Activity Monitor']]],...NAV_W.slice(1)]:(isMgr()?[NAV_M,...NAV_W]:NAV_W),bs=L?'Business Support Executive':(ROLES[me.role]=='Department Employee'?'Employee Workspace':ROLES[me.role]);
  const dep=(empOf(me.emp)||{}).dept||'',rt=RTITLE[me.role]||[(dep?dep.toUpperCase()+' – ':'')+'EMPLOYEE DASHBOARD','MY DASHBOARD'];
  if(me.role=='pm')rt[0]='PROPOSAL MANAGER DASHBOARD';
  const tl=L?'SERVEGAS SOLUTIONS – BUSINESS SUPPORT EXECUTIVE DASHBOARD':'SERVEGAS SOLUTIONS – '+esc(rt[0]),ts=L?'SERVEGAS – BSE DASHBOARD':'SERVEGAS – '+esc(rt[1]),sub=L?`Assigned Employee: ${BSE_NAME}`:`${esc(me.emp?'Employee: '+me.name:me.name)}${me.desig?' · '+esc(me.desig):''}${me.role=='pm'?' · Team Size: '+PTEAM().length+' Members':''}`;
@@ -989,7 +1015,7 @@ function shell(){const {un,nn,nt}=counts(),L=isBse();
  <div class="main"><header class="topbar"><button id="burger" onclick="navT(1)" aria-label="Open menu">☰</button><div class="t"><b><span class="lg">${tl}</span><span class="shrt">${ts}</span></b><span>${sub}</span></div><div class="user"><div class="nm">${esc(me.name)}<br><span>${ROLES[me.role]}</span></div><div class="av" title="${esc(me.name)}">${esc(initials(me.name))}</div></div></header><div id="content"></div></div></div>`;draw()}
 function badges(){const {un,nn,nt}=counts();const a=$('#bu'),b=$('#bn'),c=$('#bt');if(a){a.textContent=un;a.hidden=!un}if(b){b.textContent=nn;b.hidden=!nn}if(c){c.textContent=nt;c.hidden=!nt}}
 const navT=o=>{const n=$('#nav'),s=$('#scrim');if(n){n.classList.toggle('open',!!o);s.classList.toggle('open',!!o)}};
-function go(v){if(!can(v))return;view=v;srch='';sflt='';navT(0);shell();window.scrollTo(0,0)}
+function go(v){if(v=='tasks'){v=tasksTo(me.role);if(v=='mytasks')mtTab='mgmt'}if(!can(v))return;view=v;srch='';sflt='';navT(0);shell();window.scrollTo(0,0)}
 function draw(){const c=$('#content');if(!c)return;KDR=[];const V={dash,day:dayV,eml:emlV,sync:syncV,alloc,zoho:zohoV,rep:repV,notes:notesV,admin:adminV,audit:auditV,my:myV,mytasks:myTasksV,mbox:mboxV,msync:msyncV,team:teamV,empv:empvV,tctl:tctlV,act:actV};try{c.innerHTML=(V[view]||(()=>list(view)))();if(view=='eml')eR();compactK()}catch(e){console.error(e);c.innerHTML=`<div class="note r">Could not display this page: ${esc(e.message)}</div>`}}
 function soft(){if($('#md')||document.querySelector('.dlg')||document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){badges();VIEW_STALE=true}else{VIEW_STALE=false;shell()}}
 
@@ -1013,7 +1039,7 @@ function repSlicer(){const yrs=[...new Set([...db.enq.map(r=>String(r.created).s
  as the dashboard above: GN Master, GM and Fatima everybody; Asif his Proposal team; Abdul Saffdar the Projects
  team; Ajeeb Accounts & Operations; staff their own work). Department / staff filters above apply here too. */
 function homeRep(){if(!me)return'';const S=gdScope(),SS=new Set(S),all=gdAll()&&!gd.dept&&!gd.emp;
- const G=k=>F(k).filter(r=>all||own(k,r).some(n=>SS.has(n)));
+ const G=k=>F(k).filter(r=>(all||own(k,r).some(n=>SS.has(n)))&&pmIn(gdDay(k,r)));
  const em=G('eml'),en=G('enq'),qu=G('quo'),won=qu.filter(q=>q.status=='Won'),lost=qu.filter(q=>q.status=='Lost');
  return repDash(em,en,qu,won,lost,sum(won,q=>+q.orderValue||+q.value),a=>sum(a,q=>q.value),repTrend,true)}
 function repDash(em,en,qu,won,lost,ov,val,trend,withSlicer){const P=dashP(),wr=won.length+lost.length?Math.round(won.length/(won.length+lost.length)*100):0;
@@ -1032,7 +1058,7 @@ function repDash(em,en,qu,won,lost,ov,val,trend,withSlicer){const P=dashP(),wr=w
  const open=r=>!E.enq.done.includes(r.status);
  const enqEmp=`<div class="gd-card"><div class="gd-h"><div><h3 class="rp-h">Enquiries by employee</h3><small class="muted">${en.length} enquiries · ${en.filter(open).length} open</small></div></div>${rpBars(cnt(en.flatMap(r=>own('enq',r)),n=>n),(k,i)=>PAL[i]||'#a9b6ea',k=>gdDr('Enquiries – '+k,()=>en.filter(r=>own('enq',r).includes(k)).map(r=>['enq',r])))}</div>`;
  const decided=`<div class="gd-card"><div class="gd-h"><div><h3 class="rp-h">Quotation results</h3><small class="muted">${qu.length} quotations</small></div></div>${rpDonut([['Won',won.length,'#57a801'],['Lost',lost.length,'#e8590c'],['Open',qu.length-won.length-lost.length,'#2740a8']],'quotations',[qd('Won quotations',won),qd('Lost quotations',lost),qd('Open quotations',qu.filter(q=>!['Won','Lost'].includes(q.status)))])}</div>`;
- const pipe=`<div class="gd-card"><div class="gd-h"><div><h3 class="rp-h">Sales pipeline – quoted value</h3><small class="muted">Quoted amount by status, QAR · the order (PO) value of won jobs is on the Won tile</small></div></div>${rpBars(qu.reduce((o,q)=>(o[q.status]=(o[q.status]||0)+(+q.value||0),o),{}),k=>k=='Won'?'#57a801':k=='Lost'?'#e8590c':'#0a1150',k=>qd('Quotations – '+k,qu.filter(q=>q.status==k)))}</div>`;
+ const pipe=`<div class="gd-card"><div class="gd-h"><div><h3 class="rp-h">Sales pipeline – quoted value</h3><small class="muted">Quoted amount by status, QAR · the order (PO) value of won jobs is on the Won tile</small></div></div>${rpBars(qu.reduce((o,q)=>(o[q.status]=(o[q.status]||0)+(+q.value||0),o),{}),qCol,k=>qd('Quotations – '+k,qu.filter(q=>q.status==k)))}</div>`;
  const prep=`<div class="gd-card"><div class="gd-h"><div><h3 class="rp-h">Quotations by employee</h3><small class="muted">Prepared in this period</small></div></div>${rpBars(cnt(qu,r=>r.by),'linear-gradient(90deg,#0e9aa7,#2bc0b4)',k=>qd('Quotations – '+k,qu.filter(q=>q.by==k)))}</div>`;
  return `<div class="rp-sec"><div class="rp-st"><h2>Business reports</h2><span>${P?esc(P.label):'All dates'}</span>${withSlicer?`<div class="row rp-sl">${repSlicer()}</div>`:''}</div>${tiles}
  <div class="gd-g2 mt">${intake||''}${cats}</div><div class="rp-g3 mt">${enqEmp}${decided}${pipe}${prep}</div></div>`}
@@ -1041,7 +1067,7 @@ function dash(){const em=F('eml'),en=F('enq'),qu=F('quo'),mt=F('meet'),op=F('ops
  const sub=qu.filter(q=>SUBM.includes(q.status)),won=qu.filter(q=>q.status=='Won'),lost=qu.filter(q=>q.status=='Lost');
  const fu=qu.filter(q=>!E.quo.done.includes(q.status)&&q.nextFU&&q.nextFU<=t&&!qPrep(q.status));
  const ovr=['eml','enq','quo','meet','ops','tasks'].flatMap(k=>M(k,F(k).filter(r=>od(k,r))));
- const L=[['Unprocessed Emails',M('eml',em.filter(r=>r.status==UNP)),'r'],['Allocated',[...M('enq',en.filter(r=>r.assignee)),...M('eml',em.filter(r=>r.assignee&&!(r.enqRef&&en.some(e=>e.ref==r.enqRef&&e.assignee))))]],['Under Preparation',M('enq',en.filter(r=>r.status=='Quotation Under Preparation'))],['Quotations Submitted',M('quo',sub),'g'],['Pending Submission',M('quo',qu.filter(q=>qPrep(q.status))),'w'],['Follow-ups Pending',M('quo',fu),'w'],['Won',M('quo',won),'g'],['Lost',M('quo',lost),'r'],['Meetings Scheduled',M('meet',mt.filter(r=>['Scheduled','Confirmed','Rescheduled'].includes(r.status)))],['Operational Pending',M('ops',op.filter(r=>r.status!='Completed')),'w'],['Mgmt Tasks Pending',M('tasks',tk.filter(r=>r.status!='Completed')),'w'],['Overdue',ovr,'r'],['Completed',[...M('ops',op.filter(r=>r.status=='Completed')),...M('tasks',tk.filter(r=>r.status=='Completed')),...M('enq',en.filter(r=>r.status=='Closed')),...M('eml',em.filter(r=>r.status=='Completed'))],'g']];
+ const L=[['Unprocessed Emails',M('eml',em.filter(r=>r.status==UNP)),'r'],['Allocated',[...M('enq',en.filter(r=>r.assignee)),...M('eml',em.filter(r=>r.assignee&&!(r.enqRef&&en.some(e=>e.ref==r.enqRef&&e.assignee))))]],['Under Preparation',M('enq',en.filter(r=>r.status=='Quotation Under Preparation'))],['Quotations Submitted',M('quo',sub),'g'],['Pending Submission',M('quo',qu.filter(q=>qPrep(q.status))),'w'],['Follow-ups Pending',M('quo',fu),'w'],['Won',M('quo',won),'g'],['Lost',M('quo',lost),'r'],['Meetings Scheduled',M('meet',mt.filter(r=>['Scheduled','Confirmed','Rescheduled'].includes(r.status))),'t'],['Operational Pending',M('ops',op.filter(r=>r.status!='Completed')),'v'],['Mgmt Tasks Pending',M('tasks',tk.filter(r=>r.status!='Completed')),'w'],['Overdue',ovr,'r'],['Completed',[...M('ops',op.filter(r=>r.status=='Completed')),...M('tasks',tk.filter(r=>r.status=='Completed')),...M('enq',en.filter(r=>r.status=='Closed')),...M('eml',em.filter(r=>r.status=='Completed'))],'g']];
  window.KL=L;
  const val=a=>sum(a,q=>q.value),ov=sum(won,q=>+q.orderValue||+q.value);
  const P=dashP(),yrs=[...new Set([...db.enq.map(r=>String(r.created).slice(0,4)),...db.eml.map(r=>String(r.rdate).slice(0,4)),td().slice(0,4)])].filter(x=>/^\d{4}$/.test(x)).sort().reverse();
@@ -1136,7 +1162,7 @@ function emlV(){const st=mailStatus();
  <div class="card mb"><div class="row"><span class="sm muted">Received</span><input type="date" value="${ef.from}" onchange="ef.from=this.value;eR()" aria-label="From date"><span class="sm muted">to</span><input type="date" value="${ef.to}" onchange="ef.to=this.value;eR()" aria-label="To date">${priv()?sel('',emps(),ef.emp,"ef.emp=this.value;eR()",'All employees')+sel('',db.depts,ef.dept,"ef.dept=this.value;eR()",'All departments'):''}${sel('',ECATS,ef.cat,"ef.cat=this.value;eR()",'All categories')}<input placeholder="Search sender, subject…" value="${esc(ef.q)}" oninput="ef.q=this.value;eR()" style="flex:1 1 180px"><button class="s sm" onclick="ef={st:'',from:'',to:'',emp:'',dept:'',cat:'',q:'',fo:''};draw()">Clear filters</button></div></div>
  <div id="efo"></div><div class="card tw" id="eb"></div><p class="muted sm">Blue edge = unprocessed · Red rows = follow-up overdue or not processed within ${db.settings.mail.sla} h · Processed emails are never counted as unprocessed.</p>`}
 function eR(){const base=emlRows(true),c=s=>base.filter(r=>r.status==s&&(s!=UNP||!updHold(r))).length,upN=priv()?base.filter(updTodo).length:0;
- const K=[['','Total emails received',base.length,'n'],[UNP,'Unprocessed – new enquiries',c(UNP),'r'],...(priv()?[['UPD','Updates – replies, CC, info to sort',upN,upN?'w':'']]:[]),['Under Review','Under review',c('Under Review'),'w'],['Assigned','Assigned',c('Assigned'),''],['In Progress','In progress',c('In Progress'),''],['Completed','Completed',c('Completed'),'g'],['On Hold','On hold',c('On Hold'),'w'],[FILED,'Filed in folders',c(FILED),''],[LINKED,'Replies linked to tasks',c(LINKED),'']];
+ const K=[['','Total emails received',base.length,'n'],[UNP,'Unprocessed – new enquiries',c(UNP),'r'],...(priv()?[['UPD','Updates – replies, CC, info to sort',upN,upN?'w':'']]:[]),['Under Review','Under review',c('Under Review'),'w'],['Assigned','Assigned',c('Assigned'),''],['In Progress','In progress',c('In Progress'),'v'],['Completed','Completed',c('Completed'),'g'],['On Hold','On hold',c('On Hold'),'w'],[FILED,'Filed in folders',c(FILED),'n'],[LINKED,'Replies linked to tasks',c(LINKED),'t']];
  const k=$('#ek');if(k)k.innerHTML=`<div class="kpis">${K.map(x=>`<div class="kpi c ${x[3]} ${ef.st==x[0]?'sel':''}" onclick="ef.st='${x[0]}';ef.fo='';draw()"><b>${x[2]}</b><span>${x[1]}</span></div>`).join('')}</div>`;
  const fo=$('#efo');if(fo)fo.innerHTML=ef.st==FILED?folderBar(base.filter(r=>r.status==FILED)):'';
  const b=$('#eb');if(b&&ef.st=='UPD'){b.classList.remove('card','tw');b.innerHTML=updView(base);return}if(b){b.classList.add('card','tw')}if(b)b.innerHTML=tbl([['Received'],['Ref'],['Sender'],['Subject','','clip'],['Category'],['Department'],['Assigned to'],['Status'],['Remarks / follow-up','','clip'],['','','act']],emlRows().map(r=>({cls:(od('eml',r)||slaLate(r))?'od':r.status==UNP?'un':'',c:[fmtDT(r.received),esc(r.ref),`<b>${esc(r.fromName||r.fromEmail)}</b>${r.fromName?`<br><span class="muted sm">${esc(r.fromEmail)}</span>`:''}`,`<b>${esc(r.subject)}</b>${r.attachments&&r.attachments.length?` <span class="muted sm">📎${r.attachments.length}</span>`:''}${r.demo?' <span class="b w">DEMO DATA</span>':''}${r.status==UNP&&canFile(r)&&suggestFolder(r)?` <span class="b g" title="Suggested folder – click 📁 Folder to file it">📁 ${esc(suggestFolder(r))}?</span>`:''}${(()=>{const n=kids(r).length;return n?` <span class="b bl" title="Replies / mails in this conversation">💬 ${n}</span>`:''})()}${r.parentRef?` <span class="muted sm">${r.linkKind=='staff'?'📤':'↩'} ${esc(r.parentRef)}</span>`:''}${r.status==UNP&&r.returnedBy?` <span class="b w" title="${esc(r.returnNote||'')}">Returned by ${esc(r.returnedBy)}</span>`:''}${r.status==UNP&&r.reads&&r.reads.length?` <span class="muted sm" title="Read by ${esc(r.reads.map(x=>x.n).join(', '))}">· read</span>`:''}`,esc(r.category)+(r.catAuto?' <span class="muted sm">(auto)</span>':''),esc(r.dept),r.assignee?esc(r.assignee):(priv()&&!emDone(r)&&!r.parentRef&&(r.box||'company')=='company'?`<button class="sm" onclick="emlOpen('${r.ref}')">Allocate</button>`:''),bdg(r.status),esc([r.status==FILED?'📁 '+r.folder+' – filed by '+(r.filedBy||'')+' '+fmtDT(r.filedAt):'',r.remarks,r.followUp?'Follow-up '+fmtD(r.followUp):'',r.actions,taskLine(r)].filter(Boolean).join(' · ')),`<button class="s sm" onclick="emlOpen('${r.ref}')">Open</button>${canFile(r)&&r.status!=FILED?` <button class="s sm" title="Move to folder" onclick="emlFileM('${r.ref}')">📁 Folder</button>`:''}`]})))}
@@ -1237,7 +1263,7 @@ function threadAttach(r,root,staffN,by){const now=nowISO(),st=stamp(),who=staffN
  if(live){t.hist=t.hist||[];t.ev=t.ev||[];t.mails=[...new Set([...(t.mails||[]),r.ref])];
   t.hist.push(`${st} ${staffN?`mail sent by ${staffN} with ${r.mailbox||MAILBOX} in CC`:`reply received from ${who}`} – email ${r.ref}: ${r.subject}`);
   t.ev.push({t:now,u:who,un:'system',a:staffN?'mailsent':'reply',s:t.status,note:`${r.ref}: ${r.subject}`});
-  if(staffN&&isQuo(r)&&tkOpen(t)&&STG.indexOf(t.stage||'')<2)stageSet(t,'Quotation sent to customer',staffN,`mail ${r.ref} with ${r.mailbox||MAILBOX} in CC`);
+  if(staffN&&isQuo(r)&&tkOpen(t)&&STG.indexOf(t.stage||'')<1)stageSet(t,'Quotation sent to customer',staffN,`mail ${r.ref} with ${r.mailbox||MAILBOX} in CC`);
   if(!staffN){t.newReply=r.ref;let reo=false;
    if(t.status=='Completed'){const os=t.status;Object.assign(t,{status:'Rejected / Reopened',review:'Reopened',completedAt:'',ack:'Acknowledged',reopenedAt:now,stage:''});reo=true;
     t.ev.push({t:now,u:by||'ERP',un:me?me.u:'system',a:'reopen',s:t.status,from:os,note:`reply received from ${who} (${r.ref})`});t.hist.push(`${st} ${os} → Rejected / Reopened automatically: reply received from ${who} (${r.ref})`);
@@ -1574,7 +1600,7 @@ function repV(){const p=period(rp.mode,rp.date,rp.from,rp.to),RL=isBse()?REPS:[.
  return `<div class="top"><div><h2>Reports</h2><p>Excel (.xlsx) and PDF reports with company name, title, period, generated date and totals. Data respects your access permissions.</p></div></div>
  <div class="card mb"><div class="row"><span class="sm muted">Period</span>${sel('',[['day','Day'],['week','Week'],['month','Month'],['year','Year'],['custom','Custom range']],rp.mode,"rp.mode=this.value;draw()")}${rp.mode!='custom'?`<input type="date" value="${rp.date}" onchange="rp.date=this.value;draw()">`:`<input type="date" value="${rp.from}" onchange="rp.from=this.value;draw()"><span class="muted sm">to</span><input type="date" value="${rp.to}" onchange="rp.to=this.value;draw()">`}${priv()?sel('',emps(),rp.emp,"rp.emp=this.value;draw()",'All employees'):''}${sel('',db.depts,rp.dept,"rp.dept=this.value;draw()",'All departments')}${isBse()?'':sel('',TS,rp.st||'',"rp.st=this.value;draw()",'All task status')+sel('',PR,rp.pr||'',"rp.pr=this.value;draw()",'All priorities')}<span class="b bl">${esc(p.label)}</span></div><p class="muted sm" style="margin:8px 0 0">Daily, weekly, monthly and yearly reports use the selected date; the other reports use the selected period.</p></div>
  <div class="grid">${RL.map(([id,t,d])=>`<div class="card"><b>${t}</b><p class="muted sm" style="margin:4px 0 10px">${d}</p><div class="row"><button class="sm" onclick="exportRep(buildRep('${id}'),'xlsx')">Excel</button><button class="s sm" onclick="exportRep(buildRep('${id}'),'pdf')">PDF</button></div></div>`).join('')}</div>
- <div class="card mt"><h3>Module registers</h3><div class="row">${['enq','quo','meet','ops','tasks'].filter(can).map(k=>`<span class="sm" style="margin-right:4px">${E[k].t}:</span><button class="s sm" onclick="xMod('${k}','xlsx')">Excel</button><button class="s sm" onclick="xMod('${k}','pdf')">PDF</button><button class="s sm" onclick="csv('${k}')">CSV</button><span style="width:12px"></span>`).join('')}</div></div>`}
+ <div class="card mt"><h3>Module registers</h3><div class="row">${['enq','quo','meet','ops','tasks'].filter(k=>k=='tasks'||can(k)).map(k=>`<span class="sm" style="margin-right:4px">${E[k].t}:</span><button class="s sm" onclick="xMod('${k}','xlsx')">Excel</button><button class="s sm" onclick="xMod('${k}','pdf')">PDF</button><button class="s sm" onclick="csv('${k}')">CSV</button><span style="width:12px"></span>`).join('')}</div></div>`}
 function xMod(k,fmt){const e=E[k],f=fmt=='pdf'?[['ref','Ref'],...e.cols.map(c=>e.f.find(x=>x[0]==c))]:[['ref','Ref'],...e.f,['created','Created','date']];const rows=view==k?rowsOf(k):vis(k);
  exportRep({title:e.t+' Register',period:'All records',filters:[srch&&view==k?'Search: '+srch:'',sflt&&view==k?'Status: '+sflt:'',priv()?'':'My records'].filter(Boolean).join(' · '),fn:e.t+'_register_'+td(),sections:[{name:e.t,cols:f.map(([n,l,t])=>({h:l,t:t=='number'?(n=='progress'||n=='rating'?'int':'money'):'text'})),rows:rows.map(r=>f.map(([n,,t])=>t=='date'?fmtD(r[n]):t=='number'?(r[n]===''||r[n]==null?'':+r[n]):r[n]??'')),total:k=='quo'}]},fmt)}
 function exportRep(rep,fmt){if(!rep)return;const fn=fname('ServeGas_'+(rep.fn||rep.title));if(fmt=='xlsx'){dlBlob(xlsxBlob(rep),fn+'.xlsx');log('Exported Excel: '+rep.title);save();toast('Excel report downloaded')}else{printRep(rep,fn);log('Exported PDF: '+rep.title);save()}}
@@ -1691,7 +1717,7 @@ async function askTempPw(who){const pw=await uiAsk(`Type a temporary password fo
 async function addUser(){const u=$('#nu').value.trim().toLowerCase(),e=$('#nue').value,r=$('#nur').value;const pw=await askTempPw(u||'the new user');if(!pw)return;try{await api('/api/users',{body:{u,emp:e,role:r,pw}});uiSay(`User ${u} created. Temporary password: ${pw}`);refreshSoon()}catch(x){toast(x.message)}}
 async function setUser(i,f,v){const u=db.users[i];try{await api('/api/users/'+encodeURIComponent(u.u),{method:'PATCH',body:{[f]:v}});toast('Saved');refreshSoon()}catch(x){toast(x.message);draw()}}
 async function resetPw(i){const u=db.users[i];const pw=await askTempPw(u.u);if(!pw)return;try{await api('/api/users/'+encodeURIComponent(u.u)+'/reset',{body:{pw}});uiSay(`Password for ${u.u} reset. Temporary password: ${pw}. They must set their own password at sign-in.`);refreshSoon()}catch(x){toast(x.message)}}
-function userMods(i){const u=db.users[i],cur=u.mods||ROLE_MODS[u.role];modal('Module access – '+esc(u.u),`<p class="muted sm">Role: ${ROLES[u.role]}. Tick the sections this user may open.</p><div class="cbl" id="um">${MODS.map(([k,l])=>`<label><input type="checkbox" value="${k}" ${cur.includes(k)?'checked':''} ${u.role!='admin'&&['admin'].includes(k)?'disabled':''}>${l}</label>`).join('')}</div><div class="row mt"><button onclick="saveMods(${i})">Save</button><button class="s" onclick="closeM();setUser(${i},'mods',null)">Use role default</button><button class="s" onclick="closeM()">Cancel</button></div><p class="muted sm">Changes apply at the user's next sign-in. Server-side data visibility rules still apply.</p>`,520)}
+function userMods(i){const u=db.users[i],cur=modsOf(u);modal('Module access – '+esc(u.u),`<p class="muted sm">Role: ${ROLES[u.role]}. Tick the sections this user may open.</p><div class="cbl" id="um">${MODS.map(([k,l])=>`<label><input type="checkbox" value="${k}" ${cur.includes(k)?'checked':''} ${u.role!='admin'&&['admin'].includes(k)?'disabled':''}>${l}</label>`).join('')}</div><div class="row mt"><button onclick="saveMods(${i})">Save</button><button class="s" onclick="closeM();setUser(${i},'mods',null)">Use role default</button><button class="s" onclick="closeM()">Cancel</button></div><p class="muted sm">Changes apply at the user's next sign-in. Server-side data visibility rules still apply.</p>`,520)}
 function saveMods(i){const m=[...document.querySelectorAll('#um input:checked')].map(x=>x.value);if(!m.length)return toast('Select at least one section');closeM();setUser(i,'mods',m)}
 function backup(){const a=document.createElement('a');a.href='/api/admin/backup';a.download='';document.body.appendChild(a);a.click();a.remove();refreshSoon()}
 async function srvBackup(){try{const r=await api('/api/admin/backup-now',{body:{}});toast('Server backup created: '+r.file);listBackups()}catch(e){toast(e.message)}}
@@ -1766,6 +1792,7 @@ function reassignTask(t,to,why){const from=t.assignee;if(!to||to==from)return;
  t.assignee=to;t.dept=(empOf(to)||{}).dept||t.dept;t.status=TS[0];t.ack='Pending';t.ackAt='';t.allocatedAt=nowISO();
  tev(t,'reassign',{from,to,note:why||''});t.hist.push(`${stamp()} reassigned ${from} → ${to} by ${me.name}${why?': '+why:''}`);
  note(to,`Task ${t.ref} reassigned to you by ${me.name}: ${t.title} – awaiting your acknowledgement`,t.ref);note([from,t.assignedByU],`${t.ref} reassigned from ${from} to ${to} by ${me.name}`,t.ref);
+ const q=t.quoRef&&db.quo.find(x=>x.ref==t.quoRef);if(q){q.watchers=[...new Set([...(q.watchers||[]),from,to])];if([Q_DRAFT,Q_RET].includes(q.status))q.by=to}
  log(`Task ${t.ref} reassigned ${from} → ${to}${why?': '+why:''}`);mirrorEml(t)}
 function setTS(t,a,txt){const os=t.status;let ns=ACT[a];if(!ns)return;
  if(ns=='Completed'&&!canReview(t))ns='Pending Review';
@@ -1812,13 +1839,14 @@ let TO_='';function taskOpen(ref){const t=db.tasks.find(x=>x.ref==ref);if(!t){TO
  if(M&&st=='Pending Review')B.push(['Approve & complete','approve',''],['Return for correction','return','d']);
  if(M&&st=='Completed')B.push(['Reopen','reopen','s']);
  const em=t.emlRef&&db.eml.find(x=>x.ref==t.emlRef);
+ const px=tPrice(t),tq=quoOfTask(t),pxH=px?`<dt>Quoted price</dt><dd><b class="px">${esc(px)}</b> ${tq?`<a style="cursor:pointer" onclick="closeM();edit('quo','${tq.ref}')">${esc(tq.ref)}</a> ${bdg(tq.status)}${canApproveQuo(tq)?` <button class="sm" onclick="closeM();quoOpen('${tq.ref}')">Review quotation</button>`:''}`:esc(t.quoRef)}</dd>`:'';
  const evs=(t.ev||[]).slice().reverse();
  modal(`${esc(t.ref)} · ${esc(t.title)}`,`${t.demo?'<p class="note w sm" style="margin:0 0 8px"><b>DEMO DATA</b> – created from a sample email. No external email or action is triggered.</p>':''}
  <dl class="dl"><dt>Task ID</dt><dd><b>${esc(t.ref)}</b> · ${esc(tKind(t))}</dd><dt>Source / reference</dt><dd>${t.emlRef?`<a style="cursor:pointer" onclick="closeM();emlOpen('${t.emlRef}')">Email ${esc(t.emlRef)}</a>${em?' – '+esc(em.fromName||em.fromEmail)+': '+esc(em.subject):''}`:esc(t.src||'—')}${t.enqRef?` · <a style="cursor:pointer" onclick="closeM();edit('enq','${t.enqRef}')">Enquiry ${esc(t.enqRef)}</a>`:''}</dd>
  <dt>Allocated by</dt><dd>${esc(t.assignedBy||'—')}</dd><dt>Assigned to</dt><dd><b>${esc(t.assignee)}</b> <span class="muted sm">${esc(t.dept||'')}</span></dd><dt>Allocated</dt><dd>${fmtDT(t.allocatedAt)||fmtD(t.created)}</dd>
  <dt>Priority</dt><dd>${bdg(t.priority)}</dd><dt>Due date</dt><dd>${fmtD(t.deadline)||'—'} ${tOd(t)?'<span class="b r">Overdue</span>':tSoon(t)?'<span class="b w">Due soon</span>':''}</dd>
  <dt>Acknowledgement</dt><dd>${bdg(t.ack||'Pending')}${t.ackAt?' <span class="muted sm">'+fmtDT(t.ackAt)+'</span>':''}</dd><dt>Status</dt><dd>${bdg(st)}</dd><dt>Review / approval</dt><dd>${bdg(t.review||'Not submitted')}${t.approvedBy?' <span class="muted sm">by '+esc(t.approvedBy)+'</span>':''}</dd>
- <dt>Progress</dt><dd>${+t.progress||0}%</dd><dt>Completion date</dt><dd>${fmtDT(t.completedAt)||'—'}</dd>${t.deliverable?`<dt>Expected deliverable</dt><dd>${esc(t.deliverable)}</dd>`:''}<dt>Monitored by</dt><dd>${esc([t.assignedBy,...(t.watchers||[])].filter((x,i,a)=>x&&a.indexOf(x)==i).join(', ')||'—')}</dd></dl>
+ ${pxH}<dt>Progress</dt><dd>${+t.progress||0}%</dd><dt>Completion date</dt><dd>${fmtDT(t.completedAt)||'—'}</dd>${t.deliverable?`<dt>Expected deliverable</dt><dd>${esc(t.deliverable)}</dd>`:''}<dt>Monitored by</dt><dd>${esc([t.assignedBy,...(t.watchers||[])].filter((x,i,a)=>x&&a.indexOf(x)==i).join(', ')||'—')}</dd></dl>
  ${t.desc?`<label>Description</label><div class="pre">${esc(t.desc)}</div>`:''}${taskTL(t,A,M)}
  ${stageHTML(t,A,M)}${B.length?`<div class="row mt">${B.map(([l,a,c])=>`<button class="${c}" onclick="tAct('${t.ref}','${a}')">${l}</button>`).join('')}</div>`:''}
  ${M&&tkOpen(t)?`<div class="card mt"><h3>Management controls</h3><div class="fg"><div><label>Priority</label>${sel('tm_p',PR,t.priority,'')}</div><div><label>Due date</label><input type="date" id="tm_d" value="${esc(t.deadline||'')}"></div></div><div class="row mt"><button class="s" onclick="tMeta('${t.ref}')">Save priority / deadline</button><button class="s" onclick="tReassign('${t.ref}')">Reassign…</button></div></div>`:''}
@@ -1826,26 +1854,68 @@ let TO_='';function taskOpen(ref){const t=db.tasks.find(x=>x.ref==ref);if(!t){TO
  <div class="g2 mt"><div><label>Comments &amp; updates (${(t.comments||[]).length})</label><div class="pre" style="max-height:180px">${(t.comments||[]).map(c=>`<b>${esc(c.by)}</b> <span class="muted sm">${fmtDT(c.t)}</span>\n${esc(c.text)}`).join('\n\n')||'<span class="muted">No comments yet</span>'}</div><textarea id="tc_v" rows="2" placeholder="Add a comment or progress update…" style="width:100%;margin-top:6px"></textarea><button class="s sm mt" onclick="tComment('${t.ref}')">Add comment</button></div>
  <div><label>Attachments (${(t.attachments||[]).length})</label><div class="pre" style="max-height:180px">${(t.attachments||[]).map(a=>a.id?`<a href="/api/files/${esc(a.id)}">${esc(a.name)}</a> <span class="muted sm">${Math.ceil((a.size||0)/1024)} KB · ${esc(a.by||'')} ${fmtDT(a.t)}</span>`:`${esc(a.name)} <span class="muted sm">(${a.demo?'DEMO DATA – ':''}attachment of email ${esc(a.email||'')}${a.size?', '+Math.ceil(a.size/1024)+' KB':''})</span>`).join('\n')||'<span class="muted">No attachments</span>'}</div><input type="file" id="tf_v" style="width:100%;margin-top:6px"><button class="s sm mt" onclick="tUpload('${t.ref}')">Upload document</button></div></div>
  <label>Activity history</label><div class="sm muted" style="max-height:200px;overflow:auto" data-task="${esc(t.ref)}">${evs.length?evs.map(e=>`${fmtDT(e.t)} – <b>${esc(e.u)}</b> ${esc(ACTL[e.a]||e.a)}${e.to?' → '+esc(e.to):''}${e.from&&e.a!='assign'&&e.a!='reassign'?' (from '+esc(e.from)+')':''}${e.note?': '+esc(e.note):''}`).join('<br>'):(t.hist||[]).map(esc).join('<br>')}</div>`,820)}
-/* Work stage of an email task (2026-12): where the proposal work stands, shown next to the status. "Task completed" uses the normal
- submit / approve step; the other stages keep the status (starting the task first if needed) and tell whoever allocated it. */
-const STG=['Estimation in progress','Estimation submitted','Quotation sent to customer','Waiting for customer reply','Task completed'];
+/* Work stage of an email task: where the proposal work stands, shown next to the status. A stage keeps the status (starting the task
+ first if needed) and tells whoever allocated it. v26: "Estimation submitted" merged into "Quotation sent to customer"; finishing a
+ task is only the "Submit for review" button. */
+const STG=['Estimation in progress','Quotation sent to customer','Waiting for customer reply'];
 const stgB=t=>t.stage&&t.status!='Completed'&&t.status!='Cancelled'?`<br><span class="b bl sm" title="Work stage">${esc(t.stage)}</span>`:'';
 function stageHTML(t,A,M){if(!isWf(t)||!tkOpen(t)||!(A||M))return'';
- return `<div class="card mt"><h3>Work stage</h3><div class="row">${STG.map((x,i)=>`<button class="${t.stage==x?'':'s '}sm" onclick="tStage('${t.ref}',${i})" ${t.stage==x&&i<4?'disabled':''}>${t.stage==x?'✓ ':''}${esc(x)}</button>`).join('')}</div>${t.stage?`<p class="muted sm" style="margin:6px 0 0">Now: <b>${esc(t.stage)}</b>${t.stageAt?' · '+fmtDT(t.stageAt):''}${t.stageBy?' by '+esc(t.stageBy):''}</p>`:''}</div>`}
+ return `<div class="card mt"><h3>Work stage</h3><div class="row">${STG.map((x,i)=>`<button class="${t.stage==x?'':'s '}sm" onclick="tStage('${t.ref}',${i})" ${t.stage==x?'disabled':''}>${t.stage==x?'✓ ':''}${esc(x)}</button>`).join('')}</div>${t.stage?`<p class="muted sm" style="margin:6px 0 0">Now: <b>${esc(t.stage)}</b>${t.stageAt?' · '+fmtDT(t.stageAt):''}${t.stageBy?' by '+esc(t.stageBy):''}</p>`:''}</div>`}
 function stageSet(t,x,by,why){const o=t.stage||'';if(o==x)return false;t.stage=x;t.stageAt=nowISO();t.stageBy=by;t.ev=t.ev||[];t.hist=t.hist||[];
  t.ev.push({t:nowISO(),u:by,un:me?me.u:'system',a:'stage',s:t.status,note:x+(why?' – '+why:'')});t.hist.push(`${stamp()} work stage${o?' '+o+' →':':'} ${x} (${by}${why?': '+why:''})`);return true}
 
-async function tStage(ref,i){const t=db.tasks.find(x=>x.ref==ref),x=STG[i];if(!t||!x)return;
- if(x=='Task completed'){const os=t.status;await tAct(ref,canReview(t)?'approve':'submit');if(t.status!=os){stageSet(t,x,me.emp||me.name);save();draw();taskOpen(ref)}return}
+function tStage(ref,i){const t=db.tasks.find(x=>x.ref==ref),x=STG[i];if(!t||!x)return;
  if(['Assigned – Awaiting Acknowledgement','Acknowledged','Waiting for Information','On Hold','Rejected / Reopened'].includes(t.status)&&t.ack!='Rejected')setTS(t,'start','');
  if(!stageSet(t,x,me.emp||me.name))return;
  note([t.assignedByU,...(t.watchers||[])],`${t.ref} – ${x} (${me.name}): ${t.title}`,t.ref);log(`Task ${t.ref} work stage: ${x}`);save();toast(`${t.ref}: ${x}`);draw();badges();taskOpen(ref)}
+/* v26: quotation price in "Submit for review". The amount is saved as a quotation linked to the task and its enquiry, and goes to the
+ quotation approver at once, so the Quotations page and the sales pipeline have it without a second entry. One task keeps one quotation:
+ submitting again updates it. The task keeps a copy of the amount for reviewers who cannot open the quotation itself. */
+const tEnqRef=t=>t.enqRef||(t.emlRef&&(db.eml.find(x=>x.ref==t.emlRef)||{}).enqRef)||'';
+function quoOfTask(t){if(t.quoRef){const q=db.quo.find(x=>x.ref==t.quoRef);if(!q||q.status!='Cancelled')return q||null}
+ const er=tEnqRef(t);return er?db.quo.filter(q=>q.enqRef==er&&q.by==t.assignee&&!['Cancelled','Lost'].includes(q.status)).pop()||null:null}
+function tPrice(t){const q=quoOfTask(t),v=q?+q.value:t.quoRef?+t.quoVal:0;return v>0?`${(q?q.currency:t.quoCur)||'QAR'} ${int(v)}`:''}
+const tPriceB=t=>{const p=tPrice(t);return p?` <span class="b g" title="Quoted price">${esc(p)}</span>`:''};
+/* 'req' = the work comes from an enquiry (price or "no quotation" must be given), 'opt' = it may be quotation work, '' = no price box */
+function quoWork(t){if(t.quoRef||tEnqRef(t)||(t.emlRef&&isEnqMail(db.eml.find(x=>x.ref==t.emlRef)||{})))return'req';
+ return inQuoTeam(t.assignee)||t.category==TCATS[0]||/quot|\brfq\b|tender|estimat/i.test(t.title||'')?'opt':''}
+function tSubmitDlg(ref){const t=db.tasks.find(x=>x.ref==ref);if(!t)return;const k=quoWork(t),q=quoOfTask(t),en=db.enq.find(x=>x.ref==tEnqRef(t)),em=db.eml.find(x=>x.ref==t.emlRef);
+ const lock=q?!(qMine(q)&&qPrep(q.status)):!!t.quoRef&&!db.quo.some(x=>x.ref==t.quoRef),cust=(q&&q.customer)||(en&&en.customer)||(em&&(em.fromName||em.fromEmail))||'';
+ modal('Submit for review – '+esc(ref),`<div class="form"><p class="sm" style="margin:0"><b>${esc(t.title)}</b></p>
+ ${lock?`<p class="note sm">Quoted price: <b>${esc(tPrice(t)||'—')}</b> (${esc(q?q.ref:t.quoRef)}${q?' · '+esc(q.status):''}). It cannot be changed here ${q&&!qPrep(q.status)?'because the quotation has already gone to the customer':'because another person prepared this quotation'}.</p>`
+ :`<div class="sr-px"><label for="sr_p">Quotation price (${esc((q&&q.currency)||'QAR')})${k=='req'?' *':' – only if this task is a quotation'}</label><input id="sr_p" type="number" inputmode="decimal" min="0" step="any" value="${esc(q&&q.value||'')}" placeholder="e.g. 12500">
+ <label for="sr_c">Customer</label><input id="sr_c" value="${esc(cust)}">${k=='req'&&!q?`<label class="sr-no"><input type="checkbox" id="sr_x" onchange="$('#sr_p').disabled=$('#sr_c').disabled=this.checked"> No quotation for this task</label>`:''}
+ <p class="muted sm" style="margin:8px 0 0">${q?`Updates quotation ${esc(q.ref)}.`:'Saved as a quotation'+(en?' for enquiry '+esc(en.ref):'')+'.'} It goes to ${esc(approverFor(me.emp))} for approval and shows in Quotations and the sales pipeline.</p></div>`}
+ <label for="sr_n">Completion summary for the reviewer (optional)</label><textarea id="sr_n" rows="2"></textarea><div class="row mt"><button id="sr_go" onclick="tSubmitDo('${ref}')">Submit for review</button><button class="s" onclick="taskOpen('${ref}')">Cancel</button></div></div>`,480);
+ setTimeout(()=>{const e=$('#sr_p')||$('#sr_n');if(e)e.focus()},30)}
+async function tSubmitDo(ref){let t=db.tasks.find(x=>x.ref==ref);if(!t)return;const pe=$('#sr_p'),none=!!($('#sr_x')||{}).checked,raw=pe&&!none?pe.value.trim():'',v=+raw,cust=(($('#sr_c')||{}).value||'').trim(),sum=$('#sr_n').value.trim();
+ if(t.status!='In Progress'||t.assignee!=me.emp){toast('This task can no longer be submitted');return taskOpen(ref)}
+ if(pe&&!none){if(raw===''&&(pe.validity.badInput||quoOfTask(t)||quoWork(t)=='req')){pe.focus();return toast($('#sr_x')?'Enter the quotation price, or tick “No quotation for this task”':'Enter the quotation price')}
+  if(raw!==''&&!(v>0)){pe.focus();return toast('The price must be more than 0')}if(raw!==''&&!cust){$('#sr_c').focus();return toast('Enter the customer')}}
+ const go=$('#sr_go');go.disabled=true;let q=null;
+ try{if(raw!=='')q=await tQuoPut(t,v,cust,sum)}catch(e){go.disabled=false;return toast('The quotation could not be saved: '+e.message)}
+ t=db.tasks.find(x=>x.ref==ref);if(!t)return;q=q||quoOfTask(t);
+ if(q){t.quoRef=q.ref;t.quoVal=+q.value||0;t.quoCur=q.currency||'QAR'}
+ setTS(t,'submit',[q&&+q.value?`Quoted price ${tPrice(t)} (${q.ref})`:none?'No quotation for this task':'',sum].filter(Boolean).join(' – '));
+ save();toast(`${t.ref}: ${t.status}${q&&+q.value?' · '+tPrice(t):''}`);draw();badges();taskOpen(ref)}
+async function tQuoPut(t,v,cust,txt){let q=quoOfTask(t);const en=db.enq.find(x=>x.ref==tEnqRef(t));
+ if(!q){q=mk('quo',{customer:cust,enqRef:en?en.ref:tEnqRef(t),desc:(en&&en.subject)||t.title,project:(en&&en.subject)||t.title,value:v,currency:'QAR',prepDate:td(),nextFU:'',by:me.emp,status:Q_DRAFT,version:1,versions:[],reviews:[],attachments:[],createdBy:me.u,created:td(),taskRef:t.ref});
+  qRev(q,'create','From task '+t.ref);q.hist.push(`${stamp()} created from task ${t.ref} by ${me.name}`);log(`Quotation ${q.ref} created from task ${t.ref} for ${cust}`)}
+ else if(+q.value!=v||q.customer!=cust){const was=int(q.value),w=`Price ${was} → ${int(v)} on task ${t.ref}`;
+  if(!qEditable(q)){/* with the approver or approved: withdraw it first, the changed price needs a fresh approval */
+   q.version=(q.version||1)+1;q.approvedBy='';q.approvedAt='';qRev(q,'revise',w);qStatus(q,Q_DRAFT,'Revision v'+q.version+': '+w);q.value=v;q.customer=cust;const r=q.ref;save();await flushNow();
+   q=db.quo.find(x=>x.ref==r);if(!q||diff().length)throw new Error('no answer from the server – please try again')}
+  else{q.value=v;q.customer=cust;qRev(q,'edit',w);q.hist.push(`${stamp()} ${w} by ${me.name}`);log(`Quotation ${q.ref}: ${w}`)}}
+ if(!q.taskRef)q.taskRef=t.ref;if(qEditable(q))qSubmitCore(q,txt);return q}
+const tApMsg=t=>{const p=tPrice(t);return(p?`Quoted price: ${p}\n\n`:'')+'Approval remarks (optional):'};
 async function tAct(ref,a){const t=db.tasks.find(x=>x.ref==ref);if(!t)return;let txt='';
  if(['reject','return','reopen'].includes(a)){txt=await uiAsk(a=='reject'?'Reason for rejecting this task (required):':a=='return'?'What needs to be corrected? (required)':'Reason for reopening (required):');if(!txt||!txt.trim())return toast('A reason is required');txt=txt.trim()}
  else if(a=='wait'||a=='hold'){txt=await uiAsk(a=='wait'?'Which information is pending, and from whom?':'Reason for putting on hold:');if(txt==null)return;txt=txt.trim()}
- else if(a=='submit'){txt=await uiAsk('Completion summary for the reviewer (optional):','');if(txt==null)return;txt=txt.trim()}
- else if(a=='approve'){txt=await uiAsk('Approval remarks (optional):','');if(txt==null)return;txt=txt.trim()}
- setTS(t,a,txt);save();toast(`${t.ref}: ${t.status}`);draw();badges();taskOpen(ref)}
+ else if(a=='submit'){if(quoWork(t))return tSubmitDlg(ref);txt=await uiAsk('Completion summary for the reviewer (optional):','');if(txt==null)return;txt=txt.trim()}
+ else if(a=='approve'){txt=await uiAsk(tApMsg(t),'');if(txt==null)return;txt=txt.trim()}
+ setTS(t,a,txt);const q=quoOfTask(t);let more='';
+ if(q&&canApproveQuo(q)){if(a=='return'){qReturnCore(q,txt);more=` · ${q.ref} returned too`}else if(a=='approve')more=` · ${q.ref} still needs your quotation approval`}
+ save();toast(`${t.ref}: ${t.status}${more}`);draw();badges();taskOpen(ref)}
 function tMeta(ref){const t=db.tasks.find(x=>x.ref==ref),p=$('#tm_p').value,d=$('#tm_d').value;if(p==t.priority&&d==(t.deadline||''))return toast('No change');const ch=[];if(p!=t.priority)ch.push(`priority ${t.priority} → ${p}`);if(d!=(t.deadline||''))ch.push(`due ${t.deadline||'none'} → ${d||'none'}`);
  t.priority=p;t.deadline=d;tev(t,'meta',{note:ch.join(', ')});t.hist.push(`${stamp()} ${ch.join(', ')} by ${me.name}`);note(t.assignee,`${t.ref} updated by ${me.name}: ${ch.join(', ')}`,t.ref);log(`Task ${t.ref}: ${ch.join(', ')}`);save();draw();taskOpen(ref)}
 function tReassign(ref){const t=db.tasks.find(x=>x.ref==ref);modal('Reassign '+esc(ref),`<div class="form"><label>Reassign to</label><select id="ra_e">${assignScope().filter(n=>n!=t.assignee).map(n=>`<option value="${esc(n)}">${esc(n)}${empOf(n)?.dept?' — '+esc(empOf(n).dept):''}</option>`).join('')}</select><label>Reason (required)</label><textarea id="ra_r" rows="2"></textarea><div class="row mt"><button onclick="tReassignDo('${ref}')">Reassign</button><button class="s" onclick="taskOpen('${ref}')">Cancel</button></div><p class="muted sm">The original allocator and you keep monitoring the task until final closure.</p></div>`,480)}
@@ -1904,9 +1974,9 @@ function workPanel(){if(!me)return'';const n=me.emp,u=me.u,wk=Date.now()-7*864e5
  const byH=by.length?tbl([['Type'],['Ref'],['Details','','clip'],['Assigned to'],['Status'],['Acknowledgement / task progress'],['Last update'],['','','act']],by.map(([k,r])=>{const lt=k=='tasks'?r:wLinkT(k,r),pg=lt?`${bdg(lt.ack=='Acknowledged'?'Acknowledged':lt.ack=='Rejected'?'Rejected':'Not acknowledged')} ${k=='tasks'?'':bdg(lt.status)} <span class="sm muted">${+lt.progress||0}%</span>`:'<span class="muted sm">—</span>';
    return{cls:od(k,r)?'od':'',c:[WK[k],esc(r.ref),esc(k=='tasks'?r.title:itemDet(k,r)),esc(own(k,r).join(', ')),bdg(r.status),pg,`${fmtDT(r.updatedAt||r.created)}${r.updatedBy?'<br><span class="muted sm">by '+esc(uName(r.updatedBy))+'</span>':''}`,`<button class="s sm" onclick="${wOpen(k,r)}">Open</button>`]}})):'<p class="muted sm" style="margin:0">You have not assigned any open work. When you assign a task, meeting, enquiry, activity or email, its live status appears here.</p>';
  return `<div class="card mb" id="wpanel"><div class="row" style="justify-content:space-between;align-items:center;margin:0 0 8px"><h3 style="margin:0">Assigned to me – my open work <span class="b ${tot?'r':''}">${tot}</span></h3><button class="sm" onclick="newTaskDlg(isMgr()?{kind:'mgmt'}:{})">+ Assign task</button></div><div class="tw">${meH}</div></div>${!isBse()&&(by.length||priv())?`<div class="card mb" id="wpanel2"><h3 style="margin:0 0 8px">Assigned by me – live status <span class="b ${byOpen?'w':''}">${byOpen} open</span></h3><div class="tw">${byH}</div><p class="muted sm" style="margin:8px 0 0">Updates automatically: when the other person accepts, starts or completes the work, the status changes here without reloading. Completed work stays listed for 7 days.</p></div>`:''}`}
-function tRows(L,opts){opts=opts||{};return tbl([['Ref'],['Task','','clip'],['Type'],['Allocated by'],['Assigned to'],['Priority'],['Due'],['Acknowledgement'],['Status'],['Progress',1],['','','act']],L.map(t=>({cls:tOd(t)?'od':t.status==TS[0]?'un':'',c:[esc(t.ref),`<b>${esc(t.title)}</b>${t.demo?' <span class="b w">DEMO DATA</span>':''}${t.emlRef?` <span class="muted sm">✉ ${esc(t.emlRef)}</span>`:''}${t.newReply?' <span class="b bl">📩 New reply</span>':''}`,isMg(t)?'<span class="b bl">Management</span>':'Allocated',esc(t.assignedBy||''),esc(t.assignee),bdg(t.priority),fmtD(t.deadline)||'—',bdg(t.ack||'Pending'),bdg(t.status)+stgB(t),(+t.progress||0)+'%',
+function tRows(L,opts){opts=opts||{};return tbl([['Ref'],['Task','','clip'],['Type'],['Allocated by'],['Assigned to'],['Priority'],['Due'],['Acknowledgement'],['Status'],['Progress',1],['','','act']],L.map(t=>({cls:tOd(t)?'od':t.status==TS[0]?'un':'',c:[esc(t.ref),`<b>${esc(t.title)}</b>${t.demo?' <span class="b w">DEMO DATA</span>':''}${t.emlRef?` <span class="muted sm">✉ ${esc(t.emlRef)}</span>`:''}${t.newReply?' <span class="b bl">📩 New reply</span>':''}${tPriceB(t)}`,isMg(t)?'<span class="b bl">Management</span>':'Allocated',esc(t.assignedBy||''),esc(t.assignee),bdg(t.priority),fmtD(t.deadline)||'—',bdg(t.ack||'Pending'),bdg(t.status)+stgB(t),(+t.progress||0)+'%',
  `${opts.quick&&t.assignee==me.emp&&t.status==TS[0]?`<button class="sm" onclick="tQuick('${t.ref}','ack')">Accept</button> `:''}${opts.quick&&t.status=='Pending Review'&&canReview(t)&&t.assignee!=me.emp?`<button class="sm" onclick="tQuick('${t.ref}','approve')">Approve</button> `:''}<button class="s sm" onclick="taskOpen('${t.ref}')">Open</button>`]})))}
-async function tQuick(ref,a){const t=db.tasks.find(x=>x.ref==ref);if(!t)return;let txt='';if(a=='approve'){txt=await uiAsk('Approval remarks (optional):','');if(txt==null)return}setTS(t,a,txt);save();shell();toast(`${t.ref}: ${t.status}`)}
+async function tQuick(ref,a){const t=db.tasks.find(x=>x.ref==ref);if(!t)return;let txt='';if(a=='approve'){txt=await uiAsk(tApMsg(t),'');if(txt==null)return}setTS(t,a,txt);save();shell();toast(`${t.ref}: ${t.status}`)}
 const card=(title,inner,cnt)=>`<div class="card tw mb"><h3>${title}${cnt!=null?' ('+cnt+')':''}</h3>${inner}</div>`;
 function miniList(items){return items.length?`<div class="list-n">${items.map(i=>`<div><span class="b ${i.c||''}">${esc(i.k)}</span><span style="flex:1;min-width:180px">${esc(i.x)}${i.d?` <em class="muted sm">${esc(i.d)}</em>`:''}</span>${i.o?`<button class="s sm" onclick="${i.o}">Open</button>`:''}</div>`).join('')}</div>`:'<div class="empty sm">Nothing here</div>'}
 
@@ -1917,11 +1987,16 @@ let gd={p:'week',dept:'',emp:''};
 const GC={done:'#57a801',prog:'#2740a8',nw:'#a9b6ea',od:'#e8590c',navy:'#0a1150',grey:'#8d96c7',info:'#6b7394'};
 const GI={check:'<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 12l3 3 5-6"/>',warn:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',enq:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>',quo:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',meet:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>',ops:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',plus:'<path d="M12 5v14M5 12h14"/>',reply:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v4"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',link:'<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>'};
 const gIco=(k,s,c)=>`<svg width="${s||18}" height="${s||18}" viewBox="0 0 24 24" fill="none" stroke="${c||'currentColor'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GI[k]||''}</svg>`;
-function gdRange(){const t=td();if(gd.p=='today')return{f:t,t,l:'Today',pf:ad(-1),pt:ad(-1),pl:'yesterday'};
+/* v26: the Proposal Manager's "Team member" and dates drive the same cards and charts as the Staff filter below them */
+const pmDates=()=>me.role=='pm'&&view=='my'&&!!(pmF.from||pmF.to);
+const pmIn=d=>!pmDates()||((!pmF.from||dOf(d)>=pmF.from)&&(!pmF.to||dOf(d)<=pmF.to));
+const gdDay=(k,r)=>k=='eml'?r.rdate:k=='meet'?r.date:k=='quo'?r.prepDate||r.created:k=='tasks'?r.allocatedAt||r.created:r.created;
+function gdRange(){const t=td();if(pmDates()){const f=pmF.from||db.tasks.map(x=>dOf(x.allocatedAt||x.created)).filter(Boolean).sort()[0]||t,e=pmF.to||t,n=Math.max(1,Math.round((parseD(e)-parseD(f))/864e5)+1);return{f,t:e,l:'Selected dates',pf:addD(f,-n),pt:addD(f,-1),pl:'the period before',n}}
+ if(gd.p=='today')return{f:t,t,l:'Today',pf:ad(-1),pt:ad(-1),pl:'yesterday'};
  if(gd.p=='month'){const f=t.slice(0,8)+'01',x=parseD(f);return{f,t,l:'This month',pf:isoD(new Date(x.getFullYear(),x.getMonth()-1,1)),pt:isoD(new Date(x.getFullYear(),x.getMonth(),0)),pl:'last month'}}
  return{f:ad(-6),t,l:'Last 7 days',pf:ad(-13),pt:ad(-7),pl:'previous 7 days'}}
-function gdSetDep(v){gd.dept=v;gd.emp='';if(priv()){flt.dep=v;flt.e=''}draw()}
-function gdSetEmp(v){gd.emp=v;if(v&&gd.dept&&(empOf(v)||{}).dept!=gd.dept)gd.dept='';if(priv()){flt.e=v;flt.dep=gd.dept}draw()}
+function gdSetDep(v){gd.dept=v;gd.emp='';pmF.emp='';if(priv()){flt.dep=v;flt.e=''}draw()}
+function gdSetEmp(v){gd.emp=v;if(v&&gd.dept&&(empOf(v)||{}).dept!=gd.dept)gd.dept='';pmF.emp=PTEAM().includes(v)?v:'';if(priv()){flt.e=v;flt.dep=gd.dept}draw()}
 const gdDr=(t,f)=>`drillK(${reg(t,f)})`;
 const gdAll=()=>['admin','gm'].includes(me.role)||isBse();
 function gdBase(){return (gdAll()?emps():viewScope()).filter(Boolean)}
@@ -1930,32 +2005,32 @@ const gdB=t=>t.status=='Completed'?'done':!tkOpen(t)?'':tOd(t)?'od':t.status==TS
 const gdPct=(a,m)=>m?Math.max(4,Math.round(a/m*100)):4;
 const gdN=x=>x==1?'':'s';
 function gdKpi(label,val,sub,col,ic,spark,delta,click){const mx=Math.max(1,...spark);
- return `<button class="gd-kpi" onclick="${click||''}" ${click?'':'tabindex="-1"'} style="--c:${col}"><span class="gd-kh"><span class="gd-ki">${gIco(ic,20,col)}</span>${esc(label)}</span>
- <span class="gd-kb"><span><b style="${col==GC.od&&val?'color:'+GC.od:''}">${val}</b><span class="gd-ks">${delta?`<i class="${delta[1]?'up':'dn'}">${esc(delta[0])}</i>`:''}${esc(sub)}</span></span>
+ return `<button class="gd-kpi" onclick="${click||''}" ${click?'':'tabindex="-1"'} style="--c:${col[0]};--c2:${col[1]}"><span class="gd-kh"><span class="gd-ki">${gIco(ic,20,'#fff')}</span>${esc(label)}</span>
+ <span class="gd-kb"><span><b>${val}</b><span class="gd-ks">${delta?`<i class="${delta[1]?'up':'dn'}">${esc(delta[0])}</i>`:''}${esc(sub)}</span></span>
  <span class="gd-sp" aria-hidden="true">${spark.map((v,i)=>`<i style="height:${Math.max(6,Math.round(v/mx*100))}%;opacity:${i==spark.length-1?1:.35}"></i>`).join('')}</span></span></button>`}
 function gdLeg(L){return `<div class="gd-leg">${L.map(([t,c])=>`<span><i style="background:${c}"></i>${esc(t)}</span>`).join('')}</div>`}
 function gDash(){if(!me)return'';
  const R=gdRange(),S=gdScope(),SS=new Set(S),base=gdBase(),all=gdAll()&&!gd.dept&&!gd.emp,t0=td();
- const T=db.tasks.filter(t=>!t.draft&&SS.has(t.assignee)),open=T.filter(tkOpen);
+ const T=db.tasks.filter(t=>!t.draft&&SS.has(t.assignee)&&(pmIn(gdDay('tasks',t))||(t.status=='Completed'&&pmIn(t.completedAt)))),open=T.filter(tkOpen);
  const inP=(d,f,t)=>inR(dOf(d),f||R.f,t||R.t),doneP=T.filter(t=>t.status=='Completed'&&inP(t.completedAt)),doneQ=T.filter(t=>t.status=='Completed'&&inP(t.completedAt,R.pf,R.pt));
  const ovd=open.filter(tOd),newP=T.filter(t=>inP(t.allocatedAt||t.created));
  const days6=[-5,-4,-3,-2,-1,0].map(ad);
- const inS=(k,r)=>all||own(k,r).some(n=>SS.has(n));
+ const inS=(k,r)=>(all||own(k,r).some(n=>SS.has(n)))&&pmIn(gdDay(k,r));
  const companyMail=priv()&&(all||isBse()||gdAll());
  const EMc=db.eml.filter(r=>(r.box||'company')=='company'&&(companyMail?(all||own('eml',r).some(n=>SS.has(n))):false));
- const myEm=db.eml.filter(r=>me.emp&&r.assignee==me.emp&&!emDone(r));
+ const emSel=!!(gd.dept||gd.emp),myEm=db.eml.filter(r=>(emSel?SS.has(r.assignee):!!me.emp&&r.assignee==me.emp)&&!emDone(r)&&pmIn(r.rdate)),emL=emSel?(gd.emp&&S[0]!=me.emp?String(S[0]||'').split(' ')[0]+' – open emails':gd.emp?'My open emails':'Open emails'):'My open emails';
  const unp=EMc.filter(r=>r.status==UNP&&!updHold(r)),oldH=unp.length?Math.round(Math.max(...unp.map(ageH))):0;
  const dD=doneP.length-doneQ.length;
- const K=[gdKpi('Open tasks',open.length,`${newP.length} new · ${R.l.toLowerCase()}`,GC.navy,'check',days6.map(d=>T.filter(t=>dOf(t.allocatedAt||t.created)==d).length),null,gdDr('Open tasks',tk_(()=>open))),
-  gdKpi('Overdue',ovd.length,`${open.filter(tSoon).length} due in 2 days`,GC.od,'warn',days6.map(d=>T.filter(t=>t.deadline==d&&(tkOpen(t)||dOf(t.completedAt)>t.deadline)).length),null,gdDr('Overdue tasks',tk_(()=>ovd))),
-  gdKpi('Completed · '+R.l.toLowerCase(),doneP.length,'vs '+R.pl,'#3f8a00','chart',days6.map(d=>T.filter(t=>t.status=='Completed'&&dOf(t.completedAt)==d).length),[(dD>=0?'+':'−')+Math.abs(dD),dD>=0],gdDr('Completed · '+R.l.toLowerCase(),tk_(()=>doneP))),
-  companyMail?gdKpi('Unprocessed emails',unp.length,unp.length?`oldest ${oldH} h`:'all handled',GC.prog,'mail',days6.map(d=>EMc.filter(r=>r.rdate==d).length),null,gdDr('Unprocessed emails',()=>unp.map(r=>['eml',r])))
-   :gdKpi('My open emails',myEm.length,`${myEm.filter(r=>od('eml',r)).length} follow-up overdue`,GC.prog,'mail',days6.map(d=>myEm.filter(r=>r.rdate==d).length),null,gdDr('My open emails',()=>myEm.map(r=>['eml',r])))].join('');
+ const K=[gdKpi('Open tasks',open.length,`${newP.length} new · ${R.l.toLowerCase()}`,['#0a1150','#2740a8'],'check',days6.map(d=>T.filter(t=>dOf(t.allocatedAt||t.created)==d).length),null,gdDr('Open tasks',tk_(()=>open))),
+  gdKpi('Overdue',ovd.length,`${open.filter(tSoon).length} due in 2 days`,['#a32310','#c93f1c'],'warn',days6.map(d=>T.filter(t=>t.deadline==d&&(tkOpen(t)||dOf(t.completedAt)>t.deadline)).length),null,gdDr('Overdue tasks',tk_(()=>ovd))),
+  gdKpi('Completed · '+R.l.toLowerCase(),doneP.length,'vs '+R.pl,['#2a6100','#3a7f00'],'chart',days6.map(d=>T.filter(t=>t.status=='Completed'&&dOf(t.completedAt)==d).length),[(dD>=0?'+':'−')+Math.abs(dD),dD>=0],gdDr('Completed · '+R.l.toLowerCase(),tk_(()=>doneP))),
+  companyMail?gdKpi('Unprocessed emails',unp.length,unp.length?`oldest ${oldH} h`:'all handled',['#075a62','#0b7782'],'mail',days6.map(d=>EMc.filter(r=>r.rdate==d).length),null,gdDr('Unprocessed emails',()=>unp.map(r=>['eml',r])))
+   :gdKpi(emL,myEm.length,`${myEm.filter(r=>od('eml',r)).length} follow-up overdue`,['#075a62','#0b7782'],'mail',days6.map(d=>myEm.filter(r=>r.rdate==d).length),null,gdDr(emL,()=>myEm.map(r=>['eml',r])))].join('');
  const MOD=[['enq','Enquiries','enq',GC.prog,()=>{const L=db.enq.filter(r=>inS('enq',r));return[L.filter(r=>!E.enq.done.includes(r.status)).length+' open',`${L.filter(r=>inP(r.created)).length} new · ${R.l.toLowerCase()}`]}],
   ['quo','Quotations','quo',GC.navy,()=>{const L=db.quo.filter(r=>inS('quo',r));return[L.filter(r=>inP(r.submitted)).length+' sent',`${L.filter(r=>qPend(r.status)).length} waiting approval`]}],
   ['meet','Meetings & site visits','meet','#3f8a00',()=>{const L=db.meet.filter(r=>inS('meet',r));return[String(L.filter(r=>inP(r.date)).length),`${L.filter(r=>r.date>=t0&&!E.meet.done.includes(r.status)).length} upcoming`]}],
   ['ops','Operational activities','ops','#7a5af8',()=>{const L=db.ops.filter(r=>inS('ops',r));return[L.filter(r=>r.status!='Completed').length+' open',`${L.filter(r=>od('ops',r)).length} overdue`]}]].filter(m=>can(m[0]));
- const mods=MOD.map(([k,l,ic,c,f])=>{const [v,s]=f();return `<button class="gd-mod" onclick="go('${k}')"><span class="gd-mi" style="background:${c}14;color:${c}">${gIco(ic,21,c)}</span><span><small>${esc(l)}</small><b>${esc(v)}</b><small>${esc(s)}</small></span></button>`}).join('');
+ const mods=MOD.map(([k,l,ic,c,f])=>{const [v,s]=f();return `<button class="gd-mod" style="--c:${c}" onclick="go('${k}')"><span class="gd-mi">${gIco(ic,21,'#fff')}</span><span><small>${esc(l)}</small><b>${esc(v)}</b><small>${esc(s)}</small></span></button>`}).join('');
  const rows=S.map(n=>{const X=T.filter(t=>t.assignee==n),c={done:X.filter(t=>t.status=='Completed'&&inP(t.completedAt)).length,prog:0,nw:0,od:0};X.forEach(t=>{const b=gdB(t);if(b&&b!='done')c[b]++});c.open=c.prog+c.nw+c.od;c.tot=c.open+c.done;return{n,e:empOf(n)||{},c}}).sort((a,b)=>b.c.open-a.c.open||b.c.tot-a.c.tot);
  const mx=Math.max(1,...rows.map(x=>x.c.tot)),hi=Math.max(6,Math.ceil(rows.reduce((s,x)=>s+x.c.open,0)/Math.max(1,rows.length)*1.6));
  const ini=n=>n.split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()+(n.split(' ').length<2?n[1].toUpperCase():'');
@@ -1971,7 +2046,7 @@ function gDash(){if(!me)return'';
   <div class="gd-pipe">${EMP.length?EG.filter(x=>x[1]).map(([l,v,c])=>`<i style="width:${(v/EMP.length*100).toFixed(1)}%;background:${c}" title="${esc(l)}: ${v}"></i>`).join(''):''}</div>
   ${EG.map(([l,v,c,s])=>`<button class="gd-pl" onclick="ef.st='${esc(s)}';go('eml')"><span><i style="background:${c}"></i>${esc(l)}</span><b>${v}</b></button>`).join('')}
   ${updN?`<button class="gd-pl" onclick="ef.st='UPD';go('eml')"><span><i style="background:${GC.od}"></i><b style="color:${GC.od}">Replies / CC mails to sort</b></span><b style="color:${GC.od}">${updN}</b></button>`:''}</section>`:'';
- const bins=gd.p=='month'?(()=>{const o=[];let s=R.f;while(s<=R.t){const e=addD(s,6)<R.t?addD(s,6):R.t;o.push([s,e,fmtD(s).slice(0,6)]);s=addD(e,1)}return o})():[-6,-5,-4,-3,-2,-1,0].map(n=>{const d=ad(n);return[d,d,parseD(d).toLocaleDateString('en-GB',{weekday:'short'})+' '+d.slice(8)]});
+ const bins=R.n?(()=>{const o=[],st=Math.ceil(R.n/8);let x=R.f;while(x<=R.t){const e=addD(x,st-1)<R.t?addD(x,st-1):R.t;o.push([x,e,fmtD(x).slice(0,6)]);x=addD(e,1)}return o})():gd.p=='month'?(()=>{const o=[];let s=R.f;while(s<=R.t){const e=addD(s,6)<R.t?addD(s,6):R.t;o.push([s,e,fmtD(s).slice(0,6)]);s=addD(e,1)}return o})():[-6,-5,-4,-3,-2,-1,0].map(n=>{const d=ad(n);return[d,d,parseD(d).toLocaleDateString('en-GB',{weekday:'short'})+' '+d.slice(8)]});
  const TR=bins.map(([f,t,l])=>{const NW=T.filter(x=>inR(dOf(x.allocatedAt||x.created),f,t)),DNx=T.filter(x=>x.status=='Completed'&&inR(dOf(x.completedAt),f,t));return{l,today:t==t0,nw:NW.length,dn:DNx.length,click:gdDr(`Tasks ${l} – new and completed`,tk_(()=>[...new Set([...NW,...DNx])]))}}),tm=Math.max(1,...TR.map(x=>Math.max(x.nw,x.dn)));
  const busy=TR.slice().sort((a,b)=>b.nw-a.nw)[0],sumN=TR.reduce((s,x)=>s+x.nw,0),sumD=TR.reduce((s,x)=>s+x.dn,0);
  const trend=`<div class="gd-tr">${TR.map(x=>`<div class="gd-trc" role="button" tabindex="0" title="${esc(x.l)}: ${x.nw} new, ${x.dn} completed – open the list" onclick="${x.click}"><div class="gd-tc"><span><small>${x.nw}</small><i style="height:${Math.round(x.nw/tm*150)}px;background:${GC.navy}"></i></span><span><small style="color:#3f8a00">${x.dn}</small><i style="height:${Math.round(x.dn/tm*150)}px;background:${GC.done}"></i></span></div><em class="${x.today?'td':''}">${esc(x.l)}</em></div>`).join('')}</div>
@@ -1985,7 +2060,7 @@ function gDash(){if(!me)return'';
  const att=AT.length?AT.slice(0,8).map(a=>`<button class="gd-at" onclick="${a.click}"><span class="gd-ai" style="background:${a.c}14;color:${a.c}">${gIco(a.k,19,a.c)}</span><span class="gd-nm"><b>${esc(a.title)}</b><small>${esc(a.sub)}</small></span><span class="gd-w" style="color:${a.c};background:${a.c}14">${esc(a.when)}</span></button>`).join('')+(AT.length>8?`<p class="muted sm" style="margin:8px 0 0">+ ${AT.length-8} more · <a style="cursor:pointer" onclick="${can('tctl')?"tc.od=true;go('tctl')":"mtTab='od';go('mytasks')"}">see all</a></p>`:''):'<p class="gd-ok">Nothing overdue and no action pending. Well done.</p>';
  const top=rows.filter(x=>x.c.od).sort((a,b)=>b.c.od-a.c.od)[0];
  const hr=new Date().getHours(),greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening',fn=String(me.emp||me.name||'').split(' ')[0];
- const pills=[['today','Today'],['week','7 days'],['month','This month']].map(([k,l])=>`<button class="${gd.p==k?'on':''}" onclick="gd.p='${k}';draw()">${l}</button>`).join('');
+ const pills=[['today','Today'],['week','7 days'],['month','This month']].map(([k,l])=>`<button class="${!R.n&&gd.p==k?'on':''}" onclick="gd.p='${k}';pmF.from=pmF.to='';draw()">${l}</button>`).join('');
  const depts=[...new Set(base.map(n=>(empOf(n)||{}).dept).filter(Boolean))];
  const multi=base.length>1;
  return `<div class="gd">
@@ -1995,7 +2070,7 @@ function gDash(){if(!me)return'';
  ${mods?`<div class="gd-mods">${mods}</div>`:''}
  <div class="gd-g2"><section class="gd-card"><div class="gd-h"><div><h3>${S.length>1?'Who is carrying the load':S[0]&&S[0]!=me.emp?esc(S[0].split(' ')[0])+"'s work":'My work'}</h3><p>Tasks per person · sorted by open work</p></div>${gdLeg([['Done',GC.done],['In progress',GC.prog],['New',GC.nw],['Overdue',GC.od]])}</div>${staff}</section>
  <div class="gd-col"><section class="gd-card"><div class="gd-h"><div><h3>Tasks by status</h3><p>Open now, plus done ${esc(R.l.toLowerCase())}</p></div></div>${tot?donut:'<p class="muted sm">No tasks in this view.</p>'}</section>${mail}</div></div>
- <div class="gd-g2"><section class="gd-card"><div class="gd-h"><div><h3>Work coming in vs work finished</h3><p>${gd.p=='month'?'Per week, this month':'Per day, last 7 days'}</p></div>${gdLeg([['New tasks',GC.navy],['Completed',GC.done]])}</div>${trend}</section>
+ <div class="gd-g2"><section class="gd-card"><div class="gd-h"><div><h3>Work coming in vs work finished</h3><p>${R.n?'Selected dates':gd.p=='month'?'Per week, this month':'Per day, last 7 days'}</p></div>${gdLeg([['New tasks',GC.navy],['Completed',GC.done]])}</div>${trend}</section>
  <section class="gd-card"><div class="gd-h"><div><h3>Needs attention</h3><p>Action needed, overdue and due today · tap to open</p></div>${AT.length?`<span class="gd-cnt">${AT.length} item${gdN(AT.length)}</span>`:''}</div>${att}</section></div>
  </div>`}
 
@@ -2104,7 +2179,7 @@ function empDash(n,viewer){const T=tasksOf(n),u=(userOf(n)||{}).u,e=empOf(n)||{}
  const pend=[...wait.map(x=>({k:x.status,c:'w',x:`${x.ref} – ${x.title}`,d:((x.comments||[]).slice(-1)[0]||{}).text||'',o:`taskOpen('${x.ref}')`})),...fuQ.map(q=>({k:'Quotation follow-up',c:'w',x:`${q.ref} – ${q.customer}`,d:'due '+fmtD(q.nextFU),o:`edit('quo','${q.ref}')`})),...fuE.map(r=>({k:'Email follow-up',c:'w',x:`${r.ref} – ${r.subject}`,d:'due '+fmtD(r.followUp),o:`emlOpen('${r.ref}')`}))];
  const feed=evFeed(n,ad(-6),t0).slice(0,40);
  const HM=isOwn&&!viewer,revC=rev.length?card('Tasks awaiting '+(isOwn?'my':esc(n.split(' ')[0])+"'s")+' review / approval',tRows(rev,{quick:isOwn||canReview(rev[0])}),rev.length):'';
- return `${HM?workPanel()+revC+act+homeRep()+'<details class="gd-more"><summary>More details – my task lists, emails, performance and history</summary>':''}<div class="kpis">${empTiles(n,isOwn)}</div>
+ return `${HM?workPanel()+revC+act+homeRep()+'<details class="gd-more"><summary>More details – my task lists, emails, performance and history</summary>':''}${empTiles(n,isOwn)}${HM?'':empCharts(n)}
  ${nw.length||isOwn?card('New tasks – awaiting acknowledgement',tRows(nw,{quick:isOwn}),nw.length):''}
  ${card('Accepted &amp; ongoing tasks',tRows(ong),ong.length)}
  ${HM?'':revC}
@@ -2121,7 +2196,7 @@ function empDash(n,viewer){const T=tasksOf(n),u=(userOf(n)||{}).u,e=empOf(n)||{}
 /* ---------- interactive KPI cards: live drill-down (same click-through idea as Fatima's dashboard) ---------- */
 let KDR=[],DR=null;
 function reg(title,src){KDR.push({title,src});return KDR.length-1}
-function kpiTile(title,src,cls,label,grp){const i=reg(title,src);return`<div class="kpi c ${cls||''}" title="Click for details" onclick="drillK(${i})" data-kpi="${esc(label)}" data-grp="${grp||''}"><b>${src().length}</b><span>${esc(label)} ›</span></div>`}
+function kpiTile(title,src,cls,label,grp,sub){const i=reg(title,src);return`<div class="kpi c ${cls||''}" title="Click for details" onclick="drillK(${i})" data-kpi="${esc(label)}" data-grp="${grp||''}"><b>${src().length}</b><span>${esc(label)} ›</span>${sub?`<small>${esc(sub)}</small>`:''}</div>`}
 function kLink(title,src){const i=reg(title,src),n=src().length;return`<a style="cursor:pointer;color:var(--blue);font-weight:600" title="Click for details" onclick="drillK(${i})" data-kl="1">${n}</a>`}
 const tk_=f=>()=>f().map(r=>['tasks',r]);
 const MODL={tasks:'Task',eml:'Email',quo:'Quotation',meet:'Meeting / visit',enq:'Enquiry',ops:'Operational'};
@@ -2181,15 +2256,17 @@ const QRA={edit:'modified',submit:'submitted for approval','review':'started rev
 function qDone(ref,msg){save();toast(msg);soft();if(DR)drBody();if($('#md'))quoOpen(ref)}
 async function qSubmit(ref){const q=db.quo.find(x=>x.ref==ref);if(!q||!qEditable(q))return toast('This quotation cannot be submitted now');if(!q.customer||!(+q.value>0))return toast('Customer and quotation amount are required before submitting');
  const txt=await uiAsk('Note for the approver (optional):','');if(txt==null)return;
- if(q.status==Q_RET)q.version=(q.version||1)+1;q.version=q.version||1;q.approver=approverFor(q.by||me.emp);q.submittedForApprovalAt=nowISO();q.approvedBy='';q.approvedAt='';qSnap(q,q.status==Q_RET?'Resubmitted after correction':'Submitted for approval');qRev(q,'submit',txt);qStatus(q,Q_SUB,'to '+q.approver);
- note(q.approver,`Quotation ${q.ref} v${q.version} (${q.customer}, QAR ${int(q.value)}) submitted for your approval by ${me.name}`,q.ref);qDone(ref,`${ref} submitted for approval to ${q.approver}`)}
+ qSubmitCore(q,txt);qDone(ref,`${ref} submitted for approval to ${q.approver}`)}
+function qSubmitCore(q,txt){if(q.status==Q_RET)q.version=(q.version||1)+1;q.version=q.version||1;q.approver=approverFor(q.by||me.emp);q.submittedForApprovalAt=nowISO();q.approvedBy='';q.approvedAt='';qSnap(q,q.status==Q_RET?'Resubmitted after correction':'Submitted for approval');qRev(q,'submit',txt);qStatus(q,Q_SUB,'to '+q.approver);
+ note(q.approver,`Quotation ${q.ref} v${q.version} (${q.customer}, QAR ${int(q.value)}) submitted for your approval by ${me.name}`,q.ref)}
 function qTakeReview(q){if(q.status!=Q_SUB||!canApproveQuo(q))return;q.reviewStartedAt=nowISO();qRev(q,'review','');qStatus(q,'Pending Approval – '+me.emp);note(q.by,`${me.name} started reviewing quotation ${q.ref}`,q.ref);save()}
 function qApprove(ref){const q=db.quo.find(x=>x.ref==ref);if(!canApproveQuo(q))return toast('Only the designated approver can approve this quotation');
  const ck=[...document.querySelectorAll('#md .qck')];if(ck.length&&ck.some(c=>!c.checked))return toast('Tick every review check (pricing, margins, quantities, technical, commercial) before approving');
  const txt=(($('#qr_c')||{}).value||'').trim();q.approvedBy=me.emp;q.approvedAt=nowISO();q.reviewers=[...new Set([...(q.reviewers||[]),me.emp])];qRev(q,'approve',txt);qStatus(q,Q_APP,txt);
  note(q.by,`Quotation ${q.ref} approved by ${me.name} – Approved and Ready for Submission. Please submit it to the customer and click “Mark as Submitted”.`,q.ref);qDone(ref,`${ref} approved`)}
 function qReturn(ref){const q=db.quo.find(x=>x.ref==ref);if(!canApproveQuo(q))return toast('Only the designated approver can return this quotation');const txt=(($('#qr_c')||{}).value||'').trim();if(!txt)return toast('Enter review comments explaining the corrections required');
- q.returnedBy=me.emp;q.returnedAt=nowISO();q.returnNote=txt;q.reviewers=[...new Set([...(q.reviewers||[]),me.emp])];qRev(q,'return',txt);qStatus(q,Q_RET,txt);note(q.by,`Quotation ${q.ref} returned for correction by ${me.name}: ${txt}`,q.ref);qDone(ref,`${ref} returned for correction`)}
+ qReturnCore(q,txt);qDone(ref,`${ref} returned for correction`)}
+function qReturnCore(q,txt){q.returnedBy=me.emp;q.returnedAt=nowISO();q.returnNote=txt;q.reviewers=[...new Set([...(q.reviewers||[]),me.emp])];qRev(q,'return',txt);qStatus(q,Q_RET,txt);note(q.by,`Quotation ${q.ref} returned for correction by ${me.name}: ${txt}`,q.ref)}
 function qComment(ref){const q=db.quo.find(x=>x.ref==ref),txt=(($('#qr_c')||{}).value||'').trim();if(!txt)return;qRev(q,'comment',txt);note([q.by,q.approver].filter(x=>x!=me.emp),`${me.name} commented on quotation ${q.ref}: ${txt.slice(0,120)}`,q.ref);log(`Quotation ${q.ref} review comment`);qDone(ref,'Comment added')}
 function qMarkSubDlg(ref){const q=db.quo.find(x=>x.ref==ref);if(!canMarkSub(q))return toast('Only approved quotations can be marked as submitted');
  modal('Mark as Submitted – '+esc(ref),`<div class="form"><p class="sm">${esc(q.customer)} · QAR ${int(q.value)} · approved by ${esc(q.approvedBy)} on ${fmtDT(q.approvedAt)}</p><label>Date submitted to customer</label><input type="date" id="qs_d" value="${td()}" max="${td()}"><label>Submission method</label>${sel('qs_m',['Email','Portal','Hand delivery','Courier'],'Email','')}<label>Customer email or submission reference *</label><textarea id="qs_x" rows="2" placeholder="e.g. procurement@customer.com – email subject, or portal reference"></textarea><label>Final submitted quotation (PDF / Excel) *</label><input type="file" id="qs_file" accept=".pdf,.xls,.xlsx,.xlsm"><p class="muted sm" style="margin:4px 0 0">Submitted by: <b>${esc(me.name)}</b> (recorded automatically)</p><label>Next follow-up date</label><input type="date" id="qs_f" value="${ad(7)}"><div class="row mt"><button onclick="qMarkSub('${ref}')">Mark as Submitted</button><button class="s" onclick="quoOpen('${ref}')">Cancel</button></div></div>`,480)}
@@ -2243,25 +2320,34 @@ function quoAfter(r,old){if(r.status==old.status)return;r.reviews=r.reviews||[];
 /* ---------- KPI definitions for each employee dashboard (count and drill-down use the same function) ---------- */
 function empKpis(n,isOwn){const u=(userOf(n)||{}).u,e=empOf(n)||{},dep=e.dept||'',isProj=dep=='Projects',isProp=dep=='Proposal',isAppr=isQuoApprover(n);
  const T=()=>tasksOf(n),tw=f=>()=>T().filter(f).map(r=>['tasks',r]),mp=(k,f)=>()=>f().map(r=>[k,r]),Q_=()=>db.quo.filter(q=>q.by==n);void isProp;
- const L=[{id:'all',l:'Total tasks',c:'n',fn:tw(()=>true)},{id:'new',l:'New – awaiting acknowledgement',c:'r',fn:tw(x=>x.status==TS[0])},{id:'ong',l:'Accepted & in progress',c:'',fn:tw(x=>['Acknowledged','In Progress'].includes(x.status))},
-  {id:'wait',l:'Waiting info / on hold',c:'w',fn:tw(x=>['Waiting for Information','On Hold'].includes(x.status))},{id:'pend',l:'Pending (all outstanding)',c:'w',fn:tw(tkOpen)},{id:'sub',l:'Submitted for review',c:'w',fn:tw(x=>x.status=='Pending Review')},
-  {id:'rev',l:`Tasks awaiting ${isOwn?'my':'their'} review`,c:'w',fn:mp('tasks',()=>db.tasks.filter(x=>x.status=='Pending Review'&&(isOwn?canReview(x)&&x.assignee!=n:canReviewAs(x,n))))},
-  {id:'mgmt',l:'Additional tasks by management',c:'',fn:tw(isMg)},{id:'od',l:'Overdue',c:'r',fn:tw(tOd)},{id:'soon',l:'Due within 2 days',c:'w',fn:tw(tSoon)},{id:'done',l:'Completed tasks',c:'g',fn:tw(x=>x.status=='Completed')},{id:'rej',l:'Rejected / reopened',c:'r',fn:tw(x=>x.status=='Rejected / Reopened')},
-  {id:'ema',l:'Emails allocated (open)',c:'',fn:mp('eml',()=>db.eml.filter(r=>r.assignee==n&&!emDone(r)))},{id:'emr',l:'Emails received',c:'n',fn:mp('eml',()=>db.eml.filter(r=>(u&&r.box==u)||(n==BSE_NAME&&(r.box||'company')=='company')))},
-  {id:'fu',l:'Follow-ups due',c:'w',fn:()=>[...db.quo.filter(q=>q.by==n&&!E.quo.done.includes(q.status)&&q.nextFU&&q.nextFU<=td()&&!qPrep(q.status)).map(r=>['quo',r]),...db.eml.filter(r=>r.assignee==n&&r.followUp&&r.followUp<=td()&&r.status!='Completed').map(r=>['eml',r])]}];
- if(inQuoTeam(n)||Q_().length)L.push(...[['q_prep','Quotations in Preparation','',q=>q.status==Q_DRAFT],['q_sub','Submitted for Approval','w',q=>qPend(q.status)],['q_ret','Returned for Correction','r',q=>q.status==Q_RET],['q_app','Approved and Ready for Submission','g',q=>q.status==Q_APP],['q_cs','Submitted','',q=>qCust(q.status)],['q_won','Won','g',q=>q.status=='Won'],['q_lost','Lost','r',q=>q.status=='Lost']].map(([id,l,c,f])=>({id,l,c,g:'q',fn:mp('quo',()=>Q_().filter(f))})));
- if(isAppr)L.push({id:'a_pend',l:'Pending Quotation Approvals',c:'r',g:'a',fn:mp('quo',()=>db.quo.filter(q=>qPend(q.status)&&q.approver==n))},{id:'a_ok',l:'Approved Quotations',c:'g',g:'a',fn:mp('quo',()=>db.quo.filter(q=>(q.reviews||[]).some(r=>r.a=='approve'&&r.by==n)))},{id:'a_ret',l:'Returned for Correction',c:'r',g:'a',fn:mp('quo',()=>db.quo.filter(q=>q.status==Q_RET&&q.returnedBy==n))},{id:'a_tot',l:'Total Quotations Reviewed',c:'n',g:'a',fn:mp('quo',()=>db.quo.filter(q=>(q.reviews||[]).some(r=>(r.a=='approve'||r.a=='return')&&r.by==n)))});
- if(isProj||db.meet.some(m=>m.pm==n))L.push({id:'meet',l:'Meetings & site visits',c:'',fn:mp('meet',()=>db.meet.filter(m=>m.pm==n))});
- if(isProp||db.enq.some(r=>own('enq',r).includes(n)))L.push({id:'enq',l:'Enquiries assigned (open)',c:'',fn:mp('enq',()=>db.enq.filter(r=>own('enq',r).includes(n)&&!E.enq.done.includes(r.status)))});
- if(AM_DEPTS.includes(dep)||db.ops.some(r=>r.assignee==n))L.push({id:'ops',l:'Operational activities (open)',c:'w',fn:mp('ops',()=>db.ops.filter(r=>r.assignee==n&&r.status!='Completed'))});
+ const recd=()=>db.eml.filter(r=>(u&&r.box==u)||(n==BSE_NAME&&(r.box||'company')=='company')),did=a=>db.quo.filter(q=>(q.reviews||[]).some(r=>r.a==a&&r.by==n));
+ /* v26: every figure appears once. Groups: t = tasks, x = other work and approvals, q = quotations this person prepares */
+ const L=[{id:'new',l:'New – awaiting acknowledgement',c:'',g:'t',fn:tw(x=>x.status==TS[0])},{id:'ong',l:'Accepted & in progress',c:'v',g:'t',fn:tw(x=>['Acknowledged','In Progress'].includes(x.status))},{id:'wait',l:'Waiting info / on hold',c:'w',g:'t',fn:tw(x=>['Waiting for Information','On Hold'].includes(x.status))},
+  {id:'sub',l:'Submitted for review',c:'t',g:'t',fn:tw(x=>x.status=='Pending Review')},{id:'rej',l:'Rejected / reopened',c:'n',g:'t',fn:tw(x=>x.status=='Rejected / Reopened')},{id:'od',l:'Overdue',c:'r',g:'t',sub:T().filter(tSoon).length+' more due in 2 days',fn:tw(tOd)},{id:'done',l:'Completed tasks',c:'g',g:'t',sub:'of '+T().length+' in total',fn:tw(x=>x.status=='Completed')},
+  {id:'rev',l:`Tasks awaiting ${isOwn?'my':'their'} review`,c:'w',g:'x',fn:mp('tasks',()=>db.tasks.filter(x=>x.status=='Pending Review'&&(isOwn?canReview(x)&&x.assignee!=n:canReviewAs(x,n))))}];
+ if(isAppr)L.push({id:'a_pend',l:`Quotations awaiting ${isOwn?'my':'their'} approval`,c:'r',g:'x',fn:mp('quo',()=>db.quo.filter(q=>qPend(q.status)&&q.approver==n))},{id:'a_tot',l:'Quotations reviewed',c:'g',g:'x',sub:`${did('approve').length} approved · ${did('return').length} returned`,fn:mp('quo',()=>db.quo.filter(q=>(q.reviews||[]).some(r=>(r.a=='approve'||r.a=='return')&&r.by==n)))});
+ L.push({id:'ema',l:'Emails allocated (open)',c:'',g:'x',sub:recd().length?recd().length+' received in mailbox':'',fn:mp('eml',()=>db.eml.filter(r=>r.assignee==n&&!emDone(r)))},
+  {id:'fu',l:'Follow-ups due',c:'v',g:'x',fn:()=>[...db.quo.filter(q=>q.by==n&&!E.quo.done.includes(q.status)&&q.nextFU&&q.nextFU<=td()&&!qPrep(q.status)).map(r=>['quo',r]),...db.eml.filter(r=>r.assignee==n&&r.followUp&&r.followUp<=td()&&r.status!='Completed').map(r=>['eml',r])]});
+ if(isProp||db.enq.some(r=>own('enq',r).includes(n)))L.push({id:'enq',l:'Enquiries assigned (open)',c:'t',g:'x',fn:mp('enq',()=>db.enq.filter(r=>own('enq',r).includes(n)&&!E.enq.done.includes(r.status)))});
+ if(isProj||db.meet.some(m=>m.pm==n))L.push({id:'meet',l:'Meetings & site visits',c:'n',g:'x',fn:mp('meet',()=>db.meet.filter(m=>m.pm==n))});
+ if(AM_DEPTS.includes(dep)||db.ops.some(r=>r.assignee==n))L.push({id:'ops',l:'Operational activities (open)',c:'w',g:'x',fn:mp('ops',()=>db.ops.filter(r=>r.assignee==n&&r.status!='Completed'))});
+ if(inQuoTeam(n)||Q_().length)L.push(...[['q_prep','In preparation','n',q=>q.status==Q_DRAFT],['q_sub','Awaiting approval','w',q=>qPend(q.status)],['q_ret','Returned for correction','r',q=>q.status==Q_RET],['q_app','Approved – ready to send','t',q=>q.status==Q_APP],['q_cs','Sent to customer','',q=>qCust(q.status)],['q_won','Won','g',q=>q.status=='Won'],['q_lost','Lost','v',q=>q.status=='Lost']].map(([id,l,c,f])=>({id,l,c,g:'q',sub:(v=>v?'QAR '+int(v):'')(sum(Q_().filter(f),q=>q.value)),fn:mp('quo',()=>Q_().filter(f))})));
  return L}
-function empTiles(n,isOwn){const K=empKpis(n,isOwn),t=g=>K.filter(k=>(k.g||'t')==g).map(k=>kpiTile(`${n} – ${k.l}`,()=>(empKpis(n,isOwn).find(y=>y.id==k.id)||{fn:()=>[]}).fn(),k.c,k.l,k.g||'t')).join(''),q=t('q'),a=t('a');
- return t('t')+(q?`</div><h3 class="mt">${isOwn?'My':esc(n.split(' ')[0])+"'s"} quotations – approval &amp; submission workflow</h3><div class="kpis">${q}`:'')+(a?`</div><h3 class="mt">Quotation approvals – ${esc(n)}</h3><div class="kpis">${a}`:'')}
+const empTile=(n,isOwn,k)=>kpiTile(`${n} – ${k.l}`,()=>(empKpis(n,isOwn).find(y=>y.id==k.id)||{fn:()=>[]}).fn(),k.c,k.l,k.g,k.sub);
+function empTiles(n,isOwn){const K=empKpis(n,isOwn),w=isOwn?'My':esc(n.split(' ')[0])+"'s";
+ return [['t','tasks'],['x','approvals, emails and enquiries'],['q','quotations']].map(([g,l])=>{const a=K.filter(k=>k.g==g);return a.length?`<h3 class="kg">${w} ${l}</h3><div class="kpis ek">${a.map(k=>empTile(n,isOwn,k)).join('')}</div>`:''}).join('')}
+function empCharts(n){const T=tasksOf(n).filter(t=>!t.draft),by=x=>T.filter(t=>x[2].includes(t.status)),G=TG.filter(x=>x[0]!='can'),Q=db.quo.filter(q=>q.by==n&&q.status!='Cancelled');
+ const D=[-6,-5,-4,-3,-2,-1,0].map(i=>{const d=ad(i),a=T.filter(t=>dOf(t.allocatedAt||t.created)==d),b=T.filter(t=>t.status=='Completed'&&dOf(t.completedAt)==d),l=parseD(d).toLocaleDateString('en-GB',{weekday:'short'})+' '+d.slice(8);return{l,a,b,i}}),mx=Math.max(1,...D.map(x=>Math.max(x.a.length,x.b.length)));
+ const bar=(v,c)=>`<span><small>${v}</small><i style="height:${Math.round(v/mx*130)}px;background:${c}"></i></span>`;
+ return `<div class="rp-g3 mb"><section class="gd-card"><div class="gd-h"><div><h3>Tasks by status</h3><p>Click a line to open the list</p></div></div>${rpDonut(G.map(x=>[x[1],by(x).length,x[4]]),'tasks',G.map(x=>gdDr(n+' – '+x[1],tk_(()=>by(x)))))}</section>
+ <section class="gd-card"><div class="gd-h"><div><h3>New and completed</h3><p>Per day, last 7 days</p></div>${gdLeg([['New',GC.navy],['Completed',GC.done]])}</div><div class="gd-tr">${D.map(x=>`<div class="gd-trc" role="button" tabindex="0" title="${esc(x.l)}: ${x.a.length} new, ${x.b.length} completed" onclick="${gdDr(`${n} – ${x.l}`,tk_(()=>[...new Set([...x.a,...x.b])]))}"><div class="gd-tc" style="height:158px">${bar(x.a.length,GC.navy)}${bar(x.b.length,GC.done)}</div><em class="${x.i?'':'td'}">${esc(x.l)}</em></div>`).join('')}</div></section>
+ ${inQuoTeam(n)||Q.length?`<section class="gd-card"><div class="gd-h"><div><h3>Quoted value by status</h3><p>${Q.length} quotation${gdN(Q.length)} · QAR ${int(sum(Q,q=>q.value))}</p></div></div>${rpBars(Q.reduce((o,q)=>(o[q.status]=(o[q.status]||0)+(+q.value||0),o),{}),qCol,k=>gdDr(`${n} – ${k}`,()=>Q.filter(q=>q.status==k).map(r=>['quo',r])))}</section>`:''}</div>`}
+const qCol=k=>k=='Won'?'#57a801':k=='Lost'?'#e8590c':qPend(k)?'#d9820b':k==Q_APP?'#0e9aa7':k==Q_RET?'#c2410c':k==Q_DRAFT?'#8d96c7':'#2740a8';
 
 /* ---------- management: consolidated quotation workflow (GM, GN, Technical Manager) ---------- */
 let qmF={emp:'',dept:''};
 function quoMgmt(){const S=me.role=='tm'?new Set(TEAM()):me.role=='pm'?new Set(PTEAM()):null,c=quoCfg();
- const base=()=>db.quo.filter(q=>(!S||S.has(q.by))&&(!qmF.emp||q.by==qmF.emp)&&(!qmF.dept||(empOf(q.by)||{}).dept==qmF.dept));
+ const fs=gd.dept||gd.emp?new Set(gdScope()):null,base=()=>db.quo.filter(q=>(!S||S.has(q.by))&&(!fs||fs.has(q.by))&&(!qmF.emp||q.by==qmF.emp)&&(!qmF.dept||(empOf(q.by)||{}).dept==qmF.dept));
  const C=[['Total Quotations Prepared',()=>true,'n'],['Pending Quotation Approvals',q=>qPend(q.status),'w'],['Returned for Correction',q=>q.status==Q_RET,'r'],['Approved and Ready for Submission',q=>q.status==Q_APP,'g'],['Submitted to Customers',q=>qCust(q.status),''],['Won Quotations',q=>q.status=='Won','g'],['Lost Quotations',q=>q.status=='Lost','r'],['Delayed customer submissions',qDelayed,'r']];
  const src=f=>()=>base().filter(f).map(r=>['quo',r]);
  const all=[...new Set([...c.team,...db.quo.map(q=>q.by).filter(Boolean)])].filter(n=>!S||S.has(n));
@@ -2280,25 +2366,26 @@ const money_=q=>`${int(q.value)} ${esc(q.currency||'QAR')}`;
 const TCATS=['Proposal / Quotation','Technical review','Documentation','Customer follow-up','Supplier coordination','Administrative','Training','Other'];
 const PRL=[['Low','Low'],['Medium','Medium'],['High','High'],['Critical','Urgent']];
 let pmF={emp:'',from:'',to:''};
-function pmDash(){const team=PTEAM(),sel_=pmF.emp?[pmF.emp]:team,S=new Set(sel_),now=Date.now();
+function pmDash(){const team=PTEAM(),sel_=gdScope(),S=new Set(sel_),now=Date.now();
  const inD=d=>(!pmF.from||dOf(d)>=pmF.from)&&(!pmF.to||dOf(d)<=pmF.to);
  const T=()=>db.tasks.filter(t=>S.has(t.assignee)&&!t.draft&&inD(t.allocatedAt||t.created)),Qs=()=>db.quo.filter(q=>S.has(q.by)&&inD(q.prepDate||q.created));
- const tk=f=>()=>T().filter(f).map(r=>['tasks',r]),qk=f=>()=>Qs().filter(f).map(r=>['quo',r]),who=pmF.emp||'Proposal team';
- const A=[['Total Team Tasks',()=>true,'n'],['Awaiting Acknowledgement',t=>t.status==TS[0],'r'],['Accepted & In Progress',t=>['Acknowledged','In Progress'].includes(t.status),''],['Waiting for Information / On Hold',t=>['Waiting for Information','On Hold'].includes(t.status),'w'],['Pending Tasks',tkOpen,'w'],['Completed Tasks',t=>t.status=='Completed','g'],['Overdue Tasks',tOd,'r'],['Additional Tasks Assigned by Management',isMg,'']];
- const BQ=[['Quotations in Preparation',q=>q.status==Q_DRAFT,''],['Submitted for Approval',q=>qPend(q.status),'w'],['Returned for Correction',q=>q.status==Q_RET,'r'],['Approved and Ready for Submission',q=>q.status==Q_APP,'g'],['Submitted to Customers',q=>qCust(q.status),''],['Won',q=>q.status=='Won','g'],['Lost',q=>q.status=='Lost','r']];
- const pend=db.quo.filter(q=>qPend(q.status)&&q.approver==me.emp).sort((a,b)=>String(a.submittedForApprovalAt).localeCompare(String(b.submittedForApprovalAt)));
+ const tk=f=>()=>T().filter(f).map(r=>['tasks',r]),qk=f=>()=>Qs().filter(f).map(r=>['quo',r]),who=sel_.length==1?sel_[0]:'Proposal team';
+ const A=[['Total Team Tasks',()=>true,'n'],['Awaiting Acknowledgement',t=>t.status==TS[0],'r'],['Accepted & In Progress',t=>['Acknowledged','In Progress'].includes(t.status),'v'],['Waiting for Information / On Hold',t=>['Waiting for Information','On Hold'].includes(t.status),'w'],['Pending Tasks',tkOpen,'w'],['Completed Tasks',t=>t.status=='Completed','g'],['Overdue Tasks',tOd,'r'],['Additional Tasks Assigned by Management',isMg,'t']];
+ const BQ=[['Quotations in Preparation',q=>q.status==Q_DRAFT,'n'],['Submitted for Approval',q=>qPend(q.status),'w'],['Returned for Correction',q=>q.status==Q_RET,'r'],['Approved and Ready for Submission',q=>q.status==Q_APP,'g'],['Submitted to Customers',q=>qCust(q.status),''],['Won',q=>q.status=='Won','g'],['Lost',q=>q.status=='Lost','r']];
+ const apQ=f=>()=>db.quo.filter(q=>(sel_.length==team.length||S.has(q.by))&&inD(q.prepDate||q.created)&&f(q)),wait_=apQ(q=>qPend(q.status)&&q.approver==me.emp),rvd=(q,a)=>(q.reviews||[]).some(x=>x.a==a&&x.by==me.emp),done_=apQ(q=>rvd(q,'approve')||rvd(q,'return'));
+ const pend=wait_().sort((a,b)=>String(a.submittedForApprovalAt).localeCompare(String(b.submittedForApprovalAt)));
  const per=n=>{const t=()=>db.tasks.filter(x=>x.assignee==n&&!x.draft&&inD(x.allocatedAt||x.created)),q=()=>db.quo.filter(x=>x.by==n&&inD(x.prepDate||x.created));const L=(l,f)=>kLink(`${n} – ${l}`,f);
   return[`<a style="cursor:pointer;color:var(--blue);font-weight:650" onclick="empSel='${esc(n)}';go('empv')" title="Open ${esc(n)}'s dashboard">${esc(n)}</a><br><span class="muted sm">${esc((empOf(n)||{}).desig||'')}</span>`,
    L('Assigned tasks',()=>t().map(r=>['tasks',r])),L('Completed tasks',()=>t().filter(x=>x.status=='Completed').map(r=>['tasks',r])),L('Tasks in progress',()=>t().filter(x=>['Acknowledged','In Progress'].includes(x.status)).map(r=>['tasks',r])),L('Pending tasks',()=>t().filter(tkOpen).map(r=>['tasks',r])),L('Overdue tasks',()=>t().filter(tOd).map(r=>['tasks',r])),
    L('Quotations in preparation',()=>q().filter(x=>x.status==Q_DRAFT).map(r=>['quo',r])),L('Quotations awaiting approval',()=>q().filter(x=>qPend(x.status)).map(r=>['quo',r])),L('Returned for correction',()=>q().filter(x=>x.status==Q_RET).map(r=>['quo',r])),L('Approved quotations',()=>q().filter(x=>x.status==Q_APP).map(r=>['quo',r])),L('Submitted to customers',()=>q().filter(x=>qCust(x.status)||['Won','Lost'].includes(x.status)).map(r=>['quo',r]))]};
- const mgT=db.tasks.filter(t=>isMg(t)&&(team.includes(t.assignee)||t.assignedByU==me.u)&&(!pmF.emp||t.assignee==pmF.emp)).sort((a,b)=>String(b.allocatedAt||b.created).localeCompare(String(a.allocatedAt||a.created)));
+ const mgT=db.tasks.filter(t=>isMg(t)&&(team.includes(t.assignee)||t.assignedByU==me.u)&&(sel_.length==team.length||S.has(t.assignee))&&inD(t.allocatedAt||t.created)).sort((a,b)=>String(b.allocatedAt||b.created).localeCompare(String(a.allocatedAt||a.created)));
  const feed=[...db.tasks.filter(t=>team.includes(t.assignee)||t.assignedByU==me.u).flatMap(t=>(t.ev||[]).map(e=>({t:e.t,u:e.u,x:`${ACTL[e.a]||e.a} task ${t.ref} – ${t.title}${e.to&&e.to!=e.u?' → '+e.to:''}`,o:`taskOpen('${t.ref}')`}))),
-  ...db.quo.filter(q=>team.includes(q.by)).flatMap(q=>(q.reviews||[]).map(r=>({t:r.t,u:r.by,x:`${QRA[r.a]||r.a} quotation ${q.ref} – ${q.customer||''}${r.text?' ('+r.text.slice(0,80)+')':''}`,o:`quoOpen('${q.ref}')`})))].filter(a=>!pmF.emp||a.u==pmF.emp||a.x.includes(pmF.emp)).sort((a,b)=>String(b.t).localeCompare(String(a.t))).slice(0,30);
+  ...db.quo.filter(q=>team.includes(q.by)).flatMap(q=>(q.reviews||[]).map(r=>({t:r.t,u:r.by,x:`${QRA[r.a]||r.a} quotation ${q.ref} – ${q.customer||''}${r.text?' ('+r.text.slice(0,80)+')':''}`,o:`quoOpen('${q.ref}')`})))].filter(a=>inD(a.t)&&(sel_.length==team.length||S.has(a.u)||sel_.some(n=>a.x.includes(n)))).sort((a,b)=>String(b.t).localeCompare(String(a.t))).slice(0,30);
  const sec=(id,title,inner,btn)=>`<div class="card mb" id="${id}"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">${title}</h3>${btn||''}</div><div class="tw">${inner}</div></div>`;
  return `<div class="top"><div><h2>Proposal Manager Dashboard</h2><p>${esc(me.name)} · Proposal Manager / Quotation Approver · <b>Team size: ${team.length} members</b> (${team.map(esc).join(', ')})</p></div><div class="row"><button onclick="addTaskDlg({})">+ Create additional task</button><button class="s" onclick="quoOpen(null)">+ New quotation</button></div></div>
- <div class="card mb"><div class="row"><span class="sm muted">Team member</span>${sel('pm_e',team.map(n=>[n,n]),pmF.emp,"pmF.emp=this.value;draw()",'Entire proposal team (consolidated)')}<span class="sm muted">Date from</span><input type="date" id="pm_f" value="${pmF.from}" onchange="pmF.from=this.value;draw()"><span class="sm muted">to</span><input type="date" id="pm_t" value="${pmF.to}" onchange="pmF.to=this.value;draw()"><button class="s sm" onclick="pmF={emp:'',from:'',to:''};draw()">Clear</button><span class="muted sm">Filters apply to sections A, B, D, E and F · updates live as the team works</span></div></div>
+ <div class="card mb"><div class="row"><span class="sm muted">Team member</span>${sel('pm_e',team.map(n=>[n,n]),gd.emp,"gdSetEmp(this.value)",'Entire proposal team (consolidated)')}<span class="sm muted">Date from</span><input type="date" id="pm_f" value="${pmF.from}" onchange="pmF.from=this.value;draw()"><span class="sm muted">to</span><input type="date" id="pm_t" value="${pmF.to}" onchange="pmF.to=this.value;draw()"><button class="s sm" onclick="pmF.from=pmF.to='';gd.dept='';gdSetEmp('')">Clear</button><span class="muted sm">Filters change every card, chart and list below, except “Assigned to me / by me”</span></div></div>
  ${gDash()}${workPanel()}
- ${sec('pmC',`C · Quotations awaiting my approval <span class="b ${pend.length?'r':''}" style="margin-left:6px">${pend.length}</span>`,`<div class="kpis" style="margin:0 0 10px">${empKpis(me.emp,true).filter(k=>k.g=='a').map(k=>kpiTile(`${me.name} – ${k.l}`,()=>(empKpis(me.emp,true).find(y=>y.id==k.id)||{fn:()=>[]}).fn(),k.c,k.l,'a')).join('')}</div>`+tbl([['Quotation ref'],['Customer'],['Project'],['Prepared by'],['Submitted for approval'],['Amount',1],['Expected submission'],['Attachment'],['Approval status'],['','','act']],pend.map(q=>{const wh=q.submittedForApprovalAt?(now-Date.parse(q.submittedForApprovalAt))/36e5:0,dl=q.expSub?Math.round((parseD(q.expSub)-parseD(td()))/864e5):null,late=dl!=null&&dl<0,soon=dl!=null&&dl>=0&&dl<=2,long=wh>24;
+ ${sec('pmC',`C · Quotations awaiting my approval <span class="b ${pend.length?'r':''}" style="margin-left:6px">${pend.length}</span>`,`<div class="kpis" style="margin:0 0 10px">${kpiTile('Quotations awaiting my approval',()=>wait_().map(r=>['quo',r]),'r','Quotations awaiting my approval','a')}${kpiTile('Quotations I reviewed',()=>done_().map(r=>['quo',r]),'g','Quotations I reviewed','a',`${done_().filter(q=>rvd(q,'approve')).length} approved · ${done_().filter(q=>rvd(q,'return')).length} returned`)}</div>`+tbl([['Quotation ref'],['Customer'],['Project'],['Prepared by'],['Submitted for approval'],['Amount',1],['Expected submission'],['Attachment'],['Approval status'],['','','act']],pend.map(q=>{const wh=q.submittedForApprovalAt?(now-Date.parse(q.submittedForApprovalAt))/36e5:0,dl=q.expSub?Math.round((parseD(q.expSub)-parseD(td()))/864e5):null,late=dl!=null&&dl<0,soon=dl!=null&&dl>=0&&dl<=2,long=wh>24;
   return{cls:late?'od':(soon||long)?'fu':'',c:[`<b>${esc(q.ref)}</b>${q.qno?'<br><span class="muted sm">'+esc(q.qno)+'</span>':''}`,esc(q.customer),esc(q.project||'—'),esc(q.by),fmtDT(q.submittedForApprovalAt)+(long?`<br><span class="b w">waiting ${Math.floor(wh)} h</span>`:''),money_(q),(fmtD(q.expSub)||'—')+(late?' <span class="b r">overdue</span>':soon?` <span class="b w">${dl==0?'today':'in '+dl+' d'}</span>`:''),
    (q.attachments||[]).slice(0,2).map(a=>`<a href="/api/files/${esc(a.id)}">${esc(a.name)}</a>`).join('<br>')+((q.attachments||[]).length>2?`<br><span class="muted sm">+${q.attachments.length-2} more</span>`:'')||'<span class="muted sm">none</span>',bdg(q.status)+`<br><span class="muted sm">v${q.version||1}</span>`,`<button class="sm" onclick="quoOpen('${q.ref}')">Open / Review</button>`]}}))+`<p class="muted sm" style="margin:6px 0 0">Amber = expected submission within 2 days or waiting more than 24 h · Red = expected submission date passed</p>`)}
  ${homeRep()}
@@ -2343,9 +2430,9 @@ function myV(){if(me.role=='pm')return pmDash();if(!me.emp){const mine=db.tasks.
  return `<div class="top"><div><h2>My Dashboard</h2><p>${esc(me.name)} · ${esc(me.desig||ROLES[me.role])} · tasks, emails and activities allocated to you.</p></div><div class="row"><button onclick="newTaskDlg({})">+ New task / allocate</button>${isMgr()?`<button class="s" onclick="newTaskDlg({kind:'mgmt'})">Assign management task</button>`:''}</div></div>${gDash()}${empDash(me.emp,false)}`}
 let mtTab='new',mtQ='',mtP='';
 /* v24: My Tasks – the task groups as a small card dashboard (click a card to list those tasks); "Assigned by me" moved here from the home page */
-const MTK={new:['#2740a8','#a9b6ea','New'],ongoing:['#2740a8','#2740a8','Working'],wait:['#b7791f','#d69e2e','Waiting'],sub:['#7a5af8','#7a5af8','Review'],od:['#e8590c','#e8590c','Late'],done:['#3f8a00','#57a801','Done'],rej:['#c2410c','#f08a3e','Back'],rev:['#0e9aa7','#0e9aa7','Check'],alloc:['#0a1150','#0a1150','Given'],mgmt:['#1e2f8a','#5a74d6','Mgmt'],all:['#6b7394','#8d96c7','All']};
+const MTK={new:'#2740a8',ongoing:'#6d4fe6',wait:'#b45309',sub:'#0b7782',od:'#c93f1c',done:'#3a7f00',rej:'#a32310',rev:'#0b7782',alloc:'#0a1150',mgmt:'#3f5bcf',all:'#5c6788'};
 function mtCards(T){const G=[['My work',['new','ongoing','wait','sub','od','rej','done']],['I follow up',['alloc','rev','mgmt','all']]];
- return G.map(([g,ks])=>`<div class="mtk-g"><span class="mtk-gl">${g}</span><div class="mtk">${ks.map(k=>{const a=T[k][1],l={new:'New – to accept',alloc:'Assigned by me',mgmt:'Management tasks'}[k]||T[k][0],c=MTK[k];return `<button class="mtk-c ${mtTab==k?'on':''}" style="--c:${c[0]};--c2:${c[1]}" onclick="mtTab='${k}';draw()"><b>${a.length}</b><span>${esc(l)}</span>${k=='od'&&a.length?'<i class="mtk-dot"></i>':''}</button>`}).join('')}</div></div>`).join('')}
+ return G.map(([g,ks])=>`<div class="mtk-g"><span class="mtk-gl">${g}</span><div class="mtk">${ks.map(k=>{const a=T[k][1],l={new:'New – to accept',alloc:'Assigned by me',mgmt:'Management tasks'}[k]||T[k][0],c=MTK[k];return `<button class="mtk-c ${mtTab==k?'on':''}" style="--c:${c}" onclick="mtTab='${k}';draw()"><b>${a.length}</b><span>${esc(l)}</span>${k=='od'&&a.length?'<i class="mtk-dot"></i>':''}</button>`}).join('')}</div></div>`).join('')}
 function myTasksV(){const n=me.emp,mine=db.tasks.filter(t=>t.assignee==n);
  const T={new:['New – awaiting acknowledgement',mine.filter(t=>t.status==TS[0])],ongoing:['Accepted & ongoing',mine.filter(t=>['Acknowledged','In Progress'].includes(t.status)||(t.status=='Rejected / Reopened'&&t.ack!='Rejected'))],wait:['Waiting / on hold',mine.filter(t=>['Waiting for Information','On Hold'].includes(t.status))],sub:['Submitted for review',mine.filter(t=>t.status=='Pending Review')],
   rev:['To review / approve',db.tasks.filter(t=>t.status=='Pending Review'&&canReview(t)&&t.assignee!=n)],alloc:['Assigned by me – live status',db.tasks.filter(t=>t.assignedByU==me.u||(n&&(t.watchers||[]).includes(n)&&t.assignee!=n))],mgmt:['Additional management tasks',mine.filter(isMg)],
@@ -2356,7 +2443,7 @@ function myTasksV(){const n=me.emp,mine=db.tasks.filter(t=>t.assignee==n);
  ${isBse()?`${mtCards(T)}<div class="mtk-h"><h3>${esc(T[mtTab][0])} <span class="b">${L.length}</span></h3></div>`:`<div class="tabs">${Object.entries(T).map(([k,[l,a]])=>`<a class="${mtTab==k?'on':''}" onclick="mtTab='${k}';draw()">${l} (${a.length})</a>`).join('')}</div>`}<div class="card tw">${tRows(L,{quick:true})}</div><p class="muted sm">Red rows = overdue · Blue edge = awaiting acknowledgement</p>`}
 let mbF='';
 function mboxV(){const mb=myMbx(),tok=hasMbxTok(),L0=db.eml.filter(r=>r.box==me.u||(me.emp&&r.assignee==me.emp)||(r.allocByU==me.u)),L=L0.filter(r=>!mbF||(mbF=='own'?r.box==me.u:mbF=='asg'?r.assignee==me.emp:mbF=='alloc'?r.allocByU==me.u:r.status==mbF)).sort((a,b)=>String(b.received).localeCompare(String(a.received)));
- const K=[['','All',L0.length,'n'],['own','My mailbox',L0.filter(r=>r.box==me.u).length,''],[UNP,'Unprocessed',L0.filter(r=>r.status==UNP).length,'r'],['asg','Allocated to me',L0.filter(r=>r.assignee==me.emp).length,''],['alloc','Allocated by me',L0.filter(r=>r.allocByU==me.u).length,''],['Completed','Completed',L0.filter(r=>r.status=='Completed').length,'g'],[FILED,'Filed',L0.filter(r=>r.status==FILED).length,'']];
+ const K=[['','All',L0.length,'n'],['own','My mailbox',L0.filter(r=>r.box==me.u).length,''],[UNP,'Unprocessed',L0.filter(r=>r.status==UNP).length,'r'],['asg','Allocated to me',L0.filter(r=>r.assignee==me.emp).length,'v'],['alloc','Allocated by me',L0.filter(r=>r.allocByU==me.u).length,'t'],['Completed','Completed',L0.filter(r=>r.status=='Completed').length,'g'],[FILED,'Filed',L0.filter(r=>r.status==FILED).length,'n']];
  return `<div class="top"><div><h2>My Mailbox</h2><p>Emails from your own official mailbox${mb.mailbox?' ('+esc(mb.mailbox)+')':''}, plus emails allocated to you. Open an email from your mailbox to categorise it, allocate it to a colleague or turn it into a task.</p></div><div class="row">${tok?`<button onclick="mboxSync(true)" ${mbSyncing?'disabled':''}>${mbSyncing?'Synchronising…':'Sync now'}</button>`:`<button onclick="go('msync')">Connect my mailbox</button>`}</div></div>
  <div class="kpis">${K.map(k=>`<div class="kpi c ${k[3]} ${mbF==k[0]?'sel':''}" onclick="mbF='${k[0]}';draw()"><b>${k[2]}</b><span>${k[1]}</span></div>`).join('')}</div>
  <div class="card tw">${tbl([['Received'],['Ref'],['Mailbox'],['Sender'],['Subject','','clip'],['Category'],['Assigned to'],['Status'],['Task'],['','','act']],L.map(r=>({cls:r.status==UNP?'un':'',c:[fmtDT(r.received),esc(r.ref),r.box==me.u?'Mine':esc(r.mailbox||'Company'),esc(r.fromName||r.fromEmail),`<b>${esc(r.subject)}</b>${r.demo?' <span class="b w">DEMO DATA</span>':''}`,esc(r.category),esc(r.assignee||''),bdg(r.status),esc(taskLine(r)),`<button class="s sm" onclick="emlOpen('${r.ref}')">Open</button>${r.box==me.u&&!r.taskRef&&r.status!=FILED?` <button class="sm" onclick="newTaskFromEml('${r.ref}')">Create task</button>`:''}${canFile(r)&&r.status!=FILED?` <button class="s sm" title="Move to folder" onclick="emlFileM('${r.ref}')">📁</button>`:''}`]})))}</div>`}
@@ -2411,12 +2498,12 @@ function mboxTick(){const m=db.mbx.find(x=>x.u==me.u),s=db.settings.mail;if(!m||
 let tmP='30';
 function tmPeriod(){const t=td();return tmP=='1'?{f:t,t,l:'Today'}:tmP=='7'?{f:ad(-6),t,l:'Last 7 days'}:tmP=='m'?{f:t.slice(0,8)+'01',t,l:'This month'}:{f:ad(-29),t,l:'Last 30 days'}}
 function scopeTasks(){const S=new Set(viewScope());return db.tasks.filter(t=>S.has(t.assignee)||t.assignedByU==me.u||(me.role=='am'&&isMg(t))||isAdm()||me.role=='gm')}
-function teamV(){tmP={today:'1',week:'7',month:'m'}[gd.p]||'7';const S=viewScope(),P=tmPeriod(),T=scopeTasks(),open=T.filter(tkOpen),now=Date.now();
+function teamV(){tmP={today:'1',week:'7',month:'m'}[gd.p]||'7';const S=gdScope(),fl=!!(gd.dept||gd.emp),SS=new Set(S),P=tmPeriod(),T=scopeTasks().filter(t=>!fl||SS.has(t.assignee)),open=T.filter(tkOpen),now=Date.now();
  const ttl={admin:'GN Master – Central Management Dashboard',gm:'Company Overview – General Manager',tm:'Projects Department – Technical Manager',am:'Accounts & Operations Overview',pm:'Proposal Team Overview'}[me.role]||'Team Overview';
- const SS=new Set(S),TT=()=>scopeTasks(),OO=()=>TT().filter(tkOpen),em_=()=>db.eml.filter(r=>(r.box||'company')=='company');
- const K=[['Open tasks',tk_(OO),''],['Awaiting acknowledgement',tk_(()=>OO().filter(t=>t.status==TS[0])),'r'],['In progress',tk_(()=>OO().filter(t=>['Acknowledged','In Progress'].includes(t.status))),''],['Waiting / on hold',tk_(()=>OO().filter(t=>['Waiting for Information','On Hold'].includes(t.status))),'w'],['Pending review / approval',tk_(()=>OO().filter(t=>t.status=='Pending Review')),'w'],['Overdue',tk_(()=>OO().filter(tOd)),'r'],['Due within 2 days',tk_(()=>OO().filter(tSoon)),'w'],['Completed – '+P.l.toLowerCase(),tk_(()=>TT().filter(t=>t.status=='Completed'&&inR(dOf(t.completedAt),P.f,P.t))),'g'],['Additional mgmt tasks open',tk_(()=>OO().filter(isMg)),'']];
- if(['admin','gm'].includes(me.role))K.push(['Unprocessed company emails',()=>em_().filter(r=>r.status==UNP).map(r=>['eml',r]),'r'],['Emails allocated – '+P.l.toLowerCase(),()=>db.eml.filter(r=>r.assignedAt&&inR(dOf(r.assignedAt),P.f,P.t)).map(r=>['eml',r]),''],['Emails filed in folders – '+P.l.toLowerCase(),()=>em_().filter(r=>r.status==FILED&&inR(dOf(r.filedAt),P.f,P.t)).map(r=>['eml',r]),''],['Emails returned (wrongly allocated) – '+P.l.toLowerCase(),()=>em_().filter(r=>r.returnedAt&&inR(dOf(r.returnedAt),P.f,P.t)).map(r=>['eml',r]),'w']);
- if(me.role=='am')K.push(['Operational activities pending',()=>db.ops.filter(r=>r.status!='Completed').map(r=>['ops',r]),'w'],['Operational activities overdue',()=>db.ops.filter(r=>od('ops',r)).map(r=>['ops',r]),'r']);
+ const TT=()=>scopeTasks().filter(t=>!fl||SS.has(t.assignee)),inE=r=>!fl||SS.has(r.assignee),OO=()=>TT().filter(tkOpen),em_=()=>db.eml.filter(r=>(r.box||'company')=='company'&&inE(r));
+ const K=[['Open tasks',tk_(OO),''],['Awaiting acknowledgement',tk_(()=>OO().filter(t=>t.status==TS[0])),'r'],['In progress',tk_(()=>OO().filter(t=>['Acknowledged','In Progress'].includes(t.status))),'v'],['Waiting / on hold',tk_(()=>OO().filter(t=>['Waiting for Information','On Hold'].includes(t.status))),'w'],['Pending review / approval',tk_(()=>OO().filter(t=>t.status=='Pending Review')),'t'],['Overdue',tk_(()=>OO().filter(tOd)),'r'],['Due within 2 days',tk_(()=>OO().filter(tSoon)),'w'],['Completed – '+P.l.toLowerCase(),tk_(()=>TT().filter(t=>t.status=='Completed'&&inR(dOf(t.completedAt),P.f,P.t))),'g'],['Additional mgmt tasks open',tk_(()=>OO().filter(isMg)),'']];
+ if(['admin','gm'].includes(me.role))K.push(['Unprocessed company emails',()=>em_().filter(r=>r.status==UNP).map(r=>['eml',r]),'r'],['Emails allocated – '+P.l.toLowerCase(),()=>db.eml.filter(r=>r.assignedAt&&inE(r)&&inR(dOf(r.assignedAt),P.f,P.t)).map(r=>['eml',r]),''],['Emails filed in folders – '+P.l.toLowerCase(),()=>em_().filter(r=>r.status==FILED&&inR(dOf(r.filedAt),P.f,P.t)).map(r=>['eml',r]),''],['Emails returned (wrongly allocated) – '+P.l.toLowerCase(),()=>em_().filter(r=>r.returnedAt&&inR(dOf(r.returnedAt),P.f,P.t)).map(r=>['eml',r]),'w']);
+ if(me.role=='am')K.push(['Operational activities pending',()=>db.ops.filter(r=>inE(r)&&r.status!='Completed').map(r=>['ops',r]),'w'],['Operational activities overdue',()=>db.ops.filter(r=>inE(r)&&od('ops',r)).map(r=>['ops',r]),'r']);
  const ER=S.map(n=>{const p=perf(n,P.f,P.t),e=empOf(n)||{};return{n,e,p}});
  const deps=[...new Set(ER.map(x=>x.e.dept||'—'))];
  const bot=[...open.filter(t=>t.status==TS[0]&&now-Date.parse(t.allocatedAt||t.created)>24*36e5).map(t=>['Not acknowledged > 24 h',t,(now-Date.parse(t.allocatedAt))/36e5]),...open.filter(t=>t.status=='Pending Review'&&now-Date.parse(t.submittedAt||t.allocatedAt)>48*36e5).map(t=>['Waiting for approval > 48 h',t,(now-Date.parse(t.submittedAt||t.allocatedAt))/36e5]),...open.filter(tOd).map(t=>['Overdue',t,null]),...open.filter(t=>t.status=='Waiting for Information').map(t=>['Waiting for information',t,null])];
@@ -2439,15 +2526,30 @@ function teamV(){tmP={today:'1',week:'7',month:'m'}[gd.p]||'7';const S=viewScope
 let empSel='';
 function empvV(){const S=viewScope();if(!S.includes(empSel))empSel=S[0]||'';const e=empOf(empSel)||{};
  return `<div class="top"><div><h2>Employee Dashboards</h2><p>Select an employee to view their individual dashboard, task status, activities and KPIs.</p></div><div class="row">${sel('',S.map(n=>[n,n+((empOf(n)||{}).desig?' — '+empOf(n).desig:'')]),empSel,"empSel=this.value;draw()")}<button onclick="newTaskDlg({kind:'mgmt',assignee:empSel})">+ Assign task to ${esc(empSel.split(' ')[0]||'')}</button><button class="s" onclick="rp.emp=empSel;exportRep(taskRep('tk_kpi'),'xlsx');rp.emp=''">KPI Excel</button></div></div>
- ${empSel?`<div class="card mb"><div class="row"><div class="av">${esc(initials(empSel))}</div><div><b>${esc(empSel)}</b><br><span class="muted sm">${esc(e.desig||'')} · ${esc(e.dept||'')} · login: ${esc((userOf(empSel)||{}).u||'—')}</span></div></div></div>${empDash(empSel,true)}`:'<div class="empty">No employees in your scope</div>'}`}
-let tc={emp:'',dept:'',st:'',pr:'',kind:'',by:'',q:'',od:false};
-function tctlV(){const T=scopeTasks(),q=tc.q.toLowerCase();
- const L=T.filter(t=>(!tc.emp||t.assignee==tc.emp)&&(!tc.dept||t.dept==tc.dept)&&(!tc.st||t.status==tc.st)&&(!tc.pr||t.priority==tc.pr)&&(!tc.kind||(tc.kind=='mgmt'?isMg(t):isWf(t)))&&(!tc.by||t.assignedBy==tc.by)&&(!tc.od||tOd(t))&&(!q||[t.ref,t.title,t.desc,t.emlRef,t.enqRef].join(' ').toLowerCase().includes(q))).sort((a,b)=>String(b.allocatedAt||b.created).localeCompare(String(a.allocatedAt||a.created)));window.__tcL=L;
- const bys=[...new Set(T.map(t=>t.assignedBy).filter(Boolean))];
- return `<div class="top"><div><h2>Task Control</h2><p>Every task and email allocation in your scope – who allocated it, who is responsible, acknowledgement, progress and approval. Open a task to reassign, change priority or deadline, or approve.</p></div><div class="row"><button onclick="newTaskDlg({kind:'mgmt'})">+ Assign task</button><button class="s" onclick="xTasks(window.__tcL,'Task Control register','xlsx')">Excel</button><button class="s" onclick="xTasks(window.__tcL,'Task Control register','pdf')">PDF</button></div></div>
- <div class="card mb"><div class="row">${sel('',viewScope(),tc.emp,"tc.emp=this.value;draw()",'All employees')}${sel('',db.depts,tc.dept,"tc.dept=this.value;draw()",'All departments')}${sel('',TS,tc.st,"tc.st=this.value;draw()",'All status')}${sel('',PR,tc.pr,"tc.pr=this.value;draw()",'All priorities')}${sel('',[['mgmt','Additional management tasks'],['wf','Allocated tasks / emails']],tc.kind,"tc.kind=this.value;draw()",'All types')}${sel('',bys,tc.by,"tc.by=this.value;draw()",'Allocated by – all')}<label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" ${tc.od?'checked':''} onchange="tc.od=this.checked;draw()" style="width:18px;height:18px;min-height:0">Overdue only</label><input placeholder="Search…" value="${esc(tc.q)}" onchange="tc.q=this.value;draw()" style="flex:1 1 160px"><button class="s sm" onclick="tc={emp:'',dept:'',st:'',pr:'',kind:'',by:'',q:'',od:false};draw()">Clear</button></div></div>
- <div class="kpis">${TS.map(s=>`<div class="kpi c ${bc(s)=='r'?'r':bc(s)=='g'?'g':bc(s)=='w'?'w':''} ${tc.st==s?'sel':''}" onclick="tc.st=tc.st=='${s}'?'':'${s}';draw()"><b>${T.filter(t=>t.status==s).length}</b><span>${esc(s)}</span></div>`).join('')}</div>
- <div class="card tw">${tbl([['Ref'],['Task','','clip'],['Type'],['Source'],['Allocated by'],['Assigned to'],['Department'],['Allocated'],['Priority'],['Due'],['Ack.'],['Status'],['Review'],['%',1],['','','act']],L.map(t=>({cls:tOd(t)?'od':t.status==TS[0]?'un':'',c:[esc(t.ref),`<b>${esc(t.title)}</b>${t.demo?' <span class="b w">DEMO</span>':''}${t.newReply?' <span class="b bl">📩 New reply</span>':''}`,isMg(t)?'Management':'Allocated',esc(t.emlRef||t.enqRef||t.src||''),esc(t.assignedBy||''),esc(t.assignee),esc(t.dept||''),fmtDT(t.allocatedAt)||fmtD(t.created),bdg(t.priority),fmtD(t.deadline)||'—',bdg(t.ack||'Pending'),bdg(t.status)+stgB(t),esc(t.review||''),(+t.progress||0),`<button class="s sm" onclick="taskOpen('${t.ref}')">Open</button>`]})))}</div><p class="muted sm">${L.length} task(s) · red = overdue · blue edge = awaiting acknowledgement</p>`}
+ ${empSel?`<div class="emp-b"><div class="row"><div class="av">${esc(initials(empSel))}</div><div><b>${esc(empSel)}</b><br><span>${esc(e.desig||'')} · ${esc(e.dept||'')} · login: ${esc((userOf(empSel)||{}).u||'—')}</span></div></div></div>${empDash(empSel,true)}`:'<div class="empty">No employees in your scope</div>'}`}
+const TC0={emp:'',dept:'',st:'',gr:'',pr:'',kind:'',by:'',q:'',od:false};let tc={...TC0};
+/* v26: Task Control – 7 colourful cards, an overview panel, and completed work in its own list. The cards, charts and lists all use the
+ same filters. A card also filters by its status; the other cards keep their numbers then, so you can move from one to the next. */
+const TG=[['done','Completed',['Completed'],'g','#57a801'],['new','New – awaiting acknowledgement',[TS[0]],'','#5a7be0'],['prog','In progress',['Acknowledged','In Progress'],'v','#7a5af8'],['wait','Waiting / On hold',['Waiting for Information','On Hold'],'w','#d9820b'],['rev','Pending review',['Pending Review'],'t','#0e9aa7'],['rej','Rejected / Reopened',['Rejected / Reopened'],'r','#e8590c'],['can','Cancelled',['Cancelled'],'n','#8d96c7']];
+const tcSub=t=>`<b>${esc(t.title)}</b>${t.demo?' <span class="b w">DEMO</span>':''}${t.newReply?' <span class="b bl">📩 New reply</span>':''}${tPriceB(t)}`;
+const tcOpen=t=>`<button class="s sm" onclick="taskOpen('${t.ref}')">Open</button>`;
+function tcRows(L){return tbl([['Ref'],['Task','','clip'],['Allocated by'],['Assigned to'],['Department'],['Allocated'],['Priority'],['Due'],['Ack.'],['Status'],['%',1],['','','act']],L.map(t=>({cls:tOd(t)?'od':t.status==TS[0]?'un':'',c:[esc(t.ref),tcSub(t)+`<br><span class="muted sm">${esc([isMg(t)?'Management task':'Allocated task',t.emlRef||t.enqRef||t.src].filter(Boolean).join(' · '))}</span>`,esc(t.assignedBy||''),esc(t.assignee),esc(t.dept||''),fmtDT(t.allocatedAt)||fmtD(t.created),bdg(t.priority),fmtD(t.deadline)||'—',bdg(t.ack||'Pending'),bdg(t.status)+stgB(t),(+t.progress||0),tcOpen(t)]})))}
+function tcDone(L){return tbl([['Ref'],['Task','','clip'],['Type'],['Assigned to'],['Department'],['Allocated by'],['Allocated'],['Due'],['Completed'],['Approved by'],['','','act']],L.slice().sort((a,b)=>String(b.completedAt||'').localeCompare(String(a.completedAt||''))).map(t=>({c:[esc(t.ref),tcSub(t),isMg(t)?'Management':'Allocated',`<b>${esc(t.assignee)}</b>`,esc(t.dept||''),esc(t.assignedBy||''),fmtDT(t.allocatedAt)||fmtD(t.created),fmtD(t.deadline)||'—',(String(t.completedAt||'').length>10?fmtDT(t.completedAt):fmtD(t.completedAt)||'—')+(t.deadline&&t.completedAt&&dOf(t.completedAt)>t.deadline?' <span class="b w">late</span>':''),esc(t.approvedBy||'—'),tcOpen(t)]})))}
+function tctlV(){const T=isBse()?db.tasks.slice():[...new Set([...scopeTasks(),...db.tasks.filter(isMg)])],q=tc.q.toLowerCase(),g=TG.find(x=>x[0]==tc.gr);
+ const base=T.filter(t=>(!tc.emp||t.assignee==tc.emp)&&(!tc.dept||t.dept==tc.dept)&&(!tc.pr||t.priority==tc.pr)&&(!tc.kind||(tc.kind=='mgmt'?isMg(t):isWf(t)))&&(!tc.by||t.assignedBy==tc.by)&&(!tc.od||tOd(t))&&(!q||[t.ref,t.title,t.desc,t.emlRef,t.enqRef].join(' ').toLowerCase().includes(q))).sort((a,b)=>String(b.allocatedAt||b.created).localeCompare(String(a.allocatedAt||a.created)));
+ const L=base.filter(t=>(!tc.st||t.status==tc.st)&&(!g||g[2].includes(t.status)));window.__tcL=L;
+ const bys=[...new Set(T.map(t=>t.assignedBy).filter(Boolean))],on=x=>tc.gr?tc.gr==x[0]:!!tc.st&&x[2].includes(tc.st),any=tc.gr||tc.st;
+ const n=x=>base.filter(t=>x[2].includes(t.status)).length,pick=x=>`tc.gr=${tc.gr==x[0]?"''":`'${x[0]}'`};tc.st='';draw()`;
+ const op=L.filter(tkOpen),dn=L.filter(t=>t.status=='Completed'),cn=L.filter(t=>t.status=='Cancelled'),bo=base.filter(tkOpen);
+ const sec=(k,title,hint,inner,c)=>`<section class="tc-s ${k}"><div class="tc-sh"><h3>${title}</h3><b>${c}</b><span>${hint}</span></div><div class="card tw">${inner}</div></section>`;
+ return `<div class="top"><div><h2>Task Control</h2><p>Every task and email allocation in your scope. Open a task to reassign, change priority or deadline, or approve.</p></div><div class="row"><button onclick="newTaskDlg({kind:'mgmt'})">+ Assign task</button><button class="s" onclick="imp('tasks')">Import CSV</button><button class="s" onclick="xTasks(window.__tcL,'Task Control register','xlsx')">Excel</button><button class="s" onclick="xTasks(window.__tcL,'Task Control register','pdf')">PDF</button></div></div>
+ <div class="card mb"><div class="row">${sel('',gdBase(),tc.emp,"tc.emp=this.value;draw()",'All employees')}${sel('',db.depts,tc.dept,"tc.dept=this.value;draw()",'All departments')}${sel('',TS,tc.st,"tc.st=this.value;tc.gr='';draw()",'All status')}${sel('',PR,tc.pr,"tc.pr=this.value;draw()",'All priorities')}${sel('',[['mgmt','Additional management tasks'],['wf','Allocated tasks / emails']],tc.kind,"tc.kind=this.value;draw()",'All types')}${sel('',bys,tc.by,"tc.by=this.value;draw()",'Allocated by – all')}<label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" ${tc.od?'checked':''} onchange="tc.od=this.checked;draw()" style="width:18px;height:18px;min-height:0">Overdue only</label><input placeholder="Search…" value="${esc(tc.q)}" onchange="tc.q=this.value;draw()" style="flex:1 1 160px"><button class="s sm" onclick="tc={...TC0};draw()">Clear</button></div></div>
+ <div class="kpis tc-k ${any?'picked':''}">${TG.map(x=>`<div class="kpi c ${x[3]} ${on(x)?'sel':''}" role="button" tabindex="0" data-g="${x[0]}" onclick="${pick(x)}"><b>${n(x)}</b><span>${esc(x[1])}</span>${x[0]=='done'?`<small>${base.length?Math.round(n(x)/base.length*100):0}% of ${base.length} task${gdN(base.length)}</small>`:''}</div>`).join('')}</div>
+ ${base.length?`<div class="gd-g2 mb"><section class="gd-card"><div class="gd-h"><div><h3>Tasks by status</h3><p>Click a status to list it</p></div></div>${rpDonut(TG.map(x=>[x[1],n(x),x[4]]),'tasks',TG.map(pick))}</section>
+ <section class="gd-card"><div class="gd-h"><div><h3>Open work by person</h3><p>${bo.length} open · ${bo.filter(tOd).length} overdue · click a name to filter</p></div></div>${rpBars(cnt(bo,t=>t.assignee),(k,i)=>['#2740a8','#0e9aa7','#7a5af8','#57a801','#d9820b','#5a7be0','#c2410c','#3f8a00','#0a1150','#8d96c7'][i],k=>`tc.emp='${esc(k)}';draw()`)}</section></div>`:''}
+ ${op.length||!any||tc.st&&!['Completed','Cancelled'].includes(tc.st)||g&&!['done','can'].includes(g[0])?sec('o','Open tasks','red = overdue · blue edge = awaiting acknowledgement',tcRows(op),op.length):''}
+ ${dn.length||(!any&&!tc.od)||tc.gr=='done'||tc.st=='Completed'?sec('d','Completed tasks','latest first',tcDone(dn),dn.length):''}
+ ${tc.gr=='can'||tc.st=='Cancelled'?sec('c','Cancelled tasks','',tcRows(cn),cn.length):cn.length?`<details class="gd-more"><summary>Cancelled tasks (${cn.length})</summary><div class="tw">${tcRows(cn)}</div></details>`:''}`}
 let av={mode:'day',date:td(),emp:'',dept:''};
 function actRows(f,t){return viewScope().filter(n=>(!av.emp||n==av.emp)&&(!av.dept||(empOf(n)||{}).dept==av.dept)).map(n=>{const p=perf(n,f,t),e=empOf(n)||{};return[n,e.dept||'',p.emR,p.emA,p.asg,p.acc,p.mgmt,p.done,p.open,p.od,p.fu,p.qp,p.qs,p.proj,p.ops,p.appr]})}
 const ACTC=[{h:'Employee'},{h:'Department'},{h:'Emails received',t:'int'},{h:'Emails allocated',t:'int'},{h:'Tasks assigned',t:'int'},{h:'Tasks accepted',t:'int'},{h:'Mgmt tasks assigned',t:'int'},{h:'Tasks completed',t:'int'},{h:'Tasks pending (now)',t:'int'},{h:'Overdue (now)',t:'int'},{h:'Customer follow-ups',t:'int'},{h:'Quotations prepared',t:'int'},{h:'Quotations submitted',t:'int'},{h:'Project activities',t:'int'},{h:'Operational activities',t:'int'},{h:'Pending approvals (now)',t:'int'}];
