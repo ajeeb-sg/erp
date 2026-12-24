@@ -251,13 +251,16 @@ function quoGuard(U, old, set, X, op) {
   delete set.approvedBy; delete set.approvedAt; delete set.approver;
   if (!old) {
     const team = c.quoTeam.includes(set.by); set.version = set.version || 1;
-    if (!team || U.role === 'admin') { if (U.role === 'admin') for (const k in keep) if (keep[k] !== undefined) set[k] = keep[k]; return null }
+    if (!team || U.role === 'admin') { if (U.role === 'admin') for (const k in keep) if (keep[k] !== undefined) set[k] = keep[k]; if (!team && set.status === 'Submitted for Approval' && !set.approver) set.approver = set.by === c.quoApprover ? c.quoAltApprover : c.quoApprover; return null }
     if (!['Draft', 'Submitted for Approval'].includes(set.status || 'Draft')) set.status = 'Draft';
     if (set.status === 'Submitted for Approval') set.approver = set.by === c.quoApprover ? c.quoAltApprover : c.quoApprover;
     return null;
   }
   const by = 'by' in set ? set.by : old.by, team = c.quoTeam.includes(by) || c.quoTeam.includes(old.by);
-  if (!team) return null;
+  if (!team) { // prepared outside the proposal team: not restricted, but the approver and the approval are recorded
+    if (set.status === 'Submitted for Approval') set.approver = by === c.quoApprover ? c.quoAltApprover : c.quoApprover;
+    if (set.status === 'Approved and Ready for Submission' && me && me === old.approver && me !== old.by) { set.approvedBy = me; set.approvedAt = new Date().toISOString() }
+    return null }
   const os = old.status, ns = 'status' in set ? set.status : os, apr = old.approver;
   const locked = !!os && !['Draft', 'Returned for Correction'].includes(os);
   if (locked && ns !== 'Draft' && ns !== 'Cancelled') {
@@ -407,8 +410,16 @@ function migrateCats() { // 2026-12 (v23): 10 email categories reduced to 5; dep
     if (n) audit(null, `Email categories reduced to 5: ${n} emails moved to the new categories`);
     setkv('mig:cat5', true) });
 }
+const STAGE_OLD = { 'Estimation submitted': 'Quotation sent to customer', 'Task completed': '' };
+function migrateStages() { // 2026-12 (v26): work stage "Estimation submitted" merged into "Quotation sent to customer"; "Task completed" is no longer a stage
+  if (kv('mig:stage26', false)) return;
+  tx(() => { const rev = nextRev(); let n = 0;
+    for (const r of Q.recColl.all('tasks')) { const t = JSON.parse(r.data); if (Object.hasOwn(STAGE_OLD, t.stage)) { t.stage = STAGE_OLD[t.stage]; putRec('tasks', t.ref, t, rev); n++ } }
+    if (n) audit(null, `Work stages simplified: ${n} tasks moved to the new stages`);
+    setkv('mig:stage26', true) });
+}
 function migrate() { // upgrade older databases: Asif's designation, quotation workflow settings and statuses
-  migratePM(); migrateStaff(); migrateCats();
+  migratePM(); migrateStaff(); migrateCats(); migrateStages();
   if (!getRec('doc', 'mfold')) tx(() => putRec('doc', 'mfold', { v: MFOLD.slice() }, nextRev()));
   if (kv('mig:quo2', false)) return;
   tx(() => { const rev = nextRev(); const st = getRec('doc', 'settings');
@@ -464,6 +475,7 @@ function guard(U, c, id, old, op, X) {
   if (c === 'mailLog' || c === 'zohoLog') return old ? 'append only' : (priv ? null : 'not permitted');
   if (c === 'notes') { if (!old) return null; if (!canSee(U, c, old, X)) return 'not permitted'; for (const k of Object.keys(set)) if (k !== 'read') delete set[k]; return null }
   if (!BUS.includes(c)) return 'unknown collection';
+  if (c === 'tasks' && Object.hasOwn(STAGE_OLD, set.stage)) set.stage = STAGE_OLD[set.stage]; // a page still open on the older version
   if (op.del) return r === 'admin' ? null : 'only GN Master can delete records';
   if (!old) {
     const d = set;
@@ -551,7 +563,7 @@ function importLegacy(U, o) {
         const r = { ...r0, hist: r0.hist || [] }; const f = OWN[k]; if (r[f]) r[f] = mp(r[f]);
         if (k === 'eml') r.box = r.box || 'company';
         if (k === 'quo') quoLegacy(r);
-        if (k === 'tasks') { r.kind = r.kind || 'mgmt'; if (r.status === 'Assigned') r.status = TS0 }
+        if (k === 'tasks') { r.kind = r.kind || 'mgmt'; if (r.status === 'Assigned') r.status = TS0; if (Object.hasOwn(STAGE_OLD, r.stage)) r.stage = STAGE_OLD[r.stage] }
         putRec(k, r.ref, r, rev); added++;
         const num = +String(r.ref).split('-')[1] || 0; if (num > kv('n:' + k, 0)) setkv('n:' + k, num);
       }
@@ -607,7 +619,7 @@ function init() {
     if (!allUsers().length) { putUser(mkUser('gn', 'GN Master Management', 'admin', '', INIT_PW.admin)); EMPS.forEach(([name, , , u, role]) => putUser(mkUser(u, name, role, name, INIT_PW.staff))) }
     if (process.env.SEED_DEMO === '1') seedDemo(rev);
     // these one-time upgrades describe changes already built into EMPS above
-    setkv('mig:pm1', true); setkv('mig:amal1', true); setkv('mig:sid1', true); setkv('mig:fatima1', true); setkv('mig:quo2', true); setkv('mig:cat5', true);
+    setkv('mig:pm1', true); setkv('mig:amal1', true); setkv('mig:sid1', true); setkv('mig:fatima1', true); setkv('mig:quo2', true); setkv('mig:cat5', true); setkv('mig:stage26', true);
     setkv('init', true);
     audit(null, `Server database initialised (${EMPS.length} employee accounts and GN Master; every account must set a new password at first sign-in)`);
   });

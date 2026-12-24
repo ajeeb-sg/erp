@@ -181,6 +181,8 @@ async function main() {
   r = await fathima.sync([{ c: 'tasks', id: tref, set: { ref: tref, kind: 'wf', title: 'Collect supplier quotes', assignee: 'Asif Ahamed', status: 'Assigned – Awaiting Acknowledgement', priority: 'High', deadline: '2030-01-01', hist: [] } }]);
   assert.equal(r.applied, 1, JSON.stringify(r)); ok('Fathima assigns a task to Asif');
   st = await asif.state(); let t = st.recs.find(x => x.c === 'tasks' && x.id === tref); assert.ok(t); assert.equal(t.d.assignedByU, 'fathima'); ok('Asif sees it on his own computer');
+  r = await asif.sync([{ c: 'tasks', id: tref, set: { stage: 'Estimation submitted' } }]); assert.equal(r.applied, 1);
+  assert.equal((await asif.state()).recs.find(x => x.id === tref).d.stage, 'Quotation sent to customer'); ok('the old work stage “Estimation submitted” is saved as “Quotation sent to customer”');
   st = await absar.state(); assert.ok(!st.recs.some(x => x.c === 'tasks')); ok('Absar (not involved) does not see it');
   r = await asif.sync([{ c: 'tasks', id: tref, set: { status: 'In Progress', priority: 'Low' }, app: { hist: ['started'] } }]);
   st = await fathima.state(); t = st.recs.find(x => x.id === tref).d; assert.equal(t.status, 'In Progress'); assert.equal(t.priority, 'High'); assert.deepEqual(t.hist, ['started']); ok('Asif’s status flows back to Fathima; locked fields (priority) stay');
