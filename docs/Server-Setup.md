@@ -190,7 +190,7 @@ az ad app federated-credential create --id 1199d742-bc8d-4f26-9ca1-acef31ec2fc7 
 ### Azure ഇല്ലാതെ (ഓഫീസ് കമ്പ്യൂട്ടർ)
 Managed identity Azure-ൽ മാത്രമേ ഉള്ളൂ. ഓഫീസ് കമ്പ്യൂട്ടറിൽ ServeGas tenant-ൽ ഒരു single-tenant app registration ഉണ്ടാക്കി അതിന്റെ client secret `M365_CLIENT_SECRET`-ൽ ഇടുക; Exchange ഘട്ടങ്ങൾ മുകളിലത്തെ പോലെ തന്നെ, ആ app ID ഉപയോഗിച്ച്. Secret ഉണ്ടെങ്കിൽ സെർവർ അതാണ് ഉപയോഗിക്കുക.
 
-### സ്വന്തം mailbox (My Email Account)
+### സ്വന്തം mailbox (My Mailbox → Email settings)
 GN Master, Employee master-ൽ ആ ജീവനക്കാരന്റെ email വിലാസം ചേർക്കണം. ശേഷം ജീവനക്കാരൻ **Connect my mailbox** അമർത്തിയാൽ സെർവർ ആ mailbox മാത്രം വായിക്കും. ഒരാൾക്ക് മറ്റൊരാളുടെ വിലാസം ടൈപ്പ് ചെയ്ത് വായിക്കാൻ പറ്റില്ല.
 
 ## TEST VERSION ഡാറ്റ സെർവറിലേക്ക് മാറ്റാൻ
