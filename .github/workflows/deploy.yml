@@ -1,0 +1,113 @@
+# Every pull request: tests only.
+# Every push to main: tests, database backup, then deploy to https://servegas-erp.azurewebsites.net.
+# A release needs a new "version" in package.json; if that version is already live, nothing is deployed.
+name: Test and deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: test (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mode: normal, flag: '' }
+          - { mode: azure, flag: '--live' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node --disable-warning=ExperimentalWarning server/test.js ${{ matrix.flag }}
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency: # one deploy at a time; never stop one halfway
+      group: deploy-servegas-erp
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # sign in to Azure without a stored password
+    env:
+      APP: servegas-erp
+      GROUP: rg-servegas-erp
+      SITE: https://servegas-erp.azurewebsites.net
+      KUDU: https://servegas-erp.scm.azurewebsites.net
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Managed identity id-servegas-erp-deploy: it can manage only this web app, and only runs from main can use it.
+      # These ids are not secrets.
+      - name: Sign in to Azure
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: 9a681f68-f1ee-4302-99f8-8d4207ef07f7
+          tenant-id: 696e38f2-bfcf-475b-9f44-c5a657793af5
+          subscription-id: 85647f61-6192-46cb-be24-f6987dcc640b
+
+      - name: Compare with the live version
+        id: version
+        run: |
+          new=$(jq -er .version package.json)
+          [[ $new =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Unexpected version in package.json"; exit 1; }
+          live=$(curl -fsS -m 30 --retry 3 "$SITE/api/info" | jq -r .version) || live=unknown
+          echo "New: $new  Live: $live"
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+          if [ "$new" = "$live" ]; then
+            echo "::warning::Version $new is already live, so nothing was deployed. Raise the version in package.json to release."
+          else
+            echo "deploy=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Back up the database
+        if: steps.version.outputs.deploy == 'yes'
+        env:
+          FILE: /home/predeploy/erp-before-v${{ steps.version.outputs.new }}-run${{ github.run_id }}-${{ github.run_attempt }}.sqlite
+        run: |
+          cmd="mkdir -p /home/predeploy && sqlite3 -readonly /home/data/erp.sqlite '.backup $FILE' && sqlite3 -readonly $FILE 'PRAGMA integrity_check'"
+          jq -n --arg c "sh -c \"$cmd\"" '{dir: "/home", command: $c}' > "$RUNNER_TEMP/backup.json"
+          result=$(az rest --resource https://management.azure.com/ -m post -u "$KUDU/api/command" --body "@$RUNNER_TEMP/backup.json" --query Output -o tsv | tr -d '[:space:]')
+          [ "$result" = ok ] || { echo "::error::The database backup failed, so nothing was deployed."; exit 1; }
+          echo "Backup saved: $FILE"
+
+      - name: Deploy
+        if: steps.version.outputs.deploy == 'yes'
+        run: |
+          git archive --format=zip -o "$RUNNER_TEMP/erp.zip" HEAD
+          timeout 600 az webapp deploy -g "$GROUP" -n "$APP" --src-path "$RUNNER_TEMP/erp.zip" --type zip --track-status false -o none
+
+      - name: Wait for the new version
+        if: steps.version.outputs.deploy == 'yes'
+        env:
+          NEW: ${{ steps.version.outputs.new }}
+        run: |
+          for _ in $(seq 60); do
+            v=$(curl -fsS -m 10 "$SITE/api/info" 2>/dev/null | jq -r .version) || v=
+            ready=$(curl -fsS -m 10 "$SITE/api/health" 2>/dev/null | jq -r .ready) || ready=
+            echo "$(date -u +%T) version=$v ready=$ready"
+            if [ "$v" = "$NEW" ] && [ "$ready" = true ]; then echo "::notice::Version $NEW is live."; exit 0; fi
+            sleep 10
+          done
+          echo "::error::Version $NEW is not up after 10 minutes. Check the log stream of the web app."
+          exit 1
