@@ -652,6 +652,11 @@ function canSee(U, c, d, X) {
   if (r === 'am') return c === 'ops' || (c === 'tasks' && d.kind !== 'wf') || AM_DEPTS.includes(d.dept) || o.some(n => X.amTeam.has(n));
   return false;
 }
+/* v37: the Accounts & Operations Manager reads every business record like the General Manager, and the Technical Manager gets them for the
+   Reports and Day-wise pages (marked x = outside the team); canSee still decides what may be changed. Personal mailboxes and other people's drafts stay private. */
+function canRead(U, c, d, X) {
+  return canSee(U, c, d, X) || ((U.role === 'am' || U.role === 'tm') && BUS.includes(c) && !(c === 'tasks' && d.draft) && !(c === 'eml' && d.box && d.box !== 'company'));
+}
 function isTaskMgr(U, t, X) {
   if (U.role === 'admin' || U.role === 'gm') return true;
   if (t.assignedByU === U.u) return true;
@@ -703,10 +708,10 @@ function stateFor(U, since, aud) {
   for (const r of rows) {
     if (r.del) { if (since > 0) del.push({ c: r.coll, id: r.id }); continue }
     const d = JSON.parse(r.data);
-    if (canSee(U, r.coll, d, X)) recs.push({ c: r.coll, id: r.id, d }); else if (since > 0) del.push({ c: r.coll, id: r.id });
+    if (canRead(U, r.coll, d, X)) recs.push(U.role === 'tm' && !canSee(U, r.coll, d, X) ? { c: r.coll, id: r.id, d, x: 1 } : { c: r.coll, id: r.id, d }); else if (since > 0) del.push({ c: r.coll, id: r.id });
   }
-  const full = ['admin', 'gm', 'bse'].includes(U.role);
-  const teamU = U.role === 'tm' ? new Set(allUsers().filter(x => X.team.has(x.emp)).map(x => x.u).concat(U.u)) : U.role === 'pm' ? new Set(allUsers().filter(x => X.pteam.has(x.emp)).map(x => x.u).concat(U.u)) : new Set([U.u]);
+  const full = ['admin', 'gm', 'am', 'tm', 'bse'].includes(U.role);
+  const teamU = U.role === 'pm' ? new Set(allUsers().filter(x => X.pteam.has(x.emp)).map(x => x.u).concat(U.u)) : new Set([U.u]);
   const A = (aud > 0 ? Q.audSince.all(aud) : Q.audLast.all(4000)).filter(a => full || teamU.has(a.un)).map(a => ({ id: a.id, iso: a.iso, t: new Date(a.iso).toLocaleString('en-GB'), u: a.u, un: a.un, x: a.x }));
   return { rev: kv('rev', 0), aud: Q.audMax.get().m, recs, del, audit: A, users: allUsers().map(pubUser), me: { ...pubUser(U), desig: (X.emps.find(e => e.name === U.emp) || {}).desig || '' }, serverTime: nowISO(), tz: process.env.TZ };
 }
@@ -887,7 +892,7 @@ window.fetch=async function(input,opt){const url=typeof input=='string'?input:(i
  return new Response(JSON.stringify(r.j),{status:r.s,headers:{'Content-Type':'application/json'}})};
 function tbDownload(name,href){const a=document.createElement('a');a.href=href;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500)}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="/api/files/"]');if(!a)return;e.preventDefault();tbLoad();const f=D.files[a.getAttribute('href').slice(11)];if(!f)return uiSay('File not found');
- const U=curUser(),[c,r]=findRef(f.ref);if(!U||!r||!canSee(U,c,r,ctx()))return uiSay('Not permitted');tbDownload(f.name,f.data)},true);
+ const U=curUser(),[c,r]=findRef(f.ref);if(!U||!r||!canRead(U,c,r,ctx()))return uiSay('Not permitted');tbDownload(f.name,f.data)},true);
 setInterval(()=>{if(tbInit)deadlineJob()},10*60e3);setTimeout(()=>{if(tbInit)deadlineJob()},5e3);
 window.TB={seq:k=>{tbEnsure();return tx(()=>nextRef(k))},backup:()=>{tbLoad();return{format:'servegas-erp-test-backup',exported:nowISO(),db:D}}};
 
@@ -998,16 +1003,17 @@ async function api(path,o){o=o||{};const hasB=o.body!==undefined;const r=await f
 const sj=v=>JSON.stringify(v===undefined?null:v);
 function eachRec(fn){Object.keys(KEYS).forEach(c=>(db[c]||[]).forEach(r=>{const id=r&&r[KEYS[c]];if(id)fn(c,String(id),r)}));Object.entries(db.daily||{}).forEach(([d,r])=>fn('daily',d,r));DOCK.forEach(k=>fn('doc',k,{v:db[k]}))}
 function snapAll(){SY.snap=new Map();eachRec((c,id,r)=>SY.snap.set(c+'|'+id,sj(r)))}
-function diff(){const ops=[],seen=new Set();
+function diff(){const ops=[],seen=new Set(),back=[];
  eachRec((c,id,r)=>{const k=c+'|'+id;seen.add(k);const cur=sj(r),old=SY.snap.get(k);if(cur===old)return;
   if(old==null){ops.push({c,id,set:JSON.parse(cur),k,cur});return}
   const o=JSON.parse(old)||{},n=JSON.parse(cur)||{},set={},app={};
+  if(viewOnly(c,o)){back.push([c,id,o]);return} // a linked record of somebody else: the server would refuse it
   new Set([...Object.keys(o),...Object.keys(n)]).forEach(f=>{const a=sj(o[f]),b=sj(n[f]);if(a===b)return;
    if(Array.isArray(o[f])&&Array.isArray(n[f])&&n[f].length>o[f].length&&sj(n[f].slice(0,o[f].length))===a)app[f]=n[f].slice(o[f].length);
    else set[f]=n[f]===undefined?null:n[f]});
   ops.push({c,id,set,app,k,cur})});
  for(const k of [...SY.snap.keys()])if(!seen.has(k)){const i=k.indexOf('|'),c=k.slice(0,i),id=k.slice(i+1);if(BUSC.includes(c)&&me&&me.role=='admin')ops.push({c,id,del:true,k,cur:null});else SY.snap.delete(k)}
- return ops}
+ back.forEach(([c,id,o])=>placeRec(c,id,o));return ops}
 function save(){if(!me)return;SY.dirty=true;kick()}
 function kick(d){clearTimeout(SY.t);SY.t=setTimeout(cycle,d==null?25:d)}
 function setNet(ok,err){SY.online=ok;let e=$('#net');if(ok){if(e)e.remove();return}if(!e){e=document.createElement('div');e.id='net';e.style.cssText='position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:50;background:#c62828;color:#fff;padding:6px 14px;border-radius:0 0 8px 8px;font-size:12px';document.body.appendChild(e)}e.textContent='Not connected to the ServeGas ERP server – changes will be saved when the connection returns'+(err&&err.message?' ('+err.message+')':'')}
@@ -1028,9 +1034,13 @@ async function cycle(){if(SY.busy||!me)return;SY.busy=true;let aud=[];
  SY.busy=false;if(SY.dirty||SY.want||SY.full)kick()}
 function placeRec(c,id,d){if(c=='doc'){if(DOCK.includes(id))db[id]=d.v;return}if(c=='daily'){db.daily[id]=d;return}const a=db[c]||(db[c]=[]),kf=KEYS[c];if(!kf)return;const i=a.findIndex(x=>x[kf]==id);if(i>=0)a[i]=d;else if(PREP_C.includes(c))a.unshift(d);else a.push(d)}
 function dropRec(c,id){if(c=='daily'){delete db.daily[id];return}const kf=KEYS[c];if(!kf||!db[c])return;const i=db[c].findIndex(x=>x[kf]==id);if(i>=0)db[c].splice(i,1)}
+/* v37: Abdul Saffdar's Reports and Day-wise pages show all staff. Records outside the Projects team (x) are kept apart in XR, so every other
+ page and every save works with the team's records only; withAll adds them while a report is made or such a record is opened to read. */
+let XR={},ALLV=false;
+function withAll(fn){if(ALLV||!me||me.role!='tm')return fn();const o={};ALLV=true;BUSC.forEach(k=>{o[k]=db[k];db[k]=db[k].concat(Object.values(XR[k]||{}))});try{return fn()}finally{BUSC.forEach(k=>db[k]=o[k]);ALLV=false}}
 function applyState(s,full){
- if(full){db=blank();}
- s.recs.forEach(r=>placeRec(r.c,r.id,r.d));(s.del||[]).forEach(r=>dropRec(r.c,r.id));
+ if(full){db=blank();XR={}}
+ s.recs.forEach(r=>{if(r.x){dropRec(r.c,r.id);(XR[r.c]=XR[r.c]||{})[r.id]=r.d;return}if(XR[r.c])delete XR[r.c][r.id];placeRec(r.c,r.id,r.d)});(s.del||[]).forEach(r=>{if(XR[r.c])delete XR[r.c][r.id];dropRec(r.c,r.id)});
  if(full)db.audit=s.audit.slice();else if(s.audit.length){const have=new Set(db.audit.map(a=>a.id));db.audit.unshift(...s.audit.filter(a=>!have.has(a.id)))}
  if(db.audit.length>6000)db.audit.length=6000;
  db.users=s.users||db.users;db=upgrade(db);SY.rev=s.rev;SY.aud=s.aud;
@@ -1056,7 +1066,7 @@ const WS=['my','mytasks','mbox'],MGV=['team','empv','tctl','act'];
 const ROLE_MODS={admin:ALLM,bse:[...LEGM.filter(m=>!['admin','audit'].includes(m)),'mytasks','tctl'],
  gm:[...MGV,...WS,'day','eml','sync','alloc','enq','quo','meet','ops','zoho','rep','notes','audit'],
  tm:[...MGV,...WS,'enq','quo','meet','day','rep','notes'],
- am:[...MGV,...WS,'ops','zoho','enq','quo','meet','day','rep','notes'],
+ am:[...MGV.filter(m=>m!='act'),...WS.filter(m=>m!='my'),'eml','alloc','ops','zoho','enq','quo','meet','day','rep','notes'],
  pm:[...MGV.filter(m=>m!='team'),...WS,'enq','quo','meet','day','rep','notes'],
  emp:[...WS,'enq','quo','meet','day','rep','notes']};
 /* v26: the separate "Additional Tasks (Management)" page is gone – own ones are in My Tasks, everyone else's in Task Control. A personal
@@ -1067,16 +1077,24 @@ const tasksTo=role=>role=='emp'?'mytasks':'tctl';
  OPS_R – everyone else finds the activities assigned to them in My Tasks. */
 const OPS_R=['admin','gm','am','bse'],hasOps=role=>OPS_R.includes(role);
 /* v32: the Sales & Email Overview page repeated the Overview; only Business Support has the 'dash' page, a saved list with it opens the Overview */
-const modsOf=u=>{const to={tasks:tasksTo(u.role),msync:'mbox'};if(u.role=='pm')to.team='my';if(u.role!='bse')to.dash=['pm','emp'].includes(u.role)?'my':'team';
+/* v37: the Accounts & Operations Manager has no Activity Monitor and no My Dashboard (its parts are in My Tasks); Quotations opens from the
+ Overview card. */
+const AM_TO={act:'empv',my:'mytasks'},isAm=()=>!!me&&me.role=='am';
+const modsOf=u=>{const to={tasks:tasksTo(u.role),msync:'mbox'};if(u.role=='pm')to.team='my';if(u.role=='am')Object.assign(to,AM_TO);if(u.role!='bse')to.dash=['pm','emp'].includes(u.role)?'my':'team';
  const m=[...new Set((u.mods||ROLE_MODS[u.role]).map(x=>to[x]||x))].filter(x=>x!='ops'||hasOps(u.role));return m.length?m:['mytasks']};
-const modChoice=role=>MODS.filter(([k])=>(k!='ops'||hasOps(role))&&(k!='team'||role!='pm')&&(k!='dash'||role=='bse'));
+const modChoice=role=>MODS.filter(([k])=>(k!='ops'||hasOps(role))&&(k!='team'||role!='pm')&&(k!='dash'||role=='bse')&&(role!='am'||!AM_TO[k]));
 const can=m=>me&&modsOf(me).includes(m);
 const priv=()=>me.role!='emp',isAdm=()=>me.role=='admin',isMgr=()=>['admin','gm','tm','am','pm'].includes(me.role),isBse=()=>me.role=='bse',isPm=()=>me.role=='pm';
 /* v31: Asif's report lists name only the proposal team */
 const repEmps=()=>isPm()?viewScope():emps(),repDeps=()=>isPm()?db.depts.filter(d=>viewScope().some(n=>(empOf(n)||{}).dept==d)):db.depts;
 /* v29: Asif and the proposal team (Settings → quotation workflow team) have the shorter menu, 8 cards per person and lists that open from the cards */
 const lite=()=>!!me&&['pm','emp'].includes(me.role)&&inQuoTeam(me.emp);
-const LITE_HID=['enq','quo','meet']; // pages opened from the dashboard instead of the menu
+const LITE_HID=['enq','quo','meet'],navHid=k=>lite()?LITE_HID.includes(k):isAm()&&k=='quo'; // pages opened from the dashboard instead of the menu
+/* v37: records the Accounts & Operations Manager may read but not change (same rule as canSee in server/core.js);
+ the Technical Manager: records outside the team, opened from a report */
+const viewOnly=(k,r)=>{if(me&&me.role=='tm')return!!(r&&XR[k]&&XR[k][r.ref]);if(!isAm()||!r||!r.ref||!BUSC.includes(k))return false;const o=own(k,r),n=me.emp,A=v=>[].concat(v||[]);
+ if(!!n&&(o.includes(n)||A(r.watchers).includes(n)||r.approver==n||r.approvedBy==n||A(r.reviewers).includes(n))||[r.createdBy,r.assignedByU,r.allocByU].includes(me.u)||k=='eml'&&r.box==me.u)return false;
+ return!(k=='ops'||(k=='tasks'&&r.kind!='wf')||AM_DEPTS.includes(r.dept)||o.some(x=>AM_DEPTS.includes((empOf(x)||{}).dept)))};
 const own=(k,r)=>String(r[E[k].own]||'').split(', ').filter(Boolean);
 const empOf=n=>db.emps.find(e=>e.name==n);
 const emps=(keep)=>{const a=db.emps.filter(e=>e.active!==false).map(e=>e.name);[].concat(keep||[]).filter(Boolean).forEach(n=>{if(!a.includes(n))a.push(n)});return a};
@@ -1156,11 +1174,13 @@ function shell(){const {un,nn,nt}=counts(),L=isBse();
  if(me.role=='pm')rt[0]='PROPOSAL MANAGER DASHBOARD';
  const tl=L?'SERVEGAS SOLUTIONS – BUSINESS SUPPORT EXECUTIVE DASHBOARD':'SERVEGAS SOLUTIONS – '+esc(rt[0]),ts=L?'SERVEGAS – BSE DASHBOARD':'SERVEGAS – '+esc(rt[1]),sub=L?`Assigned Employee: ${BSE_NAME}`:`${esc(me.emp?'Employee: '+me.name:me.name)}${me.desig?' · '+esc(me.desig):''}${me.role=='pm'?' · Team Size: '+PTEAM().length+' Members':''}`;
  const ub=k=>L?(k=='eml'):(k=='mbox');
- $('#root').innerHTML=`<div id="app"><nav id="nav"><div class="brand"><img src="${LOGO_W}" alt="ServeGas Solutions"><span>${bs}</span></div>${nav.map(([g,items])=>{const it=items.filter(([k])=>can(k)&&!(LITE_HID.includes(k)&&lite()));return it.length?`<div class="grp">${g}</div>`+it.map(([k,l])=>`<a class="${(view=='msync'?'mbox':view)==k?'on':''}" onclick="go('${k}')"><span>${l}</span>${ub(k)?`<span class="cnt" id="bu" ${un?'':'hidden'}>${un}</span>`:k=='notes'?`<span class="cnt" id="bn" ${nn?'':'hidden'}>${nn}</span>`:(!L&&k=='mytasks')?`<span class="cnt" id="bt" ${nt?'':'hidden'}>${nt}</span>`:''}</a>`).join(''):''}).join('')}<div class="grp">Account</div><a onclick="pwV(true)">Change password</a><a onclick="signOut()">Sign out</a></nav><div id="scrim" onclick="navT(0)"></div>
+ $('#root').innerHTML=`<div id="app"><nav id="nav"><div class="brand"><img src="${LOGO_W}" alt="ServeGas Solutions"><span>${bs}</span></div>${nav.map(([g,items])=>{const it=items.filter(([k])=>can(k)&&!navHid(k));return it.length?`<div class="grp">${g}</div>`+it.map(([k,l])=>`<a class="${(view=='msync'?'mbox':view)==k?'on':''}" onclick="go('${k}')"><span>${l}</span>${ub(k)?`<span class="cnt" id="bu" ${un?'':'hidden'}>${un}</span>`:k=='notes'?`<span class="cnt" id="bn" ${nn?'':'hidden'}>${nn}</span>`:(!L&&k=='mytasks')?`<span class="cnt" id="bt" ${nt?'':'hidden'}>${nt}</span>`:''}</a>`).join(''):''}).join('')}<div class="grp">Account</div><a onclick="pwV(true)">Change password</a><a onclick="signOut()">Sign out</a></nav><div id="scrim" onclick="navT(0)"></div>
  <div class="main"><header class="topbar"><button id="burger" onclick="navT(1)" aria-label="Open menu">☰</button><div class="t"><b><span class="lg">${tl}</span><span class="shrt">${ts}</span></b><span>${sub}</span></div><div class="user"><div class="nm">${esc(me.name)}<br><span>${ROLES[me.role]}</span></div><div class="av" title="${esc(me.name)}">${esc(initials(me.name))}</div></div></header><div id="content"></div></div></div>`;draw()}
 function badges(){const {un,nn,nt}=counts();const a=$('#bu'),b=$('#bn'),c=$('#bt');if(a){a.textContent=un;a.hidden=!un}if(b){b.textContent=nn;b.hidden=!nn}if(c){c.textContent=nt;c.hidden=!nt}}
 const navT=o=>{const n=$('#nav'),s=$('#scrim');if(n){n.classList.toggle('open',!!o);s.classList.toggle('open',!!o)}};
-function go(v){if(v=='tasks'){v=tasksTo(me.role);if(v=='mytasks')mtTab='open'}if(v=='team'&&me.role=='pm')v='my';if(v=='ops'&&!can(v))v='mytasks';if(!can(v=='msync'?'mbox':v))return;view=v;srch='';sflt='';navT(0);shell();window.scrollTo(0,0)}
+/* a person or department outside the team, chosen in Reports, is not carried to the team pages */
+function tmFlt(){const T=viewScope();if([flt.e,gd.emp].some(n=>n&&!T.includes(n)))flt.e=gd.emp='';if([flt.dep,gd.dept].some(d=>d&&!T.some(n=>(empOf(n)||{}).dept==d)))flt.dep=gd.dept=''}
+function go(v){if(v=='tasks'){v=tasksTo(me.role);if(v=='mytasks')mtTab='open'}if(v=='team'&&me.role=='pm')v='my';if(v=='ops'&&!can(v))v='mytasks';if(!can(v=='msync'?'mbox':v))return;if(me.role=='tm'&&!['rep','day'].includes(v))tmFlt();view=v;srch='';sflt='';navT(0);shell();window.scrollTo(0,0)}
 function draw(){const c=$('#content');if(!c)return;KDR=[];const V={dash,day:dayV,eml:emlV,sync:syncV,alloc,zoho:zohoV,rep:repV,notes:notesV,admin:adminV,audit:auditV,my:myV,mytasks:myTasksV,mbox:mboxV,msync:msyncV,team:teamV,empv:empvV,tctl:tctlV,act:actV};try{c.innerHTML=(V[view]||(()=>list(view)))();if(view=='eml')eR();compactK()}catch(e){console.error(e);c.innerHTML=`<div class="note r">Could not display this page: ${esc(e.message)}</div>`}}
 function soft(){if($('#md')||document.querySelector('.dlg')||document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){badges();VIEW_STALE=true}else{VIEW_STALE=false;shell()}}
 
@@ -1184,7 +1204,7 @@ function repSlicer(){const P=dashP();const yrs=[...new Set([...db.enq.map(r=>Str
  return `<div class="chips">${[['all','All'],['day','Day'],['month','Month'],['year','Year']].map(([k,l])=>`<button class="chip ${flt.pt==k?'on':''}" onclick="flt.pt='${k}';draw()">${l}</button>`).join('')}</div>${flt.pt=='day'?`<input type="date" value="${flt.d}" onchange="if(this.value){flt.d=this.value;draw()}" aria-label="Day">`:flt.pt=='month'?`<select aria-label="Month" onchange="flt.d=flt.d.slice(0,4)+'-'+this.value+'-01';draw()">${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].map((m,i)=>{const v=String(i+1).padStart(2,'0');return `<option value="${v}" ${flt.d.slice(5,7)==v?'selected':''}>${m}</option>`}).join('')}</select><select aria-label="Year" onchange="flt.d=this.value+'-'+flt.d.slice(5,7)+'-01';draw()">${yrs.map(y=>`<option ${flt.d.slice(0,4)==y?'selected':''}>${y}</option>`).join('')}</select>`:flt.pt=='year'?sel('',yrs,flt.d.slice(0,4),"flt.d=this.value+'-01-01';draw()"):''}<label class="rp-dt">From <input type="date" value="${P?P.f:''}" onchange="repRange('from',this.value)"></label><label class="rp-dt">To <input type="date" value="${P?P.t:''}" onchange="repRange('to',this.value)"></label>`}
 /* v25: Business reports on every home page. Each person sees only the people they look after (same reporting lines
  as the dashboard above: GN Master, GM and Fatima everybody; Asif his Proposal team; Abdul Saffdar the Projects
- team; Ajeeb Accounts & Operations; staff their own work). Department / staff filters above apply here too. */
+ team; staff their own work; since v37 Ajeeb everybody). Department / staff filters above apply here too. */
 function homeRep(withSlicer){if(!me)return'';const S=gdScope(),SS=new Set(S),all=gdAll()&&!gd.dept&&!gd.emp;
  const G=k=>F(k).filter(r=>(all||own(k,r).some(n=>SS.has(n))));
  const em=G('eml'),en=G('enq'),qu=G('quo'),won=qu.filter(q=>q.status=='Won'),lost=qu.filter(q=>q.status=='Lost');
@@ -1228,12 +1248,12 @@ let srch='',sflt='';
 const DESC={enq:'All customer enquiries in one list. Enquiries that come by email (category Client Enquiry / RFQ) are added here automatically when the email is allocated – no retyping. Use + New only for phone, WhatsApp or walk-in enquiries.',quo:'Quotation preparation, submission, follow-up and outcome.',meet:'Customer meetings, technical meetings and site visits.',ops:'Sales and administrative support activities.',tasks:'Tasks assigned by management, with review and approval.'};
 function rowsOf(k){const q=srch.toLowerCase();return vis(k).filter(r=>(!sflt||r.status==sflt)&&(!q||JSON.stringify(r).toLowerCase().includes(q)))}
 function list(k){const e=E[k],canAdd=k=='tasks'?isMgr():true;
- return `<div class="top"><div><h2>${e.t}</h2><p>${DESC[k]||''}</p></div><div class="row">${lite()&&LITE_HID.includes(k)?`<button class="s" onclick="go('my')">‹ Dashboard</button>`:''}<input placeholder="Search…" value="${esc(srch)}" oninput="srch=this.value;lb('${k}')">${sel('',e.f.find(x=>x[0]=='status')[2],sflt,`sflt=this.value;lb('${k}')`,'All status')}${canAdd?`<button onclick="edit('${k}')">${k=='tasks'&&!isBse()?'+ Create additional task':'+ New'}</button>`:''}${priv()?`<button class="s" onclick="imp('${k}')">Import CSV</button>`:''}<button class="s" onclick="xMod('${k}','xlsx')">Excel</button><button class="s" onclick="xMod('${k}','pdf')">PDF</button><button class="s" onclick="csv('${k}')">CSV</button></div></div><div class="card tw" id="lb">${lbody(k)}</div><p class="muted sm">Red rows = overdue · Amber rows = follow-up due</p>`}
+ return `<div class="top"><div><h2>${e.t}</h2><p>${DESC[k]||''}</p></div><div class="row">${navHid(k)?`<button class="s" onclick="go('${lite()?'my':'team'}')">‹ Dashboard</button>`:''}<input placeholder="Search…" value="${esc(srch)}" oninput="srch=this.value;lb('${k}')">${sel('',e.f.find(x=>x[0]=='status')[2],sflt,`sflt=this.value;lb('${k}')`,'All status')}${canAdd?`<button onclick="edit('${k}')">${k=='tasks'&&!isBse()?'+ Create additional task':'+ New'}</button>`:''}${priv()?`<button class="s" onclick="imp('${k}')">Import CSV</button>`:''}<button class="s" onclick="xMod('${k}','xlsx')">Excel</button><button class="s" onclick="xMod('${k}','pdf')">PDF</button><button class="s" onclick="csv('${k}')">CSV</button></div></div><div class="card tw" id="lb">${lbody(k)}</div><p class="muted sm">Red rows = overdue · Amber rows = follow-up due</p>`}
 const lb=k=>{$('#lb').innerHTML=lbody(k)};
 const ftype=(k,c)=>{const f=E[k].f.find(x=>x[0]==c);return f?f[2]:''};
 function cellv(k,c,r){const v=r[c],t=ftype(k,c);if(c=='status'||c=='priority')return bdg(v);if(c=='progress')return(v||0)+'%';if(c=='value'||c=='orderValue')return v===''||v==null?'':int(v);if(t=='date')return fmtD(v);return esc(v||'')}
 function lbody(k){const e=E[k],t=td();return tbl([['Ref'],...e.cols.map(c=>[e.f.find(x=>x[0]==c)[1],c=='value']),['','','act']],rowsOf(k).slice().reverse().map(r=>{const o=od(k,r),f=k=='quo'&&!e.done.includes(r.status)&&r.nextFU&&r.nextFU<=t&&!qPrep(r.status);
- return{cls:o?'od':f?'fu':'',c:[esc(r.ref),...e.cols.map(c=>cellv(k,c,r)),`${(priv()||mine(k,r)||r.createdBy==me.u)?`<button class="s sm" onclick="edit('${k}','${r.ref}')">Edit</button>`:''}${k=='quo'&&(priv()||mine(k,r))?` <button class="s sm" onclick="fup('${r.ref}')">Follow-up</button>`:''}`]}}))}
+ return{cls:o?'od':f?'fu':'',c:[esc(r.ref),...e.cols.map(c=>cellv(k,c,r)),`${(priv()||mine(k,r)||r.createdBy==me.u)?`<button class="s sm" onclick="edit('${k}','${r.ref}')">${viewOnly(k,r)?'Open':'Edit'}</button>`:''}${k=='quo'&&(priv()||mine(k,r))&&!viewOnly(k,r)?` <button class="s sm" onclick="fup('${r.ref}')">Follow-up</button>`:''}`]}}))}
 function empOpts(v){return emps([v]).map(o=>`<option value="${esc(o)}" ${o==v?'selected':''}>${esc(o)}${empOf(o)?.dept?' — '+esc(empOf(o).dept):''}</option>`).join('')}
 function fieldHTML(k,ref,[n,l,t],v,dis){const D=dis?'disabled':'';const full=(t=='textarea'||t=='empmulti')?'full':'';let h;
  if(Array.isArray(t)){const o=(!v||t.includes(v))?t:[v,...t];h=`<select data-f="${n}" ${D}>${o.map(x=>`<option ${x==v?'selected':''}>${esc(x)}</option>`).join('')}</select>`}
@@ -1303,7 +1323,7 @@ function eR(){const base=emlRows(true),N=cnt(base,emSt),c=s=>N[s]||0,upN=c('UPD'
  const K=[['','Total emails received',base.length,'n'],[UNP,'Unprocessed – new enquiries',c(UNP),'r'],...(priv()?[['UPD','Updates – replies, CC, info to sort',upN,upN?'w':'']]:[]),['Under Review','Under review',c('Under Review'),'w'],['Assigned','Assigned',c('Assigned'),''],['In Progress','In progress',c('In Progress'),'v'],['Completed','Completed',c('Completed'),'g'],['On Hold','On hold',c('On Hold'),'w'],[FILED,'Filed in folders',c(FILED),'n'],[LINKED,'Replies linked to tasks',c(LINKED),'t']];
  const k=$('#ek');if(k)k.innerHTML=`<div class="kpis">${K.map(x=>`<div class="kpi c ${x[3]} ${ef.st==x[0]?'sel':''}" onclick="ef.st='${x[0]}';ef.fo='';draw()"><b>${x[2]}</b><span>${x[1]}</span></div>`).join('')}</div>`;
  const fo=$('#efo');if(fo)fo.innerHTML=ef.st==FILED?folderBar(base.filter(r=>emSt(r)==FILED)):'';
- const b=$('#eb');if(b&&ef.st=='UPD'){b.classList.remove('card','tw');b.innerHTML=updView(base);return}if(b){b.classList.add('card','tw')}if(b)b.innerHTML=tbl([['Received'],['Ref'],['Sender'],['Subject','','clip'],['Category'],['Department'],['Assigned to'],['Status'],['Remarks / follow-up','','clip'],['','','act']],emlRows().map(r=>({cls:(od('eml',r)||slaLate(r))?'od':r.status==UNP?'un':'',c:[fmtDT(r.received),esc(r.ref),`<b>${esc(r.fromName||r.fromEmail)}</b>${r.fromName?`<br><span class="muted sm">${esc(r.fromEmail)}</span>`:''}`,`<b>${esc(r.subject)}</b>${r.attachments&&r.attachments.length?` <span class="muted sm">📎${r.attachments.length}</span>`:''}${r.demo?' <span class="b w">DEMO DATA</span>':''}${r.status==UNP&&canFile(r)&&suggestFolder(r)?` <span class="b g" title="Suggested folder – click 📁 Folder to file it">📁 ${esc(suggestFolder(r))}?</span>`:''}${(()=>{const n=kids(r).length;return n?` <span class="b bl" title="Replies / mails in this conversation">💬 ${n}</span>`:''})()}${r.parentRef?` <span class="muted sm">${r.linkKind=='staff'?'📤':'↩'} ${esc(r.parentRef)}</span>`:''}${r.status==UNP&&r.returnedBy?` <span class="b w" title="${esc(r.returnNote||'')}">Returned by ${esc(r.returnedBy)}</span>`:''}${r.status==UNP&&r.reads&&r.reads.length?` <span class="muted sm" title="Read by ${esc(r.reads.map(x=>x.n).join(', '))}">· read</span>`:''}`,esc(r.category)+(r.catAuto?' <span class="muted sm">(auto)</span>':''),esc(r.dept),r.assignee?esc(r.assignee):(priv()&&!emDone(r)&&!r.parentRef&&(r.box||'company')=='company'?`<button class="sm" onclick="emlOpen('${r.ref}')">Allocate</button>`:''),bdg(r.status),esc([r.status==FILED?'📁 '+r.folder+' – filed by '+(r.filedBy||'')+' '+fmtDT(r.filedAt):'',r.remarks,r.followUp?'Follow-up '+fmtD(r.followUp):'',r.actions,taskLine(r)].filter(Boolean).join(' · ')),`<button class="s sm" onclick="emlOpen('${r.ref}')">Open</button>${canFile(r)&&r.status!=FILED?` <button class="s sm" title="Move to folder" onclick="emlFileM('${r.ref}')">📁 Folder</button>`:''}`]})))}
+ const b=$('#eb');if(b&&ef.st=='UPD'){b.classList.remove('card','tw');b.innerHTML=updView(base);return}if(b){b.classList.add('card','tw')}if(b)b.innerHTML=tbl([['Received'],['Ref'],['Sender'],['Subject','','clip'],['Category'],['Department'],['Assigned to'],['Status'],['Remarks / follow-up','','clip'],['','','act']],emlRows().map(r=>({cls:(od('eml',r)||slaLate(r))?'od':r.status==UNP?'un':'',c:[fmtDT(r.received),esc(r.ref),`<b>${esc(r.fromName||r.fromEmail)}</b>${r.fromName?`<br><span class="muted sm">${esc(r.fromEmail)}</span>`:''}`,`<b>${esc(r.subject)}</b>${r.attachments&&r.attachments.length?` <span class="muted sm">📎${r.attachments.length}</span>`:''}${r.demo?' <span class="b w">DEMO DATA</span>':''}${r.status==UNP&&canFile(r)&&suggestFolder(r)?` <span class="b g" title="Suggested folder – click 📁 Folder to file it">📁 ${esc(suggestFolder(r))}?</span>`:''}${(()=>{const n=kids(r).length;return n?` <span class="b bl" title="Replies / mails in this conversation">💬 ${n}</span>`:''})()}${r.parentRef?` <span class="muted sm">${r.linkKind=='staff'?'📤':'↩'} ${esc(r.parentRef)}</span>`:''}${r.status==UNP&&r.returnedBy?` <span class="b w" title="${esc(r.returnNote||'')}">Returned by ${esc(r.returnedBy)}</span>`:''}${r.status==UNP&&r.reads&&r.reads.length?` <span class="muted sm" title="Read by ${esc(r.reads.map(x=>x.n).join(', '))}">· read</span>`:''}`,esc(r.category)+(r.catAuto?' <span class="muted sm">(auto)</span>':''),esc(r.dept),r.assignee?esc(r.assignee):(priv()&&!viewOnly('eml',r)&&!emDone(r)&&!r.parentRef&&(r.box||'company')=='company'?`<button class="sm" onclick="emlOpen('${r.ref}')">Allocate</button>`:''),bdg(r.status),esc([r.status==FILED?'📁 '+r.folder+' – filed by '+(r.filedBy||'')+' '+fmtDT(r.filedAt):'',r.remarks,r.followUp?'Follow-up '+fmtD(r.followUp):'',r.actions,taskLine(r)].filter(Boolean).join(' · ')),`<button class="s sm" onclick="emlOpen('${r.ref}')">Open</button>${canFile(r)&&r.status!=FILED?` <button class="s sm" title="Move to folder" onclick="emlFileM('${r.ref}')">📁 Folder</button>`:''}`]})))}
 /* v24: allocation sits at the top of the opened email (Unprocessed Emails) – category, employee, department and one Allocate button */
 function emlAllocF(r,dE){return `<div><label>Email category ${r.catAuto?'<span class="b">auto-classified</span>':''}</label><select data-f="category" ${dE?'disabled':''}>${ECATS.map(c=>`<option ${c==r.category?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
  <div><label>Assigned employee</label><select data-f="assignee" ${dE?'disabled':''} onchange="const d=(db.emps.find(e=>e.name==this.value)||{}).dept;const s=document.querySelector('#md [data-f=dept]');if(d&&s)s.value=d"><option value="">— Not assigned —</option>${empOpts(r.assignee)}</select></div>
@@ -1314,10 +1334,10 @@ function emlAllocCard(r){const done=emDone(r)||!!r.parentRef;
  <p class="muted sm" style="margin:6px 0 0">Client Enquiry / RFQ → a task and an Enquiry record are created for the employee. Other categories → a task only.</p>
  ${done?'':`<div class="row mt"><button onclick="emlAlloc('${r.ref}')">${r.assignee?'Save allocation':'Allocate'}</button></div>`}</div>`}
 function emlAlloc(ref){const a=($('#md [data-f=assignee]')||{}).value;if(!a)return toast('Choose the employee to allocate this email to');emlSave(ref)}
-function emlOpen(ref){const r=db.eml.find(x=>x.ref==ref);if(!r)return;
- if((priv()||r.box==me.u)&&!(r.reads||[]).some(x=>x.u==me.u)){r.reads=[...(r.reads||[]),{u:me.u,n:me.name,at:nowISO()}];save();if($('#eb'))eR()}
- const rd=(r.reads||[]),canRv=(priv()||r.box==me.u)&&r.status==UNP;
- const dE=!priv()&&r.box!=me.u,lt=r.taskRef&&db.tasks.find(t=>t.ref==r.taskRef),alTop=priv()&&(r.box||'company')=='company';
+function emlOpen(ref){const r=db.eml.find(x=>x.ref==ref);if(!r)return;const vo=viewOnly('eml',r);
+ if(!vo&&(priv()||r.box==me.u)&&!(r.reads||[]).some(x=>x.u==me.u)){r.reads=[...(r.reads||[]),{u:me.u,n:me.name,at:nowISO()}];save();if($('#eb'))eR()}
+ const rd=(r.reads||[]),canRv=!vo&&(priv()||r.box==me.u)&&r.status==UNP;
+ const dE=vo||!priv()&&r.box!=me.u,lt=r.taskRef&&db.tasks.find(t=>t.ref==r.taskRef),alTop=!vo&&priv()&&(r.box||'company')=='company';
  modal(`${esc(r.ref)} · ${esc(r.subject)}`,`<dl class="dl"><dt>Received</dt><dd>${fmtDT(r.received)}</dd><dt>Sender</dt><dd>${esc(r.fromName)} &lt;${esc(r.fromEmail)}&gt;</dd><dt>Subject</dt><dd>${esc(r.subject)}</dd><dt>Thread / reference ID</dt><dd class="sm">${esc(r.convId||'—')}${r.internetId?`<br><span class="muted">Message-ID: ${esc(r.internetId)}</span>`:''}</dd><dt>Attachments</dt><dd>${r.attachments&&r.attachments.length?r.attachments.map(a=>esc(a.name)+(a.size?` <span class="muted sm">(${Math.ceil(a.size/1024)} KB)</span>`:'')).join('<br>'):'None'}</dd><dt>Source</dt><dd>${esc(r.source||'')}${r.webLink?` · <a href="${esc(r.webLink)}" target="_blank" rel="noopener">Open in Outlook</a>`:''}</dd>${r.box&&r.box!='company'?`<dt>Mailbox</dt><dd>${esc(r.mailbox||r.box)} (personal)</dd>`:''}${r.demo?'<dt>Data type</dt><dd><span class="b w">DEMO DATA</span> <span class="sm muted">Sample email for allocation testing – no real customer; nothing is ever sent.</span></dd>':''}<dt>Read by</dt><dd>${rd.length?rd.map(x=>`${esc(x.n)} <span class="muted sm">(${fmtDT(x.at)})</span>`).join(', '):'—'}</dd>${lt?`<dt>Linked task</dt><dd>${taskLinkHTML(lt)}</dd>`:''}${r.enqRef?`<dt>Linked enquiry</dt><dd>${esc(r.enqRef)}</dd>`:''}${r.status==FILED?`<dt>Folder</dt><dd><b>📁 ${esc(r.folder)}</b> <span class="muted sm">filed by ${esc(r.filedBy||'')} · ${fmtDT(r.filedAt)}${r.fileNote?' · '+esc(r.fileNote):''}</span></dd>`:''}${r.returnedBy&&!r.assignee?`<dt>Returned</dt><dd>by ${esc(r.returnedBy)} <span class="muted sm">${fmtDT(r.returnedAt)}</span> – ${esc(r.returnNote||'')}</dd>`:''}</dl>${alTop?emlAllocCard(r):''}
  ${r.parentRef?`<div class="note mt">${r.linkKind=='staff'?'📤 Sent by our staff':'↩ Reply'} in the conversation of <a style="cursor:pointer" onclick="emlOpen('${r.parentRef}')">${esc(r.parentRef)}</a>${r.linkTask?` · task <a style="cursor:pointer" onclick="closeM();taskOpen('${r.linkTask}')">${esc(r.linkTask)}</a>`:''} – ${esc(r.linkedBy||'')}. It is not new work.</div>`:''}${convHTML(r)}${mtModalHTML(r)}${emlActs(r)}
  <label>Email content (preview)</label><div class="pre">${esc(r.preview||'(no content)')}</div>
@@ -1335,7 +1355,7 @@ function emlReview(ref){const r=db.eml.find(x=>x.ref==ref);if(!r||r.status!=UNP)
 // Emails that are nobody's single piece of work (CVs, company introductions, FYI, spam) are filed in an ERP folder instead of being
 // deleted: they leave the Unprocessed list and stay searchable under "Filed in folders". Mailbox access stays read-only, so
 // nothing is moved inside Outlook / Microsoft 365. Who filed, when and why is kept on the email and in its history.
-const canFile=r=>!!r&&(priv()||r.box==me.u||(!!me.emp&&r.assignee==me.emp));
+const canFile=r=>!!r&&!viewOnly('eml',r)&&(priv()||r.box==me.u||(!!me.emp&&r.assignee==me.emp));
 const canFold=()=>isAdm()||isBse()||me.role=='gm';
 function suggestFolder(r){const s=[r.subject,r.preview,(r.attachments||[]).map(a=>a.name).join(' ')].join(' ').toLowerCase(),F=db.mfold||[],pick=re=>F.find(f=>re.test(f.toLowerCase()))||'';
  if(/\b(cv|c\.v\.|resume|résumé|curriculum vitae|job application|applying for|application for the (post|position)|vacancy|candidate|cover letter)\b/.test(s))return pick(/cv|job|hr/);
@@ -1352,7 +1372,7 @@ async function foldRen(i){const o=db.mfold[i],v=normN(await uiAsk('Folder name',
  db.mfold[i]=v;db.eml.forEach(r=>{if(r.folder==o)r.folder=v});if(ef.fo==o)ef.fo=v;log(`Email folder renamed: ${o} → ${v}`);save();foldersM();if(view=='eml')eR()}
 async function foldDel(i){const f=db.mfold[i],k=db.eml.filter(r=>r.status==FILED&&r.folder==f).length;if(k)return toast(`“${f}” still has ${k} email(s) – move them out or rename the folder instead`);
  if(!await uiYes(`Remove the folder “${f}”?`))return;db.mfold.splice(i,1);log(`Email folder removed: ${f}`);save();foldersM()}
-function emlActs(r){if(!me)return'';const B=[],asg=!!me.emp&&r.assignee==me.emp;
+function emlActs(r){if(!me||viewOnly('eml',r))return'';const B=[],asg=!!me.emp&&r.assignee==me.emp;
  if(canLink(r))B.push(`<button class="s" onclick="lkQ='';emlLinkM('${r.ref}')">🔗 Link to existing task…</button>`);
  if(r.parentRef&&priv())B.push(`<button class="s" onclick="emlUnlink('${r.ref}')">Unlink – treat as new work</button>`);
  if(canFile(r)&&r.status!=FILED&&r.status!=LINKED)B.push(`<button class="s" onclick="emlFileM('${r.ref}')">📁 Move to folder</button>`);
@@ -1420,7 +1440,7 @@ function threadAuto(r,mbox){if((r.box||'company')!='company')return'';mbox=Strin
   Object.assign(r,{status:FILED,folder:STAFF_F,filedBy:'ERP',filedAt:nowISO(),fileNote:`sent by ${staffN} with ${mbox} in CC`,linkKind:'staff'});
   r.hist.push(`${stamp()} filed in folder “${STAFF_F}” automatically: sent by ${staffN} with ${mbox} in CC (not a new task)`);return'staffFiled'}
  return''}
-const canLink=r=>!!r&&priv()&&(r.box||'company')=='company'&&!r.parentRef&&!r.taskRef&&!kids(r).length&&[UNP,'Under Review',FILED].includes(r.status);
+const canLink=r=>!!r&&!viewOnly('eml',r)&&priv()&&(r.box||'company')=='company'&&!r.parentRef&&!r.taskRef&&!kids(r).length&&[UNP,'Under Review',FILED].includes(r.status);
 let lkQ='';
 function emlLinkM(ref,q){const r=db.eml.find(x=>x.ref==ref);if(!canLink(r))return;if(q!=null)lkQ=q;const k=lkQ.toLowerCase();
  const L=db.tasks.filter(t=>t.emlRef&&t.emlRef!=r.ref&&t.status!='Cancelled'&&(!k||[t.ref,t.title,t.assignee,t.emlRef,(db.eml.find(e=>e.ref==t.emlRef)||{}).fromEmail].join(' ').toLowerCase().includes(k))).sort((a,b)=>String(b.allocatedAt||b.created).localeCompare(String(a.allocatedAt||a.created))).slice(0,40);
@@ -1751,6 +1771,7 @@ function rqSync(){const P=dashP();rp.emp=flt.e;rp.dept=flt.dep;if(!rqTk())rp.st=
 function rqGet(fmt){rqSync();const t=rq.type;if(!t.startsWith('r:'))return exportRep(t=='full'?periodReport(rp.mode,true):buildRep(t),fmt);
  const k=t.slice(2),e=E[k],f=fmt=='pdf'?[['ref','Ref'],...e.cols.map(c=>e.f.find(x=>x[0]==c))]:[['ref','Ref'],...e.f,['created','Created','date']],P=dashP();
  exportRep({title:e.t+' Register',period:P?P.label:'All records',filters:filtText(flt.e,flt.dep),fn:e.t+'_register_'+td(),sections:[{name:e.t,cols:f.map(([n,l,t])=>({h:l,t:t=='number'?(n=='progress'||n=='rating'?'int':'money'):'text'})),rows:F(k).map(r=>f.map(([n,,t])=>t=='date'?fmtD(r[n]):t=='number'?(r[n]===''||r[n]==null?'':+r[n]):r[n]??'')),total:k=='quo'}]},fmt)}
+function rqCsv(){const k=rq.type.slice(2);csv(k,F(k))}
 function rqBar(){const P=dashP(),pt=flt.pt,per=[['all','All dates'],['day','Daily'],['week','Weekly'],['month','Monthly'],['year','Yearly'],['range','Custom dates']];
  const yrs=[...new Set([td().slice(0,4),flt.d.slice(0,4),...db.enq.map(r=>String(r.created).slice(0,4)),...db.eml.map(r=>String(r.rdate).slice(0,4))])].filter(x=>/^\d{4}$/.test(x)).sort().reverse(),mon=['January','February','March','April','May','June','July','August','September','October','November','December'];
  const ms=`<select aria-label="Month" onchange="flt.d=flt.d.slice(0,4)+'-'+this.value+'-01';draw()">${mon.map((m,i)=>{const v=String(i+1).padStart(2,'0');return `<option value="${v}" ${flt.d.slice(5,7)==v?'selected':''}>${m}</option>`}).join('')}</select>`,ys=`<select aria-label="Year" onchange="flt.d=this.value+'-'+flt.d.slice(5,7)+'-01';draw()">${yrs.map(y=>`<option ${flt.d.slice(0,4)==y?'selected':''}>${y}</option>`).join('')}</select>`;
@@ -1758,7 +1779,7 @@ function rqBar(){const P=dashP(),pt=flt.pt,per=[['all','All dates'],['day','Dail
  const note={unp:'Shows every email still unprocessed now, whatever the period.',pend:'Shows everything still pending, also from before the period.',tk_pend:'Shows every task still open now, whatever the period.'}[rq.type]||'';
  return `<div class="card rq"><div class="rq-r"><span class="rq-l">Period</span><div class="chips">${per.map(([k,l])=>`<button class="chip ${pt==k?'on':''}" onclick="rqPer('${k}')">${l}</button>`).join('')}</div>${dt}</div>
  <div class="rq-r"><span class="rq-l">Show</span>${priv()?sel('',repEmps(),flt.e,"gdSetEmp(this.value)",'All employees')+sel('',repDeps(),flt.dep,"gdSetDep(this.value)",'All departments'):'<span class="sm">My records</span>'}<span class="b bl">${P?esc(P.label):'All dates'}</span></div>
- <div class="rq-r rq-d"><span class="rq-l">Download</span><select aria-label="Report" onchange="rq.type=this.value;draw()">${rqList().map(([g,L])=>`<optgroup label="${g}">${L.map(([v,l])=>`<option value="${v}" ${rq.type==v?'selected':''}>${esc(l)}</option>`).join('')}</optgroup>`).join('')}</select>${rqTk()?sel('',TS,rp.st||'',"rp.st=this.value;draw()",'All task status')+sel('',PR,rp.pr||'',"rp.pr=this.value;draw()",'All priorities'):''}<button onclick="rqGet('xlsx')">Excel</button><button class="s" onclick="rqGet('pdf')">PDF</button>${rq.type.startsWith('r:')?`<button class="s" onclick="csv('${rq.type.slice(2)}',F('${rq.type.slice(2)}'))">CSV</button>`:''}${note?`<span class="muted sm">${note}</span>`:''}</div></div>`}
+ <div class="rq-r rq-d"><span class="rq-l">Download</span><select aria-label="Report" onchange="rq.type=this.value;draw()">${rqList().map(([g,L])=>`<optgroup label="${g}">${L.map(([v,l])=>`<option value="${v}" ${rq.type==v?'selected':''}>${esc(l)}</option>`).join('')}</optgroup>`).join('')}</select>${rqTk()?sel('',TS,rp.st||'',"rp.st=this.value;draw()",'All task status')+sel('',PR,rp.pr||'',"rp.pr=this.value;draw()",'All priorities'):''}<button onclick="rqGet('xlsx')">Excel</button><button class="s" onclick="rqGet('pdf')">PDF</button>${rq.type.startsWith('r:')?`<button class="s" onclick="rqCsv()">CSV</button>`:''}${note?`<span class="muted sm">${note}</span>`:''}</div></div>`}
 function repV(){return `<div class="top"><div><h2>Reports</h2><p>One filter for the figures below and for every download.</p></div></div>${rqBar()}${bizRep()}`}
 function xMod(k,fmt){const e=E[k],f=fmt=='pdf'?[['ref','Ref'],...e.cols.map(c=>e.f.find(x=>x[0]==c))]:[['ref','Ref'],...e.f,['created','Created','date']];const rows=view==k?rowsOf(k):vis(k);
  exportRep({title:e.t+' Register',period:'All records',filters:[srch&&view==k?'Search: '+srch:'',sflt&&view==k?'Status: '+sflt:'',priv()?'':'My records'].filter(Boolean).join(' · '),fn:e.t+'_register_'+td(),sections:[{name:e.t,cols:f.map(([n,l,t])=>({h:l,t:t=='number'?(n=='progress'||n=='rating'?'int':'money'):'text'})),rows:rows.map(r=>f.map(([n,,t])=>t=='date'?fmtD(r[n]):t=='number'?(r[n]===''||r[n]==null?'':+r[n]):r[n]??'')),total:k=='quo'}]},fmt)}
@@ -1820,7 +1841,7 @@ function alloc(){const en=vis('enq'),em=vis('eml'),open=r=>!E.enq.done.includes(
  <div class="card tw">${tbl([['Employee'],['Department'],['Open emails',1],['Enquiries',1],['New',1],['Review',1],['Preparing',1],['Submitted',1],['Pending',1],['Overdue',1],['Completed',1]],rows)}</div>
  <div class="g2 mt"><div class="card"><h3>Open workload by department</h3>${B(cnt([...en.filter(open).flatMap(r=>deptsOf('enq',r)),...em.filter(r=>!emDone(r)&&emSt(r)!='UPD').map(r=>r.dept)],n=>n))}</div></div>
  <div class="card mt row" style="justify-content:space-between"><span><b>${ue}</b> email${ue==1?'':'s'} awaiting allocation${ex?` <span class="muted">(also ${ex})</span>`:''}. Emails are allocated in one place: open them in <b>Unprocessed Emails</b>.</span><button onclick="ef.st=UNP;go('eml')">Go to Unprocessed Emails →</button></div>
- <div class="card tw mt"><h3>Unallocated enquiries</h3>${tbl([['Ref'],['Customer'],['Subject'],['Due'],['','','act']],en.filter(r=>!r.assignee&&open(r)).map(r=>({c:[esc(r.ref),esc(r.customer),esc(r.subject),fmtD(r.due),`<button class="sm" onclick="edit('enq','${r.ref}')">Allocate</button>`]})))}</div>`}
+ <div class="card tw mt"><h3>Unallocated enquiries</h3>${tbl([['Ref'],['Customer'],['Subject'],['Due'],['','','act']],en.filter(r=>!r.assignee&&open(r)).map(r=>({c:[esc(r.ref),esc(r.customer),esc(r.subject),fmtD(r.due),`<button class="sm" onclick="edit('enq','${r.ref}')">${viewOnly('enq',r)?'Open':'Allocate'}</button>`]})))}</div>`}
 
 /* ---------- notifications ---------- */
 function autoRem(){const out=[],t=td(),s2=ad(2),sla=+db.settings.mail.sla||4;
@@ -1921,7 +1942,7 @@ const AMT=()=>db.emps.filter(e=>AM_DEPTS.includes(e.dept)&&e.active!==false).map
 const userOf=n=>db.users.find(u=>u.emp==n);
 const tasksOf=n=>db.tasks.filter(t=>t.assignee==n);
 const tKind=t=>isMg(t)?'Additional task by management':'Allocated task';
-function viewScope(){if(['admin','gm'].includes(me.role))return emps();if(me.role=='pm')return emps().filter(n=>PTEAM().includes(n));if(me.role=='tm')return emps().filter(n=>TEAM().includes(n));if(me.role=='am')return [...new Set([me.emp,...AMT()])].filter(Boolean);return me.emp?[me.emp]:[]}
+function viewScope(){if(ALLV||['admin','gm','am'].includes(me.role))return emps();if(me.role=='pm')return emps().filter(n=>PTEAM().includes(n));if(me.role=='tm')return emps().filter(n=>TEAM().includes(n));return me.emp?[me.emp]:[]}
 function assignScope(){return emps()} // every staff member can assign work to every other staff member
 function canReviewAs(t,n){const U=userOf(n);if(!U||!t||t.assignee==n)return false;const r=U.role;if(r=='admin'||r=='gm')return true;if(t.assignedByU==U.u)return true;
  if(r=='tm'&&(TEAM().includes(t.assignee)||t.dept=='Projects'))return true;if(r=='pm'&&PTEAM().includes(t.assignee))return true;if(r=='am'&&!isWf(t)&&AMT().includes(t.assignee))return true;return (t.watchers||[]).includes(n)}
@@ -2190,7 +2211,7 @@ function gdRange(){const t=td();
 function gdSetDep(v){gd.dept=v;gd.emp='';if(priv()){flt.dep=v;flt.e=''}draw()}
 function gdSetEmp(v){gd.emp=v;if(v&&gd.dept&&(empOf(v)||{}).dept!=gd.dept)gd.dept='';if(priv()){flt.e=v;flt.dep=gd.dept}draw()}
 const gdDr=(t,f)=>`drillK(${reg(t,f)})`;
-const gdAll=()=>['admin','gm'].includes(me.role)||isBse();
+const gdAll=()=>ALLV||['admin','gm','am'].includes(me.role)||isBse();
 function gdBase(){return (gdAll()?emps():viewScope()).filter(Boolean)}
 function gdScope(){if(priv()){if(flt.dep&&!gd.dept)gd.dept=flt.dep;if(flt.e&&!gd.emp)gd.emp=flt.e}let S=gdBase();if(gd.dept)S=S.filter(n=>(empOf(n)||{}).dept==gd.dept);if(gd.emp&&S.includes(gd.emp))S=[gd.emp];return S}
 const gdB=t=>t.status=='Completed'?'done':!tkOpen(t)?'':tOd(t)?'od':t.status==TS[0]?'nw':'prog';
@@ -2309,7 +2330,7 @@ function updView(base){const L=base.filter(isUpd).filter(r=>updF=='all'||updTodo
  <div class="card mt"><h3>What each type does</h3><div class="mt-leg">${Object.keys(MT).map(k=>`<div>${mtChip(k)}<span class="muted sm">${MT[k][3]}</span></div>`).join('')}</div><p class="muted sm" style="margin:8px 0 0">How the ERP guesses: RE: or FW: in the subject, a reply in a conversation already on a task, our own staff as sender, a task / enquiry number, and words such as revise, urgent, purchase order, invoice (action) or newsletter, delivery note, FYI (info). <span class="mt-chip" style="color:#5d6684;background:#eef1fb"><em>?</em></span> = ERP's guess, not yet confirmed. You can always change the type.</p></div>`}
 function mtPanel(r,cx){cx=cx||'p';const s=mtSuggest(r),cur=r.mtype||'',k=updK[r.ref]||cur||s.k,lt=r.linkTask&&db.tasks.find(x=>x.ref==r.linkTask),tg=lt||s.t;
  const T=db.tasks.filter(t=>!t.draft&&tkOpen(t)).sort((a,b)=>String(b.allocatedAt||b.created).localeCompare(String(a.allocatedAt||a.created))).slice(0,200);if(tg&&!T.includes(tg))T.unshift(tg);
- const c=MT[s.k][1],canSet=priv();
+ const c=MT[s.k][1],canSet=priv()&&!viewOnly('eml',r);
  return `<div class="muted sm">${esc(r.fromName)} &lt;${esc(r.fromEmail)}&gt; · ${fmtDT(r.received)} · ${esc(r.ref)}</div><div class="mt-subj">${esc(r.subject)}</div>
  <div class="pre" style="max-height:150px">${esc(String(r.preview||'').slice(0,900))||'<span class="muted">No text</span>'}</div>
  ${cur?`<div class="mt-sug" style="--c:${MT[cur][1]}">${gIco(MT[cur][2],18,MT[cur][1])}<div><b>Type: ${MT[cur][0]}</b> – set by ${esc(r.mtypeBy||'')} ${fmtDT(r.mtypeAt)}${lt?`, on task <a style="cursor:pointer" onclick="taskOpen('${lt.ref}')">${esc(lt.ref)}</a>`:''}</div></div>`
@@ -2337,7 +2358,7 @@ async function mtConfirm(ref,cx){cx=cx||'p';const r=db.eml.find(x=>x.ref==ref);i
  log(`Email ${r.ref}: type ${MT[k][0]}${t?' on task '+t.ref:''}`);delete updK[ref];save();badges();
  if(cx=='m')emlOpen(ref);if(view=='eml'&&ef.st=='UPD'){if(updF=='todo'){const L=db.eml.filter(updTodo);updSel=L[0]?L[0].ref:''}eR()}
  toast(`${r.ref}: ${MT[k][0]}${t?' → '+t.ref:k=='info'?' → folder “'+INFO_F+'”':''}`)}
-function mtModalHTML(r){if(!r||(r.box||'company')!='company'||!priv())return'';return `<div class="card mt"><h3>Mail type</h3>${mtPanel(r,'m')}</div>`}
+function mtModalHTML(r){if(!r||(r.box||'company')!='company'||!priv()||viewOnly('eml',r))return'';return `<div class="card mt"><h3>Mail type</h3>${mtPanel(r,'m')}</div>`}
 function mtPick(ref,k,cx){updK[ref]=k;if(cx=='m')emlOpen(ref);else eR()}
 async function tTodo(ref,id){let t=db.tasks.find(x=>x.ref==ref),x=t&&(t.todo||[]).find(y=>y.id==id);if(!x||x.done)return;const A=!!me.emp&&t.assignee==me.emp;if(!A&&!canReview(t)&&!priv())return;
  const n=await uiAsk(`What was done for “${x.text}”? (optional)`,'');if(n==null)return;t=db.tasks.find(y=>y.ref==ref);x=t&&(t.todo||[]).find(y=>y.id==id);if(!x||x.done)return;Object.assign(x,{done:true,doneBy:me.name,doneAt:nowISO(),doneNote:n});tev(t,'tododone',{note:x.text+(n?' – '+n:'')});t.hist=t.hist||[];t.hist.push(`${stamp()} action done by ${me.name}: ${x.text}${n?' – '+n:''}`);
@@ -2355,6 +2376,8 @@ function taskTL(t,A,M){const root=t.emlRef&&db.eml.find(x=>x.ref==t.emlRef),ms=n
  <div class="tl">${L.map((e,i)=>{const c=e.k?MT[e.k][1]:e.c,ic=e.k?MT[e.k][2]:e.ic;return `<div class="tl-i"><span class="tl-d" style="background:${c}">${gIco(ic,15,'#fff')}</span><div><small>${fmtDT(e.at)}</small><div class="tl-t"><b style="${e.todo?'color:'+GC.od:''}">${e.ref?`<a style="cursor:pointer;color:inherit" onclick="closeM();emlOpen('${e.ref}')">${esc(e.ti)}</a>`:esc(e.ti)}</b>${e.k?mtChip(e.k,e.auto):''}</div>${e.d?`<small>${esc(e.d)}</small>`:''}${e.todo&&can_?` <button class="sm" onclick="tTodo('${t.ref}','${e.todo.id}')">Mark action done</button>`:''}</div></div>`}).join('')}</div></div>`}
 
 /* ---------- individual employee dashboard (used for own view and management viewing) ---------- */
+/* skip: nothing is shown when no quotation is waiting */
+function quoApprCard(n,isOwn,skip){const qa=db.quo.filter(q=>qPend(q.status)&&q.approver==n);return skip&&!qa.length?'':card('Pending Quotation Approvals',tbl([['Ref'],['Customer'],['Subject'],['Prepared by'],['Submitted'],['Amount (QAR)',1],['Version'],['Status'],['','','act']],qa.map(q=>({c:[esc(q.ref),esc(q.customer),esc(q.desc||''),esc(q.by),fmtDT(q.submittedForApprovalAt),int(q.value),'v'+(q.version||1),bdg(q.status),`<button class="sm" onclick="quoOpen('${q.ref}')">${isOwn?'Review':'Open'}</button>`]}))),qa.length)}
 function empDash(n,viewer){const T=tasksOf(n),u=(userOf(n)||{}).u,e=empOf(n)||{},t0=td(),isOwn=n==me.emp;
  const nw=T.filter(x=>x.status==TS[0]),ong=T.filter(x=>['Acknowledged','In Progress'].includes(x.status)||(x.status=='Rejected / Reopened'&&x.ack!='Rejected')),wait=T.filter(x=>['Waiting for Information','On Hold'].includes(x.status));
  const sub=T.filter(x=>x.status=='Pending Review'),rev=db.tasks.filter(x=>isOwn?canDecide(x)&&x.assignee!=n:canDecideAs(x,n));
@@ -2371,7 +2394,7 @@ function empDash(n,viewer){const T=tasksOf(n),u=(userOf(n)||{}).u,e=empOf(n)||{}
  if(isProp){const pe=db.enq.filter(r=>own('enq',r).includes(n)&&!E.enq.done.includes(r.status)).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9'))),pq=db.quo.filter(q=>q.by==n&&qPrep(q.status));
   role=card('Proposal assignments &amp; submission deadlines',tbl([['Ref'],['Customer'],['Subject'],['Priority'],['Submission due'],['Status'],['','','act']],pe.map(r=>({cls:od('enq',r)?'od':'',c:[esc(r.ref),esc(r.customer),esc(r.subject),bdg(r.priority),fmtD(r.due)||'—',bdg(r.status),`<button class="s sm" onclick="edit('enq','${r.ref}')">Open</button>`]}))),pe.length)}
  {const myq=db.quo.filter(q=>q.by==n&&!['Won','Lost','Cancelled'].includes(q.status)).sort((a,b)=>String(b.created).localeCompare(String(a.created)));if(inQuoTeam(n)||myq.length)act+=card((isOwn?'My':esc(n.split(' ')[0])+"'s")+' quotations in progress',`${isOwn?`<div class="row mb"><button class="sm" onclick="quoOpen(null)">+ New quotation</button></div>`:''}`+tbl([['Ref'],['Customer'],['Subject'],['Amount (QAR)',1],['Version'],['Status'],['Approver'],['','','act']],myq.map(q=>({cls:qDelayed(q)?'od':'',c:[esc(q.ref),esc(q.customer),esc(q.desc||''),int(q.value),'v'+(q.version||1),bdg(q.status)+(qDelayed(q)?' <span class="b r">submission delayed</span>':''),esc(q.approver||approverFor(q.by)),`${isOwn&&qEditable(q)?`<button class="sm" onclick="qSubmit('${q.ref}')">Submit for Approval</button> `:''}${isOwn&&canMarkSub(q)?`<button class="sm" onclick="qMarkSubDlg('${q.ref}')">Quotation sent to customer</button> `:''}<button class="s sm" onclick="quoOpen('${q.ref}')">Open</button>`]}))),myq.length)}
- if(isQuoApprover(n)){const qa=db.quo.filter(q=>qPend(q.status)&&q.approver==n);act+=card('Pending Quotation Approvals',tbl([['Ref'],['Customer'],['Subject'],['Prepared by'],['Submitted'],['Amount (QAR)',1],['Version'],['Status'],['','','act']],qa.map(q=>({c:[esc(q.ref),esc(q.customer),esc(q.desc||''),esc(q.by),fmtDT(q.submittedForApprovalAt),int(q.value),'v'+(q.version||1),bdg(q.status),`<button class="sm" onclick="quoOpen('${q.ref}')">${isOwn?'Review':'Open'}</button>`]}))),qa.length)}
+ if(isQuoApprover(n))act+=quoApprCard(n,isOwn);
  const pend=[...wait.map(x=>({k:x.status,c:'w',x:`${x.ref} – ${x.title}`,d:((x.comments||[]).slice(-1)[0]||{}).text||'',o:`taskOpen('${x.ref}')`})),...fuQ.map(q=>({k:'Quotation follow-up',c:'w',x:`${q.ref} – ${q.customer}`,d:'due '+fmtD(q.nextFU),o:`edit('quo','${q.ref}')`})),...fuE.map(r=>({k:'Email follow-up',c:'w',x:`${r.ref} – ${r.subject}`,d:'due '+fmtD(r.followUp),o:`emlOpen('${r.ref}')`}))];
  const feed=evFeed(n,ad(-6),t0).slice(0,40);
  const revC=rev.length?card('Tasks awaiting '+(isOwn?'my':esc(n.split(' ')[0])+"'s")+' review / approval',tRows(rev,{quick:isOwn||canReview(rev[0])}),rev.length):'';
@@ -2394,7 +2417,7 @@ function empDash(n,viewer){const T=tasksOf(n),u=(userOf(n)||{}).u,e=empOf(n)||{}
 
 /* ---------- interactive KPI cards: live drill-down (same click-through idea as Fatima's dashboard) ---------- */
 let KDR=[],DR=null;
-function reg(title,src){KDR.push({title,src});return KDR.length-1}
+function reg(title,src){KDR.push({title,src:ALLV?()=>withAll(src):src});return KDR.length-1}
 function kpiTile(title,src,cls,label,grp,sub){const i=reg(title,src);return`<div class="kpi c ${cls||''}" title="Click for details" onclick="drillK(${i})" data-kpi="${esc(label)}" data-grp="${grp||''}"><b>${src().length}</b><span>${esc(label)} ›</span>${sub?`<small>${esc(sub)}</small>`:''}</div>`}
 function kLink(title,src){const i=reg(title,src),n=src().length;return`<a style="cursor:pointer;color:var(--blue);font-weight:600" title="Click for details" onclick="drillK(${i})" data-kl="1">${n}</a>`}
 const tk_=f=>()=>f().map(r=>['tasks',r]);
@@ -2426,7 +2449,7 @@ function drBody(){if(!DR)return;const b=$('#ddb');if(!b)return;const all=drItems
  if(allQ){b.innerHTML=`<p class="sm muted" style="margin:0 0 6px">Showing <b id="dd_n">${L.length}</b> of ${all.length}</p>`+tbl([['Quotation ref'],['Customer'],['Project'],['Subject','','clip'],['Prepared by'],['Submitted for approval'],['Approved / returned'],['Approved by'],['Amount (QAR)',1],['Status'],['Customer submission'],['Latest review comments','','clip'],['','','act']],L.map(i=>{const q=i.r,rv=(q.reviews||[]).filter(r=>r.text).slice(-1)[0];return{cls:i.x.od||qDelayed(q)?'od':'',c:[`<b>${esc(q.ref)}</b>`,esc(q.customer||''),esc(q.project||''),esc(q.desc||q.qno||''),esc(q.by||''),fmtDT(q.submittedForApprovalAt),q.status==Q_RET&&q.returnedAt?fmtDT(q.returnedAt)+' (returned)':fmtDT(q.approvedAt),esc(q.approvedBy||''),money_(q),bdg(q.status)+(qDelayed(q)?' <span class="b r">delayed</span>':''),fmtD(q.submitted&&(qCust(q.status)||['Won','Lost'].includes(q.status))?q.submitted:''),rv?`<b>${esc(rv.by)}:</b> ${esc(rv.text.slice(0,140))}`:'',`<button class="${canApproveQuo(q)?'':'s '}sm" onclick="drOpenRec('quo','${q.ref}')">${canApproveQuo(q)?'Review':'Open'}</button>`]}}));return}
  b.innerHTML=`<p class="sm muted" style="margin:0 0 6px">Showing <b id="dd_n">${L.length}</b> of ${all.length}</p>`+tbl([['Ref'],...(mixed?[['Type']]:[]),['Subject','','clip'],['Allocated by'],['Assigned to'],['Date assigned'],['Due date'],['Delay'],['Status'],['Priority'],['Latest update','','clip'],['Completed'],['','','act']],L.map(i=>{const x=i.x;return{cls:x.od?'od':'',c:[`<b>${esc(x.ref)}</b>`,...(mixed?[MODL[i.k]]:[]),esc(x.sub)+(i.r.demo?' <span class="b w">DEMO DATA</span>':''),esc(x.by),esc(x.to),String(x.d||'').length>10?fmtDT(x.d):fmtD(x.d),fmtD(x.due)||'—',x.od?`<span class="b r">${delay(x)} d late</span>`:'',bdg(x.st),bdg(x.pr),esc(String(x.up||'').slice(0,160)),String(x.done||'').length>10?fmtDT(x.done):fmtD(x.done),
   `${i.k=='tasks'&&i.r.assignee==me.emp&&i.r.status==TS[0]?`<button class="sm" onclick="tQuick('${x.ref}','ack')">Accept</button> `:''}${i.k=='tasks'&&canDecide(i.r)&&i.r.assignee!=me.emp?`<button class="sm" onclick="tQuick('${x.ref}','approve')">${qPend(tQS(i.r))?'Review price':'Approve'}</button> `:''}${i.k=='quo'&&canApproveQuo(i.r)?`<button class="sm" onclick="drOpenRec('quo','${x.ref}')">Review price</button> `:''}<button class="s sm" onclick="drOpenRec('${i.k}','${x.ref}')">Open</button>`]}}))}
-function drOpenRec(k,ref){if(!db[k].some(r=>r.ref==ref))return toast('This record is not available to you');k=='eml'?emlOpen(ref):k=='tasks'?taskOpen(ref):edit(k,ref)}
+function drOpenRec(k,ref){if(!db[k].some(r=>r.ref==ref)&&!(XR[k]&&XR[k][ref]))return toast('This record is not available to you');k=='eml'?emlOpen(ref):k=='tasks'?taskOpen(ref):edit(k,ref)}
 function drX(fmt){const L=drRows();exportRep({title:DR.title,period:'As at '+fmtDT(nowISO()),filters:[DR.q?'Search: '+DR.q:'',DR.st?'Status: '+DR.st:'',DR.f||DR.t?'Assigned '+(DR.f||'…')+' to '+(DR.t||'…'):''].filter(Boolean).join(' · '),fn:fname(DR.title)+'_'+td(),sections:[{name:'Records',cols:[{h:'Ref'},{h:'Type'},{h:'Subject'},{h:'Allocated by'},{h:'Assigned to'},{h:'Date assigned'},{h:'Due date'},{h:'Days late',t:'int'},{h:'Status'},{h:'Priority'},{h:'Latest update'},{h:'Completed'}],rows:L.map(i=>{const x=i.x;return[x.ref,MODL[i.k],x.sub,x.by,x.to,String(x.d||'').length>10?fmtDT(x.d):fmtD(x.d),fmtD(x.due),delay(x)||'',x.st,x.pr,x.up,String(x.done||'').length>10?fmtDT(x.done):fmtD(x.done)]})}]},fmt)}
 
 /* ---------- centralised quotation approval & submission workflow ---------- */
@@ -2648,16 +2671,20 @@ let mtTab='open',mtQ='',mtP='';
  v36: no task is counted twice. All open = new + accepted + waiting + submitted + rejected / reopened; Overdue is an alert over those.
  Tasks a person gave to themselves are in My work only; cancelled ones open from a small link */
 const MTK={open:'#0a1150',new:'#2740a8',ongoing:'#6d4fe6',wait:'#b45309',sub:'#0b7782',od:'#c93f1c',done:'#3a7f00',rej:'#a32310',rev:'#0b7782',alloc:'#0a1150'};
-function mtCards(T){const G=[['My work',['open','new','ongoing','wait','sub','od','rej','done']],['I follow up',['alloc','rev']]];
- return G.map(([g,ks])=>`<div class="mtk-g"><span class="mtk-gl">${g}</span><div class="mtk">${ks.map(k=>{const a=T[k][1],l={open:'All open',new:'New – to accept',alloc:'Assigned by me'}[k]||T[k][0],c=MTK[k];return `<button class="mtk-c ${mtTab==k?'on':''}" style="--c:${c}" onclick="mtTab='${k}';draw()"><b>${a.length}</b><span>${esc(l)}</span>${k=='od'&&a.length?'<i class="mtk-dot"></i>':''}</button>`}).join('')}</div></div>`).join('')}
+function mtCards(T,by=0){const G=[['My work',['open','new','ongoing','wait','sub','od','rej','done']],['I follow up',['alloc','rev']]];
+ return G.map(([g,ks])=>`<div class="mtk-g"><span class="mtk-gl">${g}</span><div class="mtk">${ks.map(k=>{const a=T[k][1],l={open:'All open',new:'New – to accept',alloc:'Assigned by me'}[k]||T[k][0],c=MTK[k];return `<button class="mtk-c ${mtTab==k?'on':''}" style="--c:${c}" onclick="mtTab='${k}';draw()"><b>${a.length+(k=='alloc'?by:0)}</b><span>${esc(l)}</span>${k=='od'&&a.length?'<i class="mtk-dot"></i>':''}</button>`}).join('')}</div></div>`).join('')}
 function myTasksV(){const n=me.emp,mine=db.tasks.filter(t=>t.assignee==n);
  const T={open:['My open tasks',myOpenT()],new:['New – awaiting acknowledgement',mine.filter(t=>t.status==TS[0])],ongoing:['Accepted & ongoing',mine.filter(t=>['Acknowledged','In Progress'].includes(t.status))],wait:['Waiting / on hold',mine.filter(t=>['Waiting for Information','On Hold'].includes(t.status))],sub:['Submitted for review',mine.filter(t=>t.status=='Pending Review')],
   rev:['To review / approve',db.tasks.filter(t=>canDecide(t)&&t.assignee!=n)],alloc:['Assigned by me – live status',db.tasks.filter(t=>(t.assignedByU==me.u&&(!n||t.assignee!=n||t.draft))||(n&&(t.watchers||[]).includes(n)&&t.assignee!=n))],can:['Cancelled',mine.filter(t=>t.status=='Cancelled')],
   od:['Overdue',mine.filter(tOd)],done:['Completed',mine.filter(t=>t.status=='Completed')],rej:['Rejected / reopened',mine.filter(t=>t.status=='Rejected / Reopened')]};
+ const by_=isAm()?myByItems():[]; // no My Dashboard: what was only there is on this page
  const q=mtQ.toLowerCase(),L=T[mtTab][1].filter(t=>(!mtP||t.priority==mtP)&&(!q||[t.ref,t.title,t.desc,t.assignedBy,t.assignee,t.emlRef].join(' ').toLowerCase().includes(q))).sort((a,b)=>String(b.allocatedAt||b.created).localeCompare(String(a.allocatedAt||a.created)));
  window.__mtL=L;
  return `<div class="top"><div><h2>My Tasks</h2><p>Acknowledge new work, update progress, submit for review and track everything you allocated.</p></div><div class="row"><input placeholder="Search…" value="${esc(mtQ)}" onchange="mtQ=this.value;draw()">${sel('',PR,mtP,"mtP=this.value;draw()",'All priorities')}<button onclick="newTaskDlg({})">+ New task / allocate</button><button class="s" onclick="xTasks(window.__mtL,'My Tasks – ${esc(T[mtTab][0])}','xlsx')">Excel</button><button class="s" onclick="xTasks(window.__mtL,'My Tasks – ${esc(T[mtTab][0])}','pdf')">PDF</button></div></div>
- ${mtCards(T)}<div class="mtk-h" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px"><h3>${esc(T[mtTab][0])} <span class="b">${L.length}</span></h3>${T.can[1].length&&mtTab!='can'?`<a class="sm" id="mtcan" style="cursor:pointer;color:var(--blue);font-weight:600;margin-left:auto" onclick="mtTab='can';draw()">Cancelled tasks: ${T.can[1].length} ›</a>`:''}</div><div class="card tw">${tRows(L,{quick:true,mine:mtTab=='open'})}</div><p class="muted sm">Red rows = overdue · Blue edge = awaiting acknowledgement</p>${mtTab=='open'?myOtherCard():''}${myOps()}`}
+ ${isAm()?quoApprCard(me.emp,true,true):''}${mtCards(T,by_.length)}<div class="mtk-h" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px"><h3>${esc(T[mtTab][0])} <span class="b">${L.length}</span></h3>${T.can[1].length&&mtTab!='can'?`<a class="sm" id="mtcan" style="cursor:pointer;color:var(--blue);font-weight:600;margin-left:auto" onclick="mtTab='can';draw()">Cancelled tasks: ${T.can[1].length} ›</a>`:''}</div><div class="card tw">${tRows(L,{quick:true,mine:mtTab=='open'})}</div><p class="muted sm">Red rows = overdue · Blue edge = awaiting acknowledgement</p>${mtTab=='open'?myOtherCard():''}${mtTab=='alloc'&&isAm()?myByCard(by_):''}${myOps()}`}
+/* v37: meetings, enquiries, activities and emails I gave to others (open, or changed in the last 7 days); one that has a task of mine is in the task list */
+function myByItems(){const wk=Date.now()-7*864e5;return['meet','enq','ops','eml'].flatMap(k=>db[k].filter(r=>wBy(k,r)==me.u&&own(k,r).some(x=>x!=me.emp)).map(r=>[k,r])).filter(([k,r])=>{const t=wLinkT(k,r);return!(t&&t.assignedByU==me.u&&t.assignee!=me.emp)&&(!wDone(k,r)||Date.parse(r.updatedAt||r.created||0)>=wk)}).sort((a,b)=>String(b[1].updatedAt||b[1].created).localeCompare(String(a[1].updatedAt||a[1].created)))}
+function myByCard(L){return `<div id="myby" class="mt">${card('Meetings, enquiries, activities &amp; emails I assigned',tbl([['Type'],['Ref'],['Details','','clip'],['Assigned to'],['Date / due'],['Status'],['Last update'],['','','act']],L.map(([k,r])=>({cls:od(k,r)?'od':'',c:[WK[k],esc(r.ref),esc(itemDet(k,r)),esc(own(k,r).join(', ')),fmtD(r[E[k].dk])||'—',bdg(r.status),fmtDT(r.updatedAt||r.created),`<button class="s sm" onclick="${wOpen(k,r)}">Open</button>`]}))),L.length)}<p class="muted sm">Open work, and work completed in the last 7 days.</p></div>`}
 /* v28: people without the Operational Activities page open their activities here (assigned to them or created by them, completed ones too) */
 function myOps(){if(can('ops'))return'';const O=db.ops.filter(r=>(me.emp&&r.assignee==me.emp)||r.createdBy==me.u);if(!O.length)return'';
  O.sort((a,b)=>(a.status=='Completed')-(b.status=='Completed')||String(a.deadline||'9').localeCompare(String(b.deadline||'9')));
@@ -2722,7 +2749,7 @@ function mboxTick(){const m=db.mbx.find(x=>x.u==me.u),s=db.settings.mail;if(!m||
 /* ---------- management: company / team overview ---------- */
 let tmP='30';
 function tmPeriod(){const t=td();return tmP[0]=='y'?gdRange():tmP=='1'?{f:t,t,l:'Today'}:tmP=='7'?{f:ad(-6),t,l:'Last 7 days'}:tmP=='m'?{f:t.slice(0,8)+'01',t,l:'This month'}:{f:ad(-29),t,l:'Last 30 days'}}
-function scopeTasks(){const S=new Set(viewScope());return db.tasks.filter(t=>S.has(t.assignee)||t.assignedByU==me.u||(me.role=='am'&&isMg(t))||isAdm()||me.role=='gm')}
+function scopeTasks(){const S=new Set(viewScope());return db.tasks.filter(t=>S.has(t.assignee)||t.assignedByU==me.u||isAdm()||me.role=='gm')}
 /* v28: the employee performance, department and delayed / waiting tables are shared by the team overviews and the Proposal Manager Dashboard. */
 const tmER=(S,P)=>S.map(n=>({n,e:empOf(n)||{},p:perf(n,P.f,P.t)}));
 function tmPerf(ER,P){return card('Employee-wise performance – '+esc(P.l.toLowerCase()),tbl([['Employee'],['Designation'],['Department'],['New',1],['Ongoing',1],['Pending review',1],['Overdue',1],['Assigned',1],['Completed',1],['On-time',1],['Avg ack.',1],['Last activity'],['','','act']],ER.map(({n,e,p})=>({cls:p.od?'od':'',c:[`<b>${esc(n)}</b>`,esc(e.desig||''),esc(e.dept||''),kLink(n+' – New / awaiting acknowledgement',tk_(()=>tasksOf(n).filter(t=>t.status==TS[0]))),kLink(n+' – Ongoing',tk_(()=>tasksOf(n).filter(t=>tkOpen(t)&&t.status!=TS[0]&&t.status!='Pending Review'))),kLink(n+' – Pending review',tk_(()=>tasksOf(n).filter(t=>t.status=='Pending Review'))),kLink(n+' – Overdue',tk_(()=>tasksOf(n).filter(t=>tOd(t)))),kLink(n+' – Assigned ('+P.l.toLowerCase()+')',tk_(()=>db.tasks.filter(x=>(x.ev||[]).some(ev=>(ev.a=='assign'||ev.a=='reassign')&&ev.to==n&&inR(dOf(ev.t),P.f,P.t))))),kLink(n+' – Completed ('+P.l.toLowerCase()+')',tk_(()=>tasksOf(n).filter(x=>x.status=='Completed'&&inR(dOf(x.completedAt),P.f,P.t)))),pc(p.onT),h1(p.ackH),fmtDT(p.last)||'—',`<button class="s sm" onclick="empSel='${esc(n)}';go('empv')">Dashboard</button>`]}))))}
@@ -2737,19 +2764,19 @@ function teamV(){tmP={today:'1',week:'7',month:'m'}[gd.p]||(gd.p[0]=='y'?gd.p:'7
  const ER=tmER(S,P);
  const rq=db.tasks.filter(t=>canDecide(t)&&t.assignee!=me.emp);
  const myO=me.emp?db.tasks.filter(t=>t.assignee==me.emp&&!t.draft&&tkOpen(t)).length:0,myA=rq.length+(me.emp?db.quo.filter(q=>qPend(q.status)&&q.approver==me.emp&&!taskOfQ(q)).length:0);
- const mgrs=['admin','gm'].includes(me.role)?db.emps.filter(e=>['Abdul Saffdar','Ajeeb Palliyali','Fatima Mir','Muhammad Salah'].includes(e.name)||/manager|executive/i.test(e.desig||'')).map(e=>e.name):[];
+ const mgrs=['admin','gm','am'].includes(me.role)?db.emps.filter(e=>['Abdul Saffdar','Ajeeb Palliyali','Fatima Mir','Muhammad Salah'].includes(e.name)||/manager|executive/i.test(e.desig||'')).map(e=>e.name):[];
  let am='';
  if(me.role=='am'){const op=db.ops,f=zData(),has=!!f._at,Z=has?zFin():null;am=`<div class="g2 mb"><div class="card"><h3>Operational activities</h3><dl class="dl"><dt>Pending</dt><dd>${op.filter(r=>r.status!='Completed').length}</dd><dt>Overdue</dt><dd>${op.filter(r=>od('ops',r)).length}</dd><dt>Completed – ${P.l.toLowerCase()}</dt><dd>${op.filter(r=>r.status=='Completed'&&inR(r.completed,P.f,P.t)).length}</dd></dl><div class="mt">${B(cnt(op.filter(r=>r.status!='Completed'),r=>r.assignee))}</div><button class="s sm mt" onclick="go('ops')">Open operational activities</button></div>
   <div class="card"><h3>Accounts – Zoho Books</h3>${has?`<dl class="dl"><dt>Receivable</dt><dd>${money(Z.ar)} (overdue ${money(Z.arOd)})</dd><dt>Payable</dt><dd>${money(Z.ap)} (overdue ${money(Z.apOd)})</dd><dt>Customer receipts (30 d)</dt><dd>${money(Z.rec)}</dd><dt>Supplier payments (30 d)</dt><dd>${money(Z.paid)}</dd></dl><p class="muted sm">Synchronised ${fmtDT(f._at)}.</p>`:`<p class="muted sm">Supplier payments, customer collections and outstanding items appear here once Zoho Books is connected and synchronised (status: ${bdg(zStatus())}). No financial figures are shown before that.</p>`}<button class="s sm mt" onclick="go('zoho')">Open Zoho Books</button></div></div>`}
  return `<div class="top"><div><h2>${esc(ttl)}</h2><p>Live view of ${S.length} employee${S.length==1?'':'s'} · ${esc(P.l)} · updates automatically as employees act</p></div><div class="row"><button onclick="newTaskDlg({kind:'mgmt'})">+ Assign task</button><button class="s" onclick="pmExp('xlsx')">Excel</button><button class="s" onclick="pmExp('pdf')">PDF</button></div></div>
- ${gDash('',can('my')?'':workLine())}
- ${can('my')?`<button class="rp-link" onclick="go('my')">${gIco('check',20,'#2740a8')}<span><b>My own work and approvals</b><small>${me.emp?`${myO} open task${gdN(myO)} assigned to me · `:''}${myA} waiting for my approval</small></span><em>Open My Dashboard ›</em></button>`:`${workPanel(false)}${rq.length?card('Pending approvals for you',tRows(rq,{quick:true}),rq.length):''}`}
+ ${gDash('',can('my')||isAm()?'':workLine())}
+ ${can('my')||isAm()?`<button class="rp-link" onclick="${isAm()?"mtTab='open';go('mytasks')":"go('my')"}">${gIco('check',20,'#2740a8')}<span><b>My own work and approvals</b><small>${me.emp?`${myO} open task${gdN(myO)} assigned to me · `:''}${myA} waiting for my approval</small></span><em>Open ${isAm()?'My Tasks':'My Dashboard'} ›</em></button>`:`${workPanel(false)}${rq.length?card('Pending approvals for you',tRows(rq,{quick:true}),rq.length):''}`}
  ${am}
  ${tmPerf(ER,P)}
  ${tmBot(open,SS)}
  ${repHome()}
- <details class="gd-more"><summary>More tables – ${['admin','gm','tm'].includes(me.role)?'quotation workflow, ':''}departments${mgrs.length?', managers':''}</summary>
- ${['admin','gm','tm'].includes(me.role)?quoMgmt():''}
+ <details class="gd-more"><summary>More tables – ${['admin','gm','tm','am'].includes(me.role)?'quotation workflow, ':''}departments${mgrs.length?', managers':''}</summary>
+ ${['admin','gm','tm','am'].includes(me.role)?quoMgmt():''}
  ${tmDept(ER,P)}
  ${mgrs.length?card('Department managers – allocation &amp; approvals ('+esc(P.l.toLowerCase())+')',tbl([['Manager'],['Designation'],['Tasks allocated',1],['Approvals given',1],['Awaiting their approval',1],['Own open tasks',1],['Own overdue',1]],mgrs.map(n=>{const u=(userOf(n)||{}).u,p=perf(n,P.f,P.t);return{c:[`<b>${esc(n)}</b>`,esc((empOf(n)||{}).desig||''),db.tasks.filter(t=>t.assignedByU==u&&inR(dOf(t.allocatedAt),P.f,P.t)).length,db.tasks.reduce((s,t)=>s+(t.ev||[]).filter(e=>(e.a=='approve'||e.a=='approveq')&&e.u==n&&inR(dOf(e.t),P.f,P.t)).length,0),p.appr,p.open,p.od]}}))):''}</details>`}
 let empSel='';
@@ -2836,6 +2863,17 @@ mboxSync=async function(manual){if(!manual||mbSyncing||!me)return;mbSyncing=true
  const sv=syncV;syncV=function(){return sv().replace(/<p class="note sm mt">🔒[\s\S]*?<\/p>/,SRV_NOTE).replace(/<div class="pv-m"[^>]*>/,'<div class="pv-m" hidden>').replace('while the dashboard is open','on the ERP server, even when nobody is signed in').replace(/<div class="card mt"><h3>Remaining setup[\s\S]*?<\/ol><\/div>/,'<div class="card mt"><h3>How it works</h3><p class="sm" style="margin:0">The ERP server reads <b>'+esc(db.settings.mail.mailbox)+'</b> automatically. The Microsoft 365 app details (tenant, app ID, secret) are kept in the server settings, not on this page. See <b>docs/Server-Setup.md</b>.</p></div>')};
  const mv=msyncV;msyncV=function(){return mv().replace(/<div class="note w mb"><b>Configuration required:<\/b>[\s\S]*?<\/div>/,'').replace('onclick="mbConnect()" disabled','onclick="mbConnect()"').replace(/<p class="note sm mt">🔒[\s\S]*?<\/p>/,SRV_NOTE.replace('the mailbox','your mailbox ('+esc((empOf(me.emp)||{}).email||'address set by the GN Master in the Employee master')+')'))}})();
 }
+/* v37: a record somebody else owns opens for the Accounts & Operations Manager (and from a report for the Technical Manager) without anything to change */
+function roModal(k,r){const m=$('#md');if(!m||!viewOnly(k,r)||m.dataset.ro)return;m.dataset.ro='1';
+ m.querySelectorAll('button').forEach(b=>{if(b.getAttribute('onclick')!='closeM()'||!b.closest('.mh'))b.remove()});
+ m.querySelectorAll('input[type=file],#tc_v,#qr_c,a[onclick^="addCat"]').forEach(e=>e.remove());
+ m.querySelectorAll('input,select,textarea').forEach(e=>e.disabled=true);
+ m.querySelectorAll('.row').forEach(e=>{if(!e.textContent.trim()&&!e.querySelector('input,select,textarea'))e.remove()});
+ m.querySelector('.mh').insertAdjacentHTML('afterend',`<p class="note sm" id="ro_n" style="margin:0 0 8px">👁 View only – ${esc(own(k,r).join(', ')||'not allocated yet')}</p>`)}
+{const wrap=(f,k)=>function(a,b){const kk=k||a,ref=k?a:b,x=!!ref&&!!(XR[kk]&&XR[kk][ref]),go_=()=>{const r=f.apply(this,arguments);if(ref&&(x||isAm()))roModal(kk,db[kk].find(y=>y.ref==ref));return r};return x?withAll(go_):go_()};
+ edit=wrap(edit);emlOpen=wrap(emlOpen,'eml');taskOpen=wrap(taskOpen,'tasks');quoOpen=wrap(quoOpen,'quo');
+ const all=f=>function(){return withAll(()=>f.apply(this,arguments))};
+ repV=all(repV);dayV=all(dayV);buildRep=all(buildRep);periodReport=all(periodReport);rqGet=all(rqGet);rqCsv=all(rqCsv)}
 </script>
 
 </body>

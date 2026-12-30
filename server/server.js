@@ -289,7 +289,7 @@ async function api(req, res, M, p, q) {
   const fm = /^\/api\/files\/([a-f0-9]{24})$/.exec(p);
   if (fm && M === 'GET') {
     const f = C.db.prepare('SELECT * FROM files WHERE id=?').get(fm[1]); if (!f) return send(res, 404, { error: 'File not found' });
-    const [c, r] = C.findRef(f.ref); if (!r || !C.canSee(U, c, r, C.ctx())) return send(res, 403, { error: 'Not permitted' });
+    const [c, r] = C.findRef(f.ref); if (!r || !C.canRead(U, c, r, C.ctx())) return send(res, 403, { error: 'Not permitted' });
     const fp = path.join(C.FILES_DIR, f.id); let st; try { st = fs.statSync(fp) } catch (e) { return send(res, 404, { error: 'File is missing on the server' }) }
     const safeType = /^(application\/pdf|image\/(png|jpeg|gif|webp)|text\/plain|text\/csv|application\/(vnd\.|msword|zip|octet-stream)[\w.+-]*)$/.test(f.type) ? f.type : 'application/octet-stream';
     res.writeHead(200, { 'Content-Type': safeType, 'Content-Length': st.size, 'Content-Disposition': `attachment; filename="${String(f.name).replace(/[^\x20-\x7e]|"/g, '_')}"; filename*=UTF-8''${encodeURIComponent(f.name)}`, 'Cache-Control': 'private, no-store', ...sec(req) });
