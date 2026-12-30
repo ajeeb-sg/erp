@@ -276,6 +276,18 @@ async function main() {
       await fathima.sync([{ c: 'enq', id: e2, set: { ref: e2, customer: 'Outside Co', assignee: 'Jithu Bhaskar', dept: 'Proposal', status: 'Allocated', hist: [] } }]);
       st = await saf.state(); const mk = id => (st.recs.find(y => y.id === id) || {}).x; assert.ok(has(st, e) && has(st, e2)); assert.equal(mk(e), undefined); assert.equal(mk(e2), 1); assert.ok(!has(st, pm) && !has(st, dr));
       r = await saf.sync([{ c: 'enq', id: e2, set: { status: 'Closed' } }]); assert.equal(r.applied, 0); r = await saf.sync([{ c: 'enq', id: e, set: { status: 'Under Review' } }]); assert.equal(r.applied, 1); ok('Saffdar gets other teams’ records for reports only (marked), and changes only the team’s');
+      { // v40: Ajeeb chooses who reviews a task he submits
+        const id = await fathima.ref('tasks'), get = async c => (await c.state()).recs.find(x => x.id === id);
+        r = await fathima.sync([{ c: 'tasks', id, set: { ref: id, kind: 'wf', title: 'Calibration offer', assignee: 'Ajeeb Palliyali', dept: 'Accounts & Finance', status: 'In Progress', reviewer: 'Muhammad Salah', hist: [] } }]); assert.equal(r.applied, 1, JSON.stringify(r)); assert.ok(!(await get(ajeeb)).d.reviewer);
+        r = await ajeeb.sync([{ c: 'tasks', id, set: { reviewer: 'Sidharth' } }]); assert.equal(r.applied, 0); r = await ajeeb.sync([{ c: 'tasks', id, set: { reviewer: 'Ajeeb Palliyali' } }]); assert.equal(r.applied, 0); ok('Ajeeb cannot choose just anybody, or himself, as the reviewer');
+        assert.equal((await get(saf)).x, 1); r = await saf.sync([{ c: 'tasks', id, set: { status: 'Completed' } }]); assert.equal(r.applied, 0);
+        r = await ajeeb.sync([{ c: 'tasks', id, set: { reviewer: 'Abdul Saffdar', status: 'Pending Review' } }]); assert.equal(r.applied, 1, JSON.stringify(r)); assert.equal((await get(saf)).x, undefined);
+        await saf.sync([{ c: 'tasks', id, set: { reviewer: 'Fatima Mir' } }]); assert.equal((await get(ajeeb)).d.reviewer, 'Abdul Saffdar'); ok('the chosen reviewer gets the task; only Ajeeb changes the reviewer');
+        r = await saf.sync([{ c: 'tasks', id, set: { status: 'Rejected / Reopened', review: 'Returned' } }]); assert.equal(r.applied, 1); assert.equal((await get(ajeeb)).d.status, 'Rejected / Reopened');
+        r = await ajeeb.sync([{ c: 'tasks', id, set: { status: 'Pending Review', reviewer: 'Muhammad Salah' } }]); assert.equal(r.applied, 1); assert.equal((await get(saf)).x, 1); r = await saf.sync([{ c: 'tasks', id, set: { status: 'Completed' } }]); assert.equal(r.applied, 0);
+        r = await ajeeb.sync([{ c: 'tasks', id, set: { reviewer: 'Abdul Saffdar' } }]); assert.equal(r.applied, 1); r = await saf.sync([{ c: 'tasks', id, set: { status: 'Completed', review: 'Approved' } }]); assert.equal(r.applied, 1); assert.equal((await get(ajeeb)).d.status, 'Completed'); ok('the reviewer can be changed while the task waits; the new one returns or approves it, the former one no longer can');
+        await fathima.sync([{ c: 'tasks', id, set: { assignee: 'Sidharth' } }]); assert.equal((await get(ajeeb)).d.reviewer, ''); ok('a task passed to somebody else has no chosen reviewer any more');
+      }
     }
   }
   { // email folders, returning a wrongly allocated email and passing it to the correct person

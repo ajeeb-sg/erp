@@ -549,7 +549,7 @@ function ctx() {
 }
 function involved(U, c, d) {
   const me = U.emp, o = names(d[OWN[c]]), w = [].concat(d.watchers || []);
-  return (!!me && (o.includes(me) || w.includes(me) || d.approver === me || d.approvedBy === me || [].concat(d.reviewers || []).includes(me))) || d.createdBy === U.u || d.assignedByU === U.u || d.allocByU === U.u;
+  return (!!me && (o.includes(me) || w.includes(me) || d.approver === me || d.approvedBy === me || [].concat(d.reviewers || []).includes(me) || d.reviewer === me)) || d.createdBy === U.u || d.assignedByU === U.u || d.allocByU === U.u;
 }
 function canSee(U, c, d, X) {
   const r = U.role;
@@ -582,7 +582,17 @@ function isTaskMgr(U, t, X) {
   if (U.role === 'tm' && (X.team.has(t.assignee) || t.dept === 'Projects')) return true;
   if (U.role === 'pm' && X.pteam.has(t.assignee) && t.assignee !== U.emp) return true;
   if (U.role === 'am' && t.kind !== 'wf' && X.amTeam.has(t.assignee)) return true;
-  return false;
+  return isReviewer(U, t);
+}
+/* v40: the Accounts & Operations Manager chooses who reviews a task he submits: the General Manager, the Technical Manager, Business Support
+   or the person who allocated it. That person may then approve or return it. */
+function isReviewer(U, t) { return !!U.emp && t.reviewer === U.emp && t.assignee !== U.emp && ['Pending Review', 'Completed'].includes(t.status) }
+function reviewerGuard(U, old, set) {
+  if ('assignee' in set && set.assignee !== old.assignee) { if (old.reviewer || set.reviewer) set.reviewer = ''; return null }
+  if (!('reviewer' in set)) return null;
+  if (U.role !== 'am' || !U.emp || old.assignee !== U.emp) { delete set.reviewer; return null }
+  const x = allUsers().find(y => y.emp === set.reviewer);
+  return x && x.emp !== U.emp && (['gm', 'tm', 'bse'].includes(x.role) || x.u === old.assignedByU) ? null : 'this person cannot be chosen as the reviewer';
 }
 const TASK_LOCK = ['assignee', 'priority', 'deadline', 'title', 'kind', 'assignedBy', 'assignedByU', 'verified', 'rating', 'dept'];
 function guard(U, c, id, old, op, X) {
@@ -600,7 +610,7 @@ function guard(U, c, id, old, op, X) {
     const d = set;
     if (c === 'eml') { const box = d.box || 'company'; if (box === 'company' && !priv) return 'only authorised users can capture company mailbox emails'; if (box !== 'company' && box !== U.u) return 'not your mailbox'; d.box = box }
     if (c === 'tasks' && d.kind !== 'wf' && !MGR.includes(r)) return 'only management can assign additional management tasks';
-    if (c === 'tasks') { d.assignedByU = U.u; d.assignedBy = U.emp || U.name }
+    if (c === 'tasks') { delete d.reviewer; d.assignedByU = U.u; d.assignedBy = U.emp || U.name }
     if (c === 'quo') { const w = quoGuard(U, null, d, X, op); if (w) return w }
     d.createdBy = U.u; return null
   }
@@ -614,7 +624,7 @@ function guard(U, c, id, old, op, X) {
     const pass = !mgr && !!U.emp && old.assignee === U.emp && old.kind === 'wf' && !!old.emlRef && typeof set.assignee === 'string' && set.assignee !== U.emp && X.emps.some(e => e.name === set.assignee && e.active !== false);
     if (!mgr) { TASK_LOCK.forEach(k => { if (pass && (k === 'assignee' || k === 'dept')) return; delete set[k] }); if (op.app && !pass) delete op.app.watchers; if (set.status === 'Completed' && old.status !== 'Completed') set.status = 'Pending Review'; if (set.review === 'Approved') delete set.review }
     if ('deadline' in set && set.deadline !== old.deadline) { set.dueN = ''; set.odN = '' }
-    const w = stepGuard(old, set); if (w) return w;
+    const w = stepGuard(old, set) || reviewerGuard(U, old, set); if (w) return w;
   }
   return null
 }
