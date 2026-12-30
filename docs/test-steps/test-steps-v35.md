@@ -1,10 +1,10 @@
-# ServeGas ERP TEST 34 (v1.17.0) – FINAL COPY: എന്ത് മാറി, എങ്ങനെ ചെക്ക് ചെയ്യാം
+# ServeGas ERP TEST 35 (v1.17.0) – FINAL COPY: എന്ത് മാറി, എങ്ങനെ ചെക്ക് ചെയ്യാം
 
-TEST(33) പഴയ, പൂർത്തിയാകാത്ത കോപ്പിയാണ്. അതിലെ മാറ്റങ്ങളെല്ലാം ഇതിലുണ്ട്. Login: fathima, asif, saffdar, salah, ajeeb, amal തുടങ്ങിയവ (password ServeGas@123); GN Master = gn.
+TEST(33), TEST(34) പഴയ കോപ്പികളാണ്. അവയിലെ മാറ്റങ്ങളെല്ലാം ഇതിലുണ്ട്. Login: fathima, asif, saffdar, salah, ajeeb, amal തുടങ്ങിയവ (password ServeGas@123); GN Master = gn.
 
 ## എല്ലാ account-ഉം
 1. **Dashboard**: "Assigned to me – my open work" എന്ന വലിയ ലിസ്റ്റിന് പകരം **My open work** എന്ന ഒറ്റ വരി. അമർത്തിയാൽ My Tasks തുറക്കും. Proposal staff-ന്റെ dashboard-ൽ ഈ ലിസ്റ്റ് മുമ്പേ ഇല്ല, അവിടെ കാർഡുകളിൽ എണ്ണമുണ്ട്.
-2. **My Tasks**: തുറക്കുമ്പോൾ ആദ്യം എല്ലാ open task-ഉം, താഴെ meeting, enquiry, email. Task ആയ email രണ്ടാമത് കാണിക്കില്ല.
+2. **My Tasks**: Fatima-യുടേതുപോലെ നിറമുള്ള കാർഡുകൾ എല്ലാ account-ലും. കാർഡ് അമർത്തിയാൽ ആ task-കൾ താഴെ കാണാം. തുറക്കുമ്പോൾ ആദ്യം എല്ലാ open task-ഉം, താഴെ meeting, enquiry, email. Task ആയ email രണ്ടാമത് കാണിക്കില്ല.
 3. **Year**: filter-ൽ "This month"-ന് അടുത്ത്. Year തിരഞ്ഞെടുത്താൽ dashboard ആ വർഷത്തെ കണക്ക് കാണിക്കും. Open, Overdue എണ്ണം എപ്പോഴും ഇന്നത്തേതാണ്.
 
 ## Quotation approval (Asif, Abdul Saffdar)
