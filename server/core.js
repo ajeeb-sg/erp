@@ -570,6 +570,11 @@ function canSee(U, c, d, X) {
   if (r === 'am') return c === 'ops' || (c === 'tasks' && d.kind !== 'wf') || AM_DEPTS.includes(d.dept) || o.some(n => X.amTeam.has(n));
   return false;
 }
+/* v37: the Accounts & Operations Manager reads every business record like the General Manager, and the Technical Manager gets them for the
+   Reports and Day-wise pages (marked x = outside the team); canSee still decides what may be changed. Personal mailboxes and other people's drafts stay private. */
+function canRead(U, c, d, X) {
+  return canSee(U, c, d, X) || ((U.role === 'am' || U.role === 'tm') && BUS.includes(c) && !(c === 'tasks' && d.draft) && !(c === 'eml' && d.box && d.box !== 'company'));
+}
 function isTaskMgr(U, t, X) {
   if (U.role === 'admin' || U.role === 'gm') return true;
   if (t.assignedByU === U.u) return true;
@@ -621,10 +626,10 @@ function stateFor(U, since, aud) {
   for (const r of rows) {
     if (r.del) { if (since > 0) del.push({ c: r.coll, id: r.id }); continue }
     const d = JSON.parse(r.data);
-    if (canSee(U, r.coll, d, X)) recs.push({ c: r.coll, id: r.id, d }); else if (since > 0) del.push({ c: r.coll, id: r.id });
+    if (canRead(U, r.coll, d, X)) recs.push(U.role === 'tm' && !canSee(U, r.coll, d, X) ? { c: r.coll, id: r.id, d, x: 1 } : { c: r.coll, id: r.id, d }); else if (since > 0) del.push({ c: r.coll, id: r.id });
   }
-  const full = ['admin', 'gm', 'bse'].includes(U.role);
-  const teamU = U.role === 'tm' ? new Set(allUsers().filter(x => X.team.has(x.emp)).map(x => x.u).concat(U.u)) : U.role === 'pm' ? new Set(allUsers().filter(x => X.pteam.has(x.emp)).map(x => x.u).concat(U.u)) : new Set([U.u]);
+  const full = ['admin', 'gm', 'am', 'tm', 'bse'].includes(U.role);
+  const teamU = U.role === 'pm' ? new Set(allUsers().filter(x => X.pteam.has(x.emp)).map(x => x.u).concat(U.u)) : new Set([U.u]);
   const A = (aud > 0 ? Q.audSince.all(aud) : Q.audLast.all(4000)).filter(a => full || teamU.has(a.un)).map(a => ({ id: a.id, iso: a.iso, t: new Date(a.iso).toLocaleString('en-GB'), u: a.u, un: a.un, x: a.x }));
   return { rev: kv('rev', 0), aud: Q.audMax.get().m, recs, del, audit: A, users: allUsers().map(pubUser), me: { ...pubUser(U), desig: (X.emps.find(e => e.name === U.emp) || {}).desig || '' }, serverTime: nowISO(), tz: process.env.TZ };
 }
@@ -749,7 +754,7 @@ function wipe() { // GN Master "Reset all data": business data, counters and fil
 
 module.exports = {
   get db() { return db }, Q, tx, uid, kv, setkv, nowISO, isoD, nextRev, getRec, putRec, delRec, audit, findRef, nextRef, serverNote, clearTrial,
-  getUser, putUser, allUsers, pubUser, mkUser, checkPw, setPw, checkPwAsync, hashPwAsync, ctx, moveTask, linkQuo, canSee, stateFor, applySync, importLegacy, deadlineJob,
+  getUser, putUser, allUsers, pubUser, mkUser, checkPw, setPw, checkPwAsync, hashPwAsync, ctx, moveTask, linkQuo, canSee, canRead, stateFor, applySync, importLegacy, deadlineJob,
   seedDemo, renameEmpCore, ensure, wipe, init, migrate, open, configProblems, acquireLease, releaseLease, listBackups,
   COMPANY, MAILBOX, ROLES, BUS, INIT_PW, INIT_PW_PUBLIC, CAT_DEPT, CAT_NEW, DATA_DIR, FILES_DIR, BACKUP_DIR, DB_FILE, LIVE_FILE, LIVE: !!LIVE_DIR, ON_AZURE, PROD,
   snapshotTo, snapshotToAsync, persist,

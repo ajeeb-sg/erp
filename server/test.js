@@ -262,6 +262,21 @@ async function main() {
       st = await from.state(); assert.equal(st.recs.find(x => x.id === ref).d.status, 'In Progress', fu + ' sees status back');
     }
     ok('cross-team assignment works both ways (Asif → Ajeeb, Absar → Asif, Ajeeb → Absar, Absar → Fathima)');
+    { // v37: Ajeeb (Accounts & Operations) reads everybody's records but changes only the ones he could change before
+      const q = await absar.ref('quo'), e = await fathima.ref('enq'), dr = await fathima.ref('tasks'), pm = await absar.ref('eml');
+      r = await absar.sync([{ c: 'quo', id: q, set: { ref: q, customer: 'View Co', by: 'Muhammed Absar', value: 5000, status: 'Draft', hist: [] } }, { c: 'eml', id: pm, set: { ref: pm, box: 'absar', subject: 'Private mail', status: 'New / Unprocessed', hist: [] } }]); assert.equal(r.applied, 2, JSON.stringify(r));
+      r = await fathima.sync([{ c: 'enq', id: e, set: { ref: e, customer: 'View Co', assignee: 'Muhammed Absar', dept: 'Projects', status: 'Allocated', hist: [] } }, { c: 'tasks', id: dr, set: { ref: dr, kind: 'wf', draft: true, title: 'Unsent draft', assignee: 'Muhammed Absar', hist: [] } }]); assert.equal(r.applied, 2, JSON.stringify(r));
+      const has = (x, id) => x.recs.some(y => y.id === id);
+      st = await ajeeb.state(); assert.ok(has(st, q) && has(st, e) && has(st, tref)); assert.ok(!has(st, pm) && !has(st, dr)); ok('Ajeeb sees everybody’s tasks, enquiries and quotations, but no personal mailbox and no unsent draft');
+      r = await ajeeb.sync([{ c: 'quo', id: q, set: { value: 1 } }, { c: 'enq', id: e, set: { status: 'Closed' } }, { c: 'tasks', id: tref, set: { status: 'Completed' } }]); assert.equal(r.applied, 0); assert.equal(r.rejected.length, 3); ok('Ajeeb cannot change those records');
+      const up = await fetch(BASE + '/api/files?ref=' + q + '&name=a.pdf', { method: 'POST', headers: { 'X-SG-Req': '1', Cookie: absar.cookie, 'Content-Type': 'application/pdf' }, body: 'x' }).then(x => x.json()); assert.ok(up.id, JSON.stringify(up));
+      assert.equal((await ajeeb.req('/api/files/' + up.id)).s, 200); assert.equal((await ajeeb.req('/api/files?ref=' + q + '&name=b.pdf', { method: 'POST', body: 'x', raw: true })).s, 403); ok('Ajeeb can open a document of a colleague’s quotation, not add one');
+      const leo = await new Client().ready('amal', STAFF_PW, 'Amal#20261'); st = await leo.state(); assert.ok(!has(st, q) && !has(st, e)); ok('other staff still see only their own work');
+      const saf = await new Client().ready('saffdar', STAFF_PW, 'Saffdar#2026'), e2 = await fathima.ref('enq');
+      await fathima.sync([{ c: 'enq', id: e2, set: { ref: e2, customer: 'Outside Co', assignee: 'Jithu Bhaskar', dept: 'Proposal', status: 'Allocated', hist: [] } }]);
+      st = await saf.state(); const mk = id => (st.recs.find(y => y.id === id) || {}).x; assert.ok(has(st, e) && has(st, e2)); assert.equal(mk(e), undefined); assert.equal(mk(e2), 1); assert.ok(!has(st, pm) && !has(st, dr));
+      r = await saf.sync([{ c: 'enq', id: e2, set: { status: 'Closed' } }]); assert.equal(r.applied, 0); r = await saf.sync([{ c: 'enq', id: e, set: { status: 'Under Review' } }]); assert.equal(r.applied, 1); ok('Saffdar gets other teams’ records for reports only (marked), and changes only the team’s');
+    }
   }
   { // email folders, returning a wrongly allocated email and passing it to the correct person
     st = await fathima.state(); const fold = st.recs.find(x => x.c === 'doc' && x.id === 'mfold'); assert.ok(fold && fold.d.v.length >= 4, 'default email folders'); ok('default email folders exist (CV, company introductions, info only, spam)');
