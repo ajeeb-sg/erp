@@ -8,7 +8,7 @@
 const { spawn } = require('node:child_process');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), crypto = require('node:crypto'), assert = require('node:assert/strict');
 
-const PORT = 3000 + Math.floor(Math.random() * 2000);
+const PORT = 3000 + Math.floor(Math.random() * 600); // up to PORT + 7 is used; fetch refuses ports 3659, 4045 and 4190 ("bad port")
 let BASE = `http://127.0.0.1:${PORT}`;
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'sg-erp-test-'));
 const LIVE = process.argv.includes('--live'); // Azure mode: database works on local disk, copied to DATA_DIR
